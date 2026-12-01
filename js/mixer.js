@@ -1,0 +1,613 @@
+/* ========== MODULE: Mixer / EQ / Sidechain ========== */
+function setupMixerUi() {
+
+  // Mixer presets
+  document.querySelectorAll('[data-mix-preset]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      const name = btn.getAttribute('data-mix-preset');
+      const chans = ['inst', 'pads', 'bass', 'bassacc', 'drums'];
+      if (name === 'flat') {
+        chans.forEach(function(ch) {
+          mixerState[ch] = Object.assign(mixerState[ch] || {}, { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, pan: 0, send: 0, dsend: 0, hpf: 0 });
+        });
+      } else if (name === 'soft') {
+        chans.forEach(function(ch) {
+          if (!mixerState[ch]) mixerState[ch] = {};
+          mixerState[ch].vol = ch === 'drums' ? 85 : 90;
+          mixerState[ch].low = ch === 'bass' || ch === 'bassacc' ? 2 : 0;
+          mixerState[ch].mid = -1;
+          mixerState[ch].high = ch === 'pads' ? 2 : 1;
+          mixerState[ch].pan = 0;
+        });
+      } else if (name === 'punch') {
+        chans.forEach(function(ch) {
+          if (!mixerState[ch]) mixerState[ch] = {};
+          mixerState[ch].vol = ch === 'drums' ? 110 : ch === 'bass' ? 105 : 95;
+          mixerState[ch].low = ch === 'drums' || ch === 'bass' ? 3 : 0;
+          mixerState[ch].mid = ch === 'drums' ? 2 : 0;
+          mixerState[ch].high = ch === 'pads' ? 3 : 1;
+          mixerState[ch].pan = 0;
+        });
+      }
+      try { syncMixerUiFromState(); } catch (e) {}
+      try { applyMixerState(); } catch (e) {}
+      try { _mixEqDirty = true;
+        drawMixEqCurves(true); } catch (e) {}
+      try { scheduleAutosave(); } catch (e) {}
+      try { showToast('Mixer: ' + name, 'success'); } catch (e) {}
+    });
+  });
+  // Pan sliders
+  ['inst', 'pads', 'bass', 'bassacc', 'drums'].forEach(function(ch) {
+    const el = document.getElementById('mix-' + ch + '-pan');
+    if (!el) return;
+    el.addEventListener('input', function() {
+      if (!mixerState[ch]) mixerState[ch] = { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, pan: 0 };
+      mixerState[ch].pan = Math.max(-50, Math.min(50, parseInt(el.value, 10) || 0));
+      const lab = document.getElementById('mix-' + ch + '-pan-val');
+      if (lab) {
+        const p = mixerState[ch].pan;
+        lab.textContent = p === 0 ? 'C' : (p < 0 ? ('L' + (-p)) : 'R' + p);
+      }
+      try { ensureMixerNodes();
+        applyMixerState(); } catch (e) {}
+      try { scheduleAutosave(); } catch (e) {}
+    });
+  });
+
+  ['inst', 'pads', 'bass', 'bassacc', 'drums'].forEach(function(ch) {
+    const el = document.getElementById('mix-' + ch + '-send');
+    if (!el) return;
+    el.addEventListener('input', function() {
+      if (!mixerState[ch]) mixerState[ch] = {};
+      mixerState[ch].send = Math.max(0, Math.min(100, parseInt(el.value, 10) || 0));
+      const lab = document.getElementById('mix-' + ch + '-send-val');
+      if (lab) lab.textContent = (mixerState[ch].send | 0) + '%';
+      try { ensureMixerNodes();
+        applyMixerState(); } catch (e) {}
+      try { scheduleAutosave(); } catch (e) {}
+    });
+  });
+  (function() {
+    const en = document.getElementById('mix-comp-enable');
+    const th = document.getElementById('mix-comp-thresh');
+    const ra = document.getElementById('mix-comp-ratio');
+    const at = document.getElementById('mix-comp-atk');
+    const rl = document.getElementById('mix-comp-rel');
+    const kn = document.getElementById('mix-comp-knee');
+    const mk = document.getElementById('mix-comp-makeup');
+    const tg = document.getElementById('mix-comp-target');
+
+    function syncComp() {
+      if (!mixerState.comp) mixerState.comp = { enable: false, target: 'both', thresh: -18, ratio: 4, atk: 8, rel: 120, knee: 8, makeup: 0 };
+      const c = mixerState.comp;
+      if (en) c.enable = !!en.checked;
+      if (tg) c.target = tg.value || 'both';
+      if (th) c.thresh = parseInt(th.value, 10) || -18;
+      if (ra) c.ratio = parseInt(ra.value, 10) || 4;
+      if (at) c.atk = parseInt(at.value, 10) || 8;
+      if (rl) c.rel = parseInt(rl.value, 10) || 120;
+      if (kn) c.knee = parseInt(kn.value, 10) || 8;
+      if (mk) c.makeup = parseInt(mk.value, 10) || 0;
+      const setT = function(id, txt) { const el = document.getElementById(id); if (el) el.textContent = txt; };
+      setT('mix-comp-thresh-val', (c.thresh | 0) + ' dB');
+      setT('mix-comp-ratio-val', (c.ratio | 0) + ':1');
+      setT('mix-comp-atk-val', (c.atk | 0) + ' ms');
+      setT('mix-comp-rel-val', (c.rel | 0) + ' ms');
+      setT('mix-comp-knee-val', String(c.knee | 0));
+      setT('mix-comp-makeup-val', (c.makeup | 0) + ' dB');
+      try { if (typeof refreshAllMixKnobs === 'function') refreshAllMixKnobs(); } catch (e) {}
+      try { ensureMixerNodes();
+        applyMixerState(); } catch (e) {}
+      try { scheduleAutosave(); } catch (e) {}
+    }
+    [en, th, ra, at, rl, kn, mk, tg].forEach(function(el) {
+      if (!el) return;
+      el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', syncComp);
+    });
+  })();
+  ['inst', 'pads', 'bass', 'bassacc', 'drums'].forEach(function(ch) {
+    const el = document.getElementById('mix-' + ch + '-dsend');
+    if (!el) return;
+    el.addEventListener('input', function() {
+      if (!mixerState[ch]) mixerState[ch] = {};
+      mixerState[ch].dsend = Math.max(0, Math.min(100, parseInt(el.value, 10) || 0));
+      const lab = document.getElementById('mix-' + ch + '-dsend-val');
+      if (lab) lab.textContent = (mixerState[ch].dsend | 0) + '%';
+      try { ensureMixerNodes();
+        applyMixerState(); } catch (e) {}
+      try { scheduleAutosave(); } catch (e) {}
+    });
+  });
+
+  function updateMixKnobPtr(input) {
+    if (!input) return;
+    const wrap = input.closest('.mix-knob');
+    if (!wrap) return;
+    const ptr = wrap.querySelector('.mix-knob-ptr');
+    if (!ptr) return;
+    const min = parseFloat(input.min) || 0,
+      max = parseFloat(input.max) || 1;
+    const v = parseFloat(input.value);
+    const tt = (v - min) / Math.max(0.0001, max - min);
+    ptr.style.transform = 'rotate(' + (-135 + tt * 270) + 'deg)';
+  }
+
+  function refreshAllMixKnobs() {
+    document.querySelectorAll('.mix-knob input[type=range]').forEach(updateMixKnobPtr);
+  }
+  document.querySelectorAll('.mix-knob input[type=range]').forEach(function(inp) {
+    inp.addEventListener('input', function() { updateMixKnobPtr(inp); });
+    updateMixKnobPtr(inp);
+  });
+  ['inst', 'pads', 'bass', 'bassacc', 'drums'].forEach(function(ch) {
+    const el = document.getElementById('mix-' + ch + '-hpf');
+    if (!el) return;
+    el.addEventListener('input', function() {
+      if (!mixerState[ch]) mixerState[ch] = {};
+      mixerState[ch].hpf = Math.max(0, Math.min(800, parseInt(el.value, 10) || 0));
+      const lab = document.getElementById('mix-' + ch + '-hpf-val');
+      if (lab) lab.textContent = mixerState[ch].hpf > 5 ? (mixerState[ch].hpf + 'Hz') : 'off';
+      try { ensureMixerNodes();
+        applyMixerState(); } catch (e) {}
+      try { scheduleAutosave(); } catch (e) {}
+    });
+  });
+  const root = document.getElementById('mixer-channels');
+  const redrawEq = () => { try { _mixEqDirty = true;
+      drawMixEqCurves(true); } catch (e) {} };
+  redrawEq();
+  requestAnimationFrame(() => { redrawEq();
+    setTimeout(redrawEq, 50);
+    setTimeout(redrawEq, 200);
+    setTimeout(redrawEq, 600); });
+  try {
+    if (!window._mixEqResizeBound) {
+      window._mixEqResizeBound = true;
+      window.addEventListener('resize', () => { clearTimeout(window._mixEqResizeT);
+        window._mixEqResizeT = setTimeout(redrawEq, 150); });
+    }
+    // Beim Aufklappen des Mixer-Moduls neu zeichnen
+    const mixMod = document.querySelector('.studio-module[data-module="mixer"]');
+    if (mixMod && !mixMod._eqObs) {
+      mixMod._eqObs = true;
+      const obs = new MutationObserver(() => { if (!mixMod.classList.contains('is-collapsed')) setTimeout(redrawEq, 30); });
+      obs.observe(mixMod, { attributes: true, attributeFilter: ['class'] });
+    }
+  } catch (e) {}
+  const ensureAudio = () => {
+    try { if (!audioCtx) initAudio(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {}
+    try { ensureMixerNodes(); } catch (e) {}
+    try { startMixMeters(); } catch (e) {}
+  };
+  ensureAudio();
+  document.body.addEventListener('click', ensureAudio, { once: true, capture: true });
+  document.body.addEventListener('pointerdown', ensureAudio, { once: true, capture: true });
+  const _mm = setInterval(() => { if (audioCtx && audioCtx.state === 'running') { ensureAudio();
+      clearInterval(_mm); } }, 400);
+  setTimeout(() => clearInterval(_mm), 20000);
+
+  const syncVolLabel = (ch) => {
+    const s = mixerState[ch];
+    const l = document.getElementById('mix-' + ch + '-vol-val');
+    if (l && s) l.textContent = (s.vol != null ? s.vol : 100) + '%';
+  };
+  const setVol = (ch, raw) => {
+    if (!mixerState[ch]) mixerState[ch] = { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0 };
+    mixerState[ch].vol = Math.max(0, Math.min(150, parseInt(raw, 10) || 0));
+    syncVolLabel(ch);
+    ensureAudio();
+    applyMixerState();
+    try { scheduleAutosave(); } catch (e) {}
+  };
+  const setBand = (ch, band, raw) => {
+    if (!mixerState[ch]) mixerState[ch] = { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0 };
+    let n = parseInt(raw, 10);
+    if (!Number.isFinite(n)) n = 0;
+    mixerState[ch][band] = Math.max(-18, Math.min(18, n));
+    const l = document.getElementById('mix-' + ch + '-' + band + '-val');
+    if (l) l.textContent = String(mixerState[ch][band]);
+    ensureAudio();
+    applyMixerState();
+    try { if (typeof markMixEqDirty === 'function') markMixEqDirty();
+      else if (typeof drawMixEqCurves === 'function') drawMixEqCurves(true); } catch (e) {}
+    try { scheduleAutosave(); } catch (e) {}
+  };
+  const toggleMute = (ch, btn) => {
+    if (!mixerState[ch]) mixerState[ch] = { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0 };
+    mixerState[ch].mute = !mixerState[ch].mute;
+    if (btn) btn.classList.toggle('on-mute', !!mixerState[ch].mute);
+    else document.querySelectorAll('[data-mix-mute="' + ch + '"]').forEach(b => b.classList.toggle('on-mute', !!mixerState[ch].mute));
+    ensureAudio();
+    applyMixerState();
+    try { showToast((ch || '').toUpperCase() + (mixerState[ch].mute ? ' MUTE' : ' unmute'), mixerState[ch].mute ? 'info' : 'success'); } catch (e) {}
+  };
+  const toggleSolo = (ch) => {
+    ['inst', 'pads', 'bass', 'bassacc', 'drums', 'metro'].forEach(c => {
+      if (!mixerState[c]) mixerState[c] = { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0 };
+    });
+    mixerState[ch].solo = !mixerState[ch].solo;
+    document.querySelectorAll('[data-mix-solo]').forEach(b => {
+      const id = b.getAttribute('data-mix-solo');
+      b.classList.toggle('on-solo', !!(mixerState[id] && mixerState[id].solo));
+    });
+    ensureAudio();
+    applyMixerState();
+    const active = ['inst', 'pads', 'bass', 'bassacc', 'drums', 'metro'].filter(c => mixerState[c] && mixerState[c].solo);
+    try {
+      const msg = mixerState[ch].solo ?
+        ((ch || '').toUpperCase() + ' SOLO' + (active.length > 1 ? ' (' + active.length + ')' : '')) :
+        (active.length ? 'Solo off · still ' + active.length : 'Solo off');
+      showToast(msg, mixerState[ch].solo ? 'success' : 'info');
+    } catch (e) {}
+  };
+
+  // Event delegation – robust against DOM/timing issues
+  if (root) {
+    root.addEventListener('click', (e) => {
+      const muteBtn = e.target.closest('[data-mix-mute]');
+      if (muteBtn) { e.preventDefault();
+        toggleMute(muteBtn.getAttribute('data-mix-mute'), muteBtn); return; }
+      const soloBtn = e.target.closest('[data-mix-solo]');
+      if (soloBtn) { e.preventDefault();
+        toggleSolo(soloBtn.getAttribute('data-mix-solo')); return; }
+    });
+    root.addEventListener('input', (e) => {
+      const t = e.target;
+      if (!t || !t.id) return;
+      const m = t.id.match(/^mix-(inst|pads|bass|bassacc|drums)-(vol|low|mid|high)$/);
+      if (!m) return;
+      const ch = m[1],
+        kind = m[2];
+      if (kind === 'vol') setVol(ch, t.value);
+      else setBand(ch, kind, t.value);
+    });
+    root.addEventListener('change', (e) => {
+      const t = e.target;
+      if (!t || !t.id) return;
+      const m = t.id.match(/^mix-(inst|pads|bass|bassacc|drums)-(vol|low|mid|high)$/);
+      if (!m) return;
+      const ch = m[1],
+        kind = m[2];
+      if (kind === 'vol') setVol(ch, t.value);
+      else setBand(ch, kind, t.value);
+    });
+  }
+
+  // Vertical fader pointer mapping
+  document.querySelectorAll('#mixer-channels .mix-fader-wrap').forEach(wrap => {
+    const input = wrap.querySelector('input[type="range"]');
+    if (!input) return;
+    const setFromY = (clientY) => {
+      const rect = wrap.getBoundingClientRect();
+      let t = (clientY - rect.top) / Math.max(1, rect.height);
+      t = Math.max(0, Math.min(1, t));
+      const min = parseFloat(input.min) || 0;
+      const max = parseFloat(input.max) || 100;
+      input.value = String(Math.round(max - (t * (max - min))));
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    let dragging = false;
+    wrap.addEventListener('pointerdown', (e) => {
+      if (e.button != null && e.button !== 0) return;
+      dragging = true;
+      ensureAudio();
+      try { wrap.setPointerCapture(e.pointerId); } catch (err) {}
+      setFromY(e.clientY);
+      e.preventDefault();
+    });
+    wrap.addEventListener('pointermove', (e) => { if (dragging) setFromY(e.clientY); });
+    const end = (e) => { dragging = false; try { wrap.releasePointerCapture(e.pointerId); } catch (err) {}; };
+    wrap.addEventListener('pointerup', end);
+    wrap.addEventListener('pointercancel', end);
+  });
+
+  const scBind = [
+    ['mix-sc-enable', 'enable'],
+    ['mix-sc-acc', 'acc'],
+    ['mix-sc-amt', 'amt'],
+    ['mix-sc-atk', 'atk'],
+    ['mix-sc-rel', 'rel'],
+    ['mix-sc-floor', 'floor']
+  ];
+  scBind.forEach(([id, key]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', () => {
+      if (el.type === 'checkbox') mixerState.sc[key] = !!el.checked;
+      else mixerState.sc[key] = parseInt(el.value, 10) || 0;
+      const labId = { amt: 'mix-sc-amt-val', atk: 'mix-sc-atk-val', rel: 'mix-sc-rel-val', floor: 'mix-sc-floor-val' } [key];
+      if (labId) {
+        const l = document.getElementById(labId);
+        if (l) {
+          if (key === 'amt' || key === 'floor') l.textContent = mixerState.sc[key] + '%';
+          else if (key === 'atk') l.textContent = mixerState.sc.atk + 'ms';
+          else if (key === 'rel') l.textContent = mixerState.sc.rel + 'ms';
+        }
+      }
+      if (key === 'enable' && mixerState.sc.enable) ensureMixerNodes();
+    });
+  });
+
+  // Solo buttons use the single delegated click handler above.
+
+  // Reverb / Delay mixer strips → global FX
+  const syncRevUI = (v) => {
+    const h = document.getElementById('input-reverb');
+    const hv = document.getElementById('val-reverb');
+    const m = document.getElementById('mix-reverb-vol');
+    const mv = document.getElementById('mix-reverb-vol-val');
+    if (h && document.activeElement !== h) h.value = String(v);
+    if (hv) hv.textContent = v + '%';
+    if (m && document.activeElement !== m) m.value = String(v);
+    if (mv) mv.textContent = v + '%';
+  };
+  const syncDlyUI = (v) => {
+    const h = document.getElementById('input-delay');
+    const hv = document.getElementById('val-delay');
+    const m = document.getElementById('mix-delay-vol');
+    const mv = document.getElementById('mix-delay-vol-val');
+    if (h && document.activeElement !== h) h.value = String(v);
+    if (hv) hv.textContent = v + '%';
+    if (m && document.activeElement !== m) m.value = String(v);
+    if (mv) mv.textContent = v + '%';
+  };
+  const applyReverbSend = (v) => {
+    state.fxReverb = Math.max(0, Math.min(100, v | 0));
+    syncRevUI(state.fxReverb);
+    try { if (!audioCtx) initAudio(); } catch (e) {}
+    const RT = (typeof FX_REV_TYPES !== 'undefined' && FX_REV_TYPES[state.fxReverbPreset || 'hall']) || { wet: 0.55 };
+    if (typeof fxReverbSend !== 'undefined' && fxReverbSend) fxReverbSend.gain.value = (state.fxReverb / 100) * (RT.wet != null ? RT.wet : 0.55);
+    try { ensureMixerNodes(); } catch (e) {}
+  };
+  const applyDelaySend = (v) => {
+    state.fxDelay = Math.max(0, Math.min(100, v | 0));
+    syncDlyUI(state.fxDelay);
+    try { if (!audioCtx) initAudio(); } catch (e) {}
+    if (typeof fxDelaySend !== 'undefined' && fxDelaySend) fxDelaySend.gain.value = (state.fxDelay / 100) * 0.8;
+    try { ensureMixerNodes(); } catch (e) {}
+  };
+  document.getElementById('mix-reverb-vol')?.addEventListener('input', (e) => {
+    applyReverbSend(parseInt(e.target.value, 10) || 0);
+  });
+  document.getElementById('mix-delay-vol')?.addEventListener('input', (e) => {
+    applyDelaySend(parseInt(e.target.value, 10) || 0);
+  });
+  // Reverb / Delay Mute (merkt sich den letzten Send-Wert)
+  let _revMuted = false,
+    _revPrev = null,
+    _dlyMuted = false,
+    _dlyPrev = null;
+  document.getElementById('mix-reverb-mute')?.addEventListener('click', () => {
+    const b = document.getElementById('mix-reverb-mute');
+    if (!_revMuted) { _revPrev = (typeof state.fxReverb === 'number') ? state.fxReverb : 25;
+      _revMuted = true;
+      applyReverbSend(0);
+      b.classList.add('on-mute');
+      b.title = 'Reverb Mute aus (Send zurückholen)'; } else { _revMuted = false;
+      applyReverbSend(_revPrev != null ? _revPrev : 25);
+      b.classList.remove('on-mute');
+      b.title = 'Reverb Mute (Send an/aus)'; }
+  });
+  document.getElementById('mix-delay-mute')?.addEventListener('click', () => {
+    const b = document.getElementById('mix-delay-mute');
+    if (!_dlyMuted) { _dlyPrev = (typeof state.fxDelay === 'number') ? state.fxDelay : 0;
+      _dlyMuted = true;
+      applyDelaySend(0);
+      b.classList.add('on-mute');
+      b.title = 'Delay Mute aus (Send zurückholen)'; } else { _dlyMuted = false;
+      applyDelaySend(_dlyPrev != null ? _dlyPrev : 0);
+      b.classList.remove('on-mute');
+      b.title = 'Delay Mute (Send an/aus)'; }
+  });
+  // Doppelklick auf Kanalregler = Reset (Vol→100%, EQ/Pan/Send/HPF→0)
+  document.querySelectorAll('#mixer-channels input[type=range]').forEach(inp => {
+    inp.addEventListener('dblclick', () => {
+      const id = inp.id || '';
+      if (/-vol$/.test(id)) inp.value = 100;
+      else if (/-hpf$/.test(id)) inp.value = 0;
+      else inp.value = 0;
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  });
+  document.getElementById('mix-reverb-preset')?.addEventListener('change', (e) => {
+    const name = e.target.value || 'hall';
+    state.fxReverbPreset = name;
+    const hdr = document.getElementById('select-reverb-preset');
+    if (hdr) hdr.value = name;
+    try { applyReverbPreset(name, { toast: true }); } catch (err) {}
+    applyReverbSend(state.fxReverb != null ? state.fxReverb : 25);
+  });
+  document.getElementById('mix-delay-time')?.addEventListener('change', (e) => {
+    const beats = parseFloat(e.target.value) || 0.25;
+    try { if (!audioCtx) initAudio(); } catch (err) {}
+    const bpm = Math.max(40, Math.min(240, (state && state.bpm) || 120));
+    const sec = (60 / bpm) * beats;
+    if (typeof fxDelayNode !== 'undefined' && fxDelayNode) fxDelayNode.delayTime.setTargetAtTime(Math.min(3.5, sec), audioCtx.currentTime, 0.05);
+    if (typeof fxD2 !== 'undefined' && fxD2) fxD2.delayTime.setTargetAtTime(Math.min(3.5, sec * 1.01), audioCtx.currentTime, 0.05);
+    showToast('Delay: ' + e.target.options[e.target.selectedIndex].text, 'info');
+  });
+  document.getElementById('mix-delay-freeze')?.addEventListener('click', () => {
+    try { setDelayFreeze(!state.delayFrozen); } catch (e) {}
+    const btn = document.getElementById('mix-delay-freeze');
+    if (btn) btn.classList.toggle('on-solo', !!state.delayFrozen);
+  });
+  try {
+    const rv = state.fxReverb != null ? state.fxReverb : 25;
+    const dv = state.fxDelay != null ? state.fxDelay : 0;
+    syncRevUI(rv);
+    syncDlyUI(dv);
+    const rp = document.getElementById('mix-reverb-preset');
+    if (rp) rp.value = state.fxReverbPreset || 'hall';
+  } catch (e) {}
+  document.getElementById('input-reverb')?.addEventListener('input', (e) => {
+    applyReverbSend(parseInt(e.target.value, 10) || 0);
+  });
+  document.getElementById('input-delay')?.addEventListener('input', (e) => {
+    applyDelaySend(parseInt(e.target.value, 10) || 0);
+  });
+  // Reverb preset mirror is synchronized by the primary preset listener above.
+
+  // Drum channel own reverb
+  document.getElementById('mix-drums-reverb')?.addEventListener('input', (e) => {
+    const v = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
+    const lab = document.getElementById('mix-drums-reverb-val');
+    if (lab) lab.textContent = v + '%';
+    try {
+      const cfg = (typeof getDrumConfig === 'function') ? getDrumConfig() : null;
+      if (cfg) cfg.reverb = v;
+      const hdr = document.getElementById('drum-reverb');
+      const hv = document.getElementById('drum-rev-val');
+      if (hdr && document.activeElement !== hdr) hdr.value = String(v);
+      if (hv) hv.textContent = v + '%';
+      if (typeof applyDrumReverb === 'function') applyDrumReverb();
+      else if (typeof drumRevSend !== 'undefined' && drumRevSend) drumRevSend.gain.value = (v / 100) * 0.9;
+    } catch (err) {}
+  });
+  try {
+    const cfg = (typeof getDrumConfig === 'function') ? getDrumConfig() : null;
+    const rv = cfg && cfg.reverb != null ? cfg.reverb : 12;
+    const el = document.getElementById('mix-drums-reverb');
+    const lab = document.getElementById('mix-drums-reverb-val');
+    if (el) el.value = String(rv);
+    if (lab) lab.textContent = rv + '%';
+  } catch (e) {}
+  // Master volume
+  document.getElementById('mix-sync-delay')?.addEventListener('input', (e) => {
+    state.audioSyncDelayMs = Math.max(0, Math.min(120, parseInt(e.target.value, 10) || 0));
+    applyAudioSyncDelay();
+    try { scheduleAutosave(); } catch (err) {}
+  });
+  document.getElementById('mix-midi-comp')?.addEventListener('input', (e) => {
+    state.midiLatencyCompMs = Math.max(0, Math.min(120, parseInt(e.target.value, 10) || 0));
+    applyMidiLatencyComp();
+    try { scheduleAutosave(); } catch (err) {}
+  });
+  document.getElementById('btn-wa-latency-auto')?.addEventListener('click', () => {
+    try { if (!audioCtx) initAudio(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {}
+    setTimeout(function() { applyWebAudioLatencyToSync(); }, 50);
+  });
+  try { updateWebAudioLatencyUi(); } catch (e) {}
+  // Refresh WA latency when context runs / device changes
+  try {
+    if (audioCtx && !audioCtx._cmLatHook) {
+      audioCtx._cmLatHook = true;
+      audioCtx.addEventListener('statechange', function() { try { updateWebAudioLatencyUi(); } catch (e) {} });
+    }
+  } catch (e) {}
+  setInterval(function() { try { if (audioCtx && audioCtx.state === 'running') updateWebAudioLatencyUi(); } catch (e) {} }, 2000);
+
+  try { applyAudioSyncDelay();
+    applyMidiLatencyComp(); } catch (e) {}
+
+  document.getElementById('mix-master-vol')?.addEventListener('input', (e) => {
+    const v = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
+    state.masterVolume = v / 100;
+    const lab = document.getElementById('mix-master-vol-val');
+    if (lab) lab.textContent = v + '%';
+    const hdr = document.getElementById('input-master');
+    const hv = document.getElementById('val-master');
+    if (hdr && document.activeElement !== hdr) hdr.value = String(v);
+    if (hv) hv.textContent = v + '%';
+    try { if (!audioCtx) initAudio(); } catch (err) {}
+    if (masterGain) masterGain.gain.setTargetAtTime(state.masterVolume, audioCtx.currentTime, 0.03);
+    if (typeof drumOut !== 'undefined' && drumOut) drumOut.gain.setTargetAtTime(state.masterVolume, audioCtx.currentTime, 0.03);
+    try { ensureMixerNodes(); } catch (err) {}
+  });
+  document.getElementById('mix-master-mute')?.addEventListener('click', () => {
+    const btn = document.getElementById('mix-master-mute');
+    const muted = btn && btn.classList.toggle('on-mute');
+    try { if (!audioCtx) initAudio(); } catch (err) {}
+    const g = muted ? 0 : (state.masterVolume != null ? state.masterVolume : 0.85);
+    if (masterOut) masterOut.gain.setTargetAtTime(g, audioCtx.currentTime, 0.02);
+  });
+  try {
+    const mv = Math.round((state.masterVolume != null ? state.masterVolume : 0.85) * 100);
+    const el = document.getElementById('mix-master-vol');
+    const lab = document.getElementById('mix-master-vol-val');
+    if (el) el.value = String(mv);
+    if (lab) lab.textContent = mv + '%';
+  } catch (e) {}
+  // Master header/strip synchronization is handled by the single input-master listener above.
+  document.getElementById('drum-reverb')?.addEventListener('input', (e) => {
+    const v = parseInt(e.target.value, 10) || 0;
+    const m = document.getElementById('mix-drums-reverb');
+    const lab = document.getElementById('mix-drums-reverb-val');
+    if (m && document.activeElement !== m) m.value = String(v);
+    if (lab) lab.textContent = v + '%';
+  });
+
+  // Metronome channel: Klangwahl direkt im Kanalzug und synchron zum Einstellungs-Popup.
+  const metroSoundSelect = document.getElementById('mix-metro-sound');
+  if (metroSoundSelect) {
+    metroSoundSelect.value = ['click', 'wood', 'beep', 'hat'].includes(state.metroSound) ? state.metroSound : 'click';
+    metroSoundSelect.addEventListener('change', e => {
+      const sound = e.target.value;
+      if (!['click', 'wood', 'beep', 'hat'].includes(sound)) return;
+      state.metroSound = sound;
+      const popupSelect = document.getElementById('metro-sound');
+      if (popupSelect) popupSelect.value = sound;
+      try { if (!audioCtx) initAudio();
+        playMetronomeClick(2, audioCtx.currentTime + 0.025); } catch (err) {}
+      try { scheduleAutosave(); } catch (err) {}
+    });
+  }
+  document.getElementById('mix-metro-vol')?.addEventListener('input', (e) => {
+    const v = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
+    state.metronomeVolume = v / 100;
+    const lab = document.getElementById('mix-metro-vol-val');
+    if (lab) lab.textContent = v + '%';
+    const hdr = document.getElementById('input-metro-vol');
+    const hv = document.getElementById('val-metro');
+    if (hdr && document.activeElement !== hdr) hdr.value = String(v);
+    if (hv) hv.textContent = v + '%';
+    try { if (!audioCtx) initAudio(); } catch (err) {}
+    if (typeof metroGain !== 'undefined' && metroGain) metroGain.gain.setTargetAtTime(state.metronomeVolume, audioCtx.currentTime, 0.03);
+    try { ensureMixerNodes(); } catch (err) {}
+  });
+  document.getElementById('mix-metro-toggle')?.addEventListener('click', () => {
+    const btn = document.getElementById('btn-metronome');
+    if (btn) btn.click();
+    const on = !!state.metronome;
+    const t = document.getElementById('mix-metro-toggle');
+    if (t) t.classList.toggle('on-solo', on);
+  });
+  try {
+    const mv = Math.round((state.metronomeVolume != null ? state.metronomeVolume : 0.7) * 100);
+    const el = document.getElementById('mix-metro-vol');
+    const lab = document.getElementById('mix-metro-vol-val');
+    if (el) el.value = String(mv);
+    if (lab) lab.textContent = mv + '%';
+  } catch (e) {}
+  document.getElementById('input-metro-vol')?.addEventListener('input', (e) => {
+    const v = parseInt(e.target.value, 10) || 0;
+    const m = document.getElementById('mix-metro-vol');
+    const lab = document.getElementById('mix-metro-vol-val');
+    if (m && document.activeElement !== m) m.value = String(v);
+    if (lab) lab.textContent = v + '%';
+  });
+
+  // Bind pointer mapping once for auxiliary faders outside #mixer-channels.
+  document.querySelectorAll('.mix-fader-wrap').forEach(wrap => {
+    if (wrap.closest('#mixer-channels')) return;
+    const input = wrap.querySelector('input[type="range"]');
+    if (!input) return;
+    const setFromY = clientY => { const rect = wrap.getBoundingClientRect(); let t = (clientY - rect.top) / Math.max(1, rect.height);
+      t = Math.max(0, Math.min(1, t)); const min = parseFloat(input.min) || 0; const max = parseFloat(input.max) || 100;
+      input.value = String(Math.round(max - t * (max - min)));
+      input.dispatchEvent(new Event('input', { bubbles: true })); };
+    let dragging = false;
+    wrap.addEventListener('pointerdown', e => { if (e.button != null && e.button !== 0) return;
+      dragging = true; try { wrap.setPointerCapture(e.pointerId); } catch (err) {} setFromY(e.clientY);
+      e.preventDefault(); });
+    wrap.addEventListener('pointermove', e => { if (dragging) setFromY(e.clientY); });
+    const end = e => { dragging = false; try { wrap.releasePointerCapture(e.pointerId); } catch (err) {} };
+    wrap.addEventListener('pointerup', end);
+    wrap.addEventListener('pointercancel', end);
+  });
+  try { if (audioCtx) ensureMixerNodes(); } catch (e) {}
+  document.getElementById('btn-play')?.addEventListener('click', () => { try { ensureMixerNodes();
+      startMixMeters(); } catch (e) {} });
+  document.getElementById('btn-stop')?.addEventListener('click', () => { try { startMixMeters(); } catch (e) {} });
+
+}
