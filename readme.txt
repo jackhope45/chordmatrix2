@@ -1,7 +1,6 @@
-CHORDMATRIX PRO 1.1 LIVE — aufgeteilt (v2)
+CHORDMATRIX PRO 1.1 LIVE
 
 Hi das ist die neue Version von Chordmatrix und dieses mal nicht als Monoblock mit knapp 18000 Zeilen, sondern aufgeteilt in Dateien die besser mit KI und Co zu bearbeiten sind.
-
 
 
 Wichtig: Alle js/*-Dateien in der hier gelisteten Reihenfolge laden (steht so auch in index.html).
