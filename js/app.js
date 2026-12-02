@@ -4713,6 +4713,14 @@ function drawMixEqCurves(force) {
       const bw = midF / 1.1;
       db += midDb * Math.exp(-0.5 * Math.pow((f - midF) / (bw * 0.5), 2));
       db += highDb * (1 - 1 / (1 + Math.pow(f / highF, 2)));
+      // Custom bands
+      if (s.customBands && s.customBands.length) {
+        s.customBands.forEach(function(cb) {
+          if (!cb || !cb.freq) return;
+          const cBw = cb.freq / (cb.q || 1.2);
+          db += (cb.gain || 0) * Math.exp(-0.5 * Math.pow((f - cb.freq) / (cBw * 0.5), 2));
+        });
+      }
       pts.push({ x: freqToX(f, w), y: dbToY(Math.max(dbMin, Math.min(dbMax, db))) });
     }
     // Fill
@@ -4763,17 +4771,19 @@ function drawMixEqCurves(force) {
       ctx.fillRect(lx, 0, w - lx, h);
     }
 
-    // Band markers
+    // Band markers (fixed + custom)
     if (eqCh === ch || eqCh === 'all') {
-      [{f: lowF, db: lowDb}, {f: midF, db: midDb}, {f: highF, db: highDb}].forEach(b => {
+      const markers = [{f: lowF, db: lowDb}, {f: midF, db: midDb}, {f: highF, db: highDb}];
+      if (s.customBands) s.customBands.forEach(cb => { if (cb && cb.freq) markers.push({f: cb.freq, db: cb.gain || 0, custom: true}); });
+      markers.forEach(b => {
         const x = freqToX(b.f, w);
         const y = dbToY(Math.max(dbMin, Math.min(dbMax, b.db)));
         ctx.beginPath();
-        ctx.arc(x, y, 4, 0, Math.PI * 2);
-        ctx.fillStyle = colors[ch];
+        ctx.arc(x, y, b.custom ? 5 : 4, 0, Math.PI * 2);
+        ctx.fillStyle = b.custom ? '#ffffff' : colors[ch];
         ctx.fill();
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = b.custom ? colors[ch] : '#0f172a';
+        ctx.lineWidth = b.custom ? 2 : 1;
         ctx.stroke();
       });
     }
@@ -4813,6 +4823,28 @@ function setupInteractiveEq() {
     const dbMin = -24, dbMax = 24;
     return dbMax - (y / height) * (dbMax - dbMin);
   }
+
+  // Double-click to add custom point
+  canvas.addEventListener('dblclick', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+    const logMin = Math.log(20), logMax = Math.log(20000);
+    const freq = Math.exp(logMin + (x / canvas.width) * (logMax - logMin));
+    const db = Math.max(-18, Math.min(18, yToDb(y, canvas.height)));
+    const ch = _eqSelectedCh === 'all' ? 'inst' : _eqSelectedCh;
+    if (!mixerState[ch]) mixerState[ch] = {};
+    if (!mixerState[ch].customBands) mixerState[ch].customBands = [];
+    // Limit to 3 custom bands
+    if (mixerState[ch].customBands.length >= 3) {
+      mixerState[ch].customBands.shift(); // remove oldest
+    }
+    mixerState[ch].customBands.push({ freq: Math.round(freq), gain: Math.round(db), q: 1.2 });
+    try { applyMixerState(); } catch (e) {}
+    try { markMixEqDirty(); } catch (e) {}
+    try { scheduleAutosave(); } catch (e) {}
+    e.preventDefault();
+  });
 
   let dragging = null;
   canvas.addEventListener('pointerdown', (e) => {
@@ -4919,7 +4951,23 @@ function ensureMixerNodes() {
       low.connect(mid);
       mid.connect(high);
       high.connect(lpf);
-      return { hpf, hpf2, low, mid, high, lpf, inNode: hpf, outNode: lpf };
+      // Extra peaking bands for double-click custom points
+      const custom = [];
+      for (let i = 0; i < 3; i++) {
+        const p = audioCtx.createBiquadFilter();
+        p.type = 'peaking';
+        p.frequency.value = 1000;
+        p.Q.value = 1.2;
+        p.gain.value = 0;
+        custom.push(p);
+      }
+      // Chain: ... high -> custom[0] -> custom[1] -> custom[2] -> lpf
+      high.disconnect();
+      high.connect(custom[0]);
+      custom[0].connect(custom[1]);
+      custom[1].connect(custom[2]);
+      custom[2].connect(lpf);
+      return { hpf, hpf2, low, mid, high, lpf, custom, inNode: hpf, outNode: lpf };
     }
 
     function mkAnalyser() {
@@ -5152,6 +5200,20 @@ function applyMixerState() {
         if (eq.lpf) {
           const lpfF = (s.lpf != null && s.lpf > 100) ? s.lpf : 20000;
           eq.lpf.frequency.setValueAtTime(lpfF, t);
+        }
+        // Custom peaking bands
+        if (eq.custom && s.customBands) {
+          for (let i = 0; i < eq.custom.length; i++) {
+            const cb = s.customBands[i];
+            const p = eq.custom[i];
+            if (cb && cb.freq) {
+              p.frequency.setValueAtTime(cb.freq, t);
+              p.gain.setValueAtTime(cb.gain || 0, t);
+              p.Q.setValueAtTime(cb.q || 1.2, t);
+            } else {
+              p.gain.setValueAtTime(0, t);
+            }
+          }
         }
         if (eq.hpf) {
           let hz = Number(s.hpf);
