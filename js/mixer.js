@@ -167,46 +167,50 @@ function setupMixerUi() {
     inp.addEventListener('input', function() { updateMixKnobPtr(inp); });
     updateMixKnobPtr(inp);
   });
+  // HPF: normal — left = off, right = higher cutoff (cuts more bass)
   ['inst', 'pads', 'bass', 'bassacc', 'drums'].forEach(function(ch) {
     const el = document.getElementById('mix-' + ch + '-hpf');
     if (!el) return;
     el.addEventListener('input', function() {
       if (!mixerState[ch]) mixerState[ch] = {};
-      const rawH = Math.max(0, Math.min(800, parseInt(el.value, 10) || 0));
-      // Reverse direction: higher slider value = lower cutoff (less bass cut)
-      mixerState[ch].hpf = rawH === 0 ? 0 : Math.max(0, 800 - rawH);
-      try { if (typeof markMixEqDirty === 'function') markMixEqDirty(); } catch (e) {}
-  // LPF controls
+      const v = Math.max(0, Math.min(800, parseInt(el.value, 10) || 0));
+      mixerState[ch].hpf = v;
+      const lab = document.getElementById('mix-' + ch + '-hpf-val');
+      if (lab) lab.textContent = v > 5 ? v + 'Hz' : 'off';
+      try {
+        if (mixNodes && mixNodes[ch] && mixNodes[ch].hpf) {
+          mixNodes[ch].hpf.frequency.value = v > 5 ? v : 20;
+        }
+      } catch (e) {}
+      if (!el._lastDraw || Date.now() - el._lastDraw > 60) {
+        el._lastDraw = Date.now();
+        try { if (typeof markMixEqDirty === 'function') markMixEqDirty(); } catch (e) {}
+      }
+      try { scheduleAutosave(); } catch (e) {}
+    });
+  });
+
+  // LPF: normal — left = off (high freq), right = lower cutoff (cuts more highs)
   ['inst', 'pads', 'bass', 'bassacc', 'drums'].forEach(function(ch) {
     const el = document.getElementById('mix-' + ch + '-lpf');
     if (!el) return;
     el.addEventListener('input', function() {
       if (!mixerState[ch]) mixerState[ch] = {};
-      // Restored normal direction (opposite of previous invert):
-      // left = stronger cut (lower cutoff), right = less cut / off (higher cutoff)
       const raw = Math.max(0, Math.min(100, parseInt(el.value, 10) || 0));
-      const freq = raw === 0 ? 800 : Math.round(800 + (raw / 100) * 17200); // 0 → ~800 Hz, 100 → ~18 kHz (off-ish)
-      if (raw === 0) {
-        mixerState[ch].lpf = 0; // treat as off for viz if desired
-      } else {
-        mixerState[ch].lpf = freq;
-      }
+      // 0 = off (20 kHz), 100 = ~1 kHz
+      const freq = raw === 0 ? 20000 : Math.round(18000 - (raw / 100) * 17000);
+      mixerState[ch].lpf = raw === 0 ? 0 : freq;
       const lab = document.getElementById('mix-' + ch + '-lpf-val');
-      if (lab) lab.textContent = (raw === 0 || freq > 17000) ? 'off' : (freq >= 1000 ? (freq/1000).toFixed(1)+'k' : freq+'Hz');
+      if (lab) lab.textContent = raw === 0 ? 'off' : (freq >= 1000 ? (freq/1000).toFixed(1)+'k' : freq+'Hz');
       try {
         if (mixNodes && mixNodes[ch] && mixNodes[ch].lpf) {
-          mixNodes[ch].lpf.frequency.value = (raw === 0 || freq > 17000) ? 20000 : freq;
+          mixNodes[ch].lpf.frequency.value = freq;
         }
       } catch (e) {}
-      try { if (typeof markMixEqDirty === 'function') markMixEqDirty(); } catch (e) {}
-      try { scheduleAutosave(); } catch (e) {}
-    });
-  });
-
-      const lab = document.getElementById('mix-' + ch + '-hpf-val');
-      if (lab) lab.textContent = mixerState[ch].hpf > 5 ? (mixerState[ch].hpf + 'Hz') : 'off';
-      try { ensureMixerNodes();
-        applyMixerState(); } catch (e) {}
+      if (!el._lastDraw || Date.now() - el._lastDraw > 60) {
+        el._lastDraw = Date.now();
+        try { if (typeof markMixEqDirty === 'function') markMixEqDirty(); } catch (e) {}
+      }
       try { scheduleAutosave(); } catch (e) {}
     });
   });

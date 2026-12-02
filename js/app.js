@@ -5432,7 +5432,7 @@ function startMixMeters() {
         dbEl.textContent = db <= -50 ? '-∞' : db + 'dB';
       }
       // Keep spectrum alive
-      if (ch === 'master' && (now % 120 < 20)) {
+      if (ch === 'master' && (now % 180 < 20)) {
         try { drawMixEqCurves(true); } catch (e) {}
       }
       // Master clip LED
