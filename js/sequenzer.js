@@ -3606,7 +3606,7 @@ function runAutosave(force) {
   }
 }
 
-function scheduleAutosave() {
+function scheduleAutosave() { try { if (typeof syncActiveSeqBank === "function") syncActiveSeqBank(); } catch (e) {}
   try { clearTimeout(_autosaveTimer); } catch (e) {}
   // 2.2s debounce – avoids serialize+JSON on every slider tick / pointerup
   _autosaveTimer = setTimeout(() => runAutosave(false), 2200);
@@ -6112,21 +6112,33 @@ function snapshotSeqBank() {
 }
 function restoreSeqBank(idx) {
   if (idx < 0 || idx > 3) return;
-  // Save current
+  // Save current bank
   if (state.seqBanks && state.activeSeqBank != null) {
     state.seqBanks[state.activeSeqBank] = snapshotSeqBank();
   }
   state.activeSeqBank = idx;
   const snap = state.seqBanks && state.seqBanks[idx];
-  if (snap) {
+  if (snap && snap.length) {
     state.tracks = JSON.parse(JSON.stringify(snap));
   } else {
-    // empty bank
-    if (state.tracks) state.tracks.forEach(t => { if (t.clips) t.clips = []; });
+    // Fresh empty layout for this bank
+    if (state.tracks) {
+      state.tracks.forEach(function(t) { if (t && t.clips) t.clips = []; });
+    }
   }
-  try { if (typeof renderSequencer === 'function') renderSequencer(); } catch (e) {}
+  // Redraw sequencer UI
+  try { if (typeof renderAll === 'function') renderAll(); } catch (e) {}
+  try { if (typeof renderTimeline === 'function') renderTimeline(); } catch (e) {}
+  try { if (typeof renderTrackHeaders === 'function') renderTrackHeaders(); } catch (e) {}
   try { if (typeof scheduleAutosave === 'function') scheduleAutosave(); } catch (e) {}
   updateSeqBankButtons();
+}
+
+// Keep active bank in sync after any edit
+function syncActiveSeqBank() {
+  if (state.seqBanks && state.activeSeqBank != null) {
+    state.seqBanks[state.activeSeqBank] = snapshotSeqBank();
+  }
 }
 function updateSeqBankButtons() {
   document.querySelectorAll('.seq-bank-btn').forEach(btn => {
