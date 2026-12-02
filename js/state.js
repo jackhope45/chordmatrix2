@@ -259,6 +259,7 @@ const state = {
   midiLearnMode: false,
   midiLearnTarget: null,
   midiBankUp: null,
+  clipPlaySlots: [],
   midiBankDown: null,
   midiTransport: null,
   midiHoldToggle: null,

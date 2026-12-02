@@ -6175,3 +6175,128 @@ function quantizeAllClips() {
   try { if (typeof scheduleAutosave === 'function') scheduleAutosave(); } catch (e) {}
   try { showToast('Alle Clips an Grid ' + snap + ' gesnappt', 'success'); } catch (e) {}
 }
+
+
+// ========== CLIP PLAY MIDI SLOTS ==========
+function renderClipPlaySlots() {
+  const box = document.getElementById('clip-play-slots');
+  if (!box) return;
+  if (!state.clipPlaySlots) state.clipPlaySlots = [];
+  box.innerHTML = '';
+  state.clipPlaySlots.forEach(function(slot, i) {
+    const row = document.createElement('div');
+    row.className = 'flex flex-wrap items-center gap-1 text-[10px] font-mono';
+    row.innerHTML = `
+      <span class="text-purple-300 w-16">Clip ${i+1}</span>
+      <select data-cp="bank" data-i="${i}" class="bg-studio-950 border border-slate-700 rounded px-1 py-0.5 text-purple-200">
+        <option value="0"${slot.bank==0?' selected':''}>Bank A</option>
+        <option value="1"${slot.bank==1?' selected':''}>Bank B</option>
+        <option value="2"${slot.bank==2?' selected':''}>Bank C</option>
+        <option value="3"${slot.bank==3?' selected':''}>Bank D</option>
+      </select>
+      <span class="text-slate-500">von</span>
+      <input data-cp="from" data-i="${i}" type="number" min="1" max="128" value="${slot.fromBar||1}" class="w-12 bg-studio-950 border border-slate-700 rounded px-1 py-0.5 text-cyan-300">
+      <span class="text-slate-500">bis</span>
+      <input data-cp="to" data-i="${i}" type="number" min="1" max="128" value="${slot.toBar||16}" class="w-12 bg-studio-950 border border-slate-700 rounded px-1 py-0.5 text-cyan-300">
+      <select data-cp="mode" data-i="${i}" class="bg-studio-950 border border-slate-700 rounded px-1 py-0.5 text-amber-200">
+        <option value="loop"${slot.mode==='loop'?' selected':''}>Loop</option>
+        <option value="oneshot"${slot.mode==='oneshot'?' selected':''}>One-shot</option>
+        <option value="latch"${slot.mode==='latch'?' selected':''}>Latch</option>
+        <option value="momentary"${slot.mode==='momentary'?' selected':''}>Momentary</option>
+      </select>
+      <button type="button" data-cp-learn="${i}" class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">Learn</button>
+      <span class="text-slate-500">${slot.note!=null ? 'Note '+slot.note : '—'}</span>
+      <button type="button" data-cp-del="${i}" class="px-1 py-0.5 rounded text-rose-400">×</button>
+    `;
+    box.appendChild(row);
+  });
+  // Bind changes
+  box.querySelectorAll('[data-cp]').forEach(el => {
+    el.addEventListener('change', function() {
+      const i = +el.dataset.i;
+      const k = el.dataset.cp;
+      const slot = state.clipPlaySlots[i];
+      if (!slot) return;
+      if (k === 'bank') slot.bank = +el.value;
+      else if (k === 'from') slot.fromBar = +el.value;
+      else if (k === 'to') slot.toBar = +el.value;
+      else if (k === 'mode') slot.mode = el.value;
+      try { scheduleAutosave(); } catch (e) {}
+    });
+  });
+  box.querySelectorAll('[data-cp-learn]').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const i = +btn.dataset.cpLearn;
+      startClipPlayLearn(i);
+    });
+  });
+  box.querySelectorAll('[data-cp-del]').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const i = +btn.dataset.cpDel;
+      state.clipPlaySlots.splice(i, 1);
+      renderClipPlaySlots();
+      try { scheduleAutosave(); } catch (e) {}
+    });
+  });
+}
+
+let _clipPlayLearnIdx = null;
+function startClipPlayLearn(i) {
+  _clipPlayLearnIdx = i;
+  try { showToast('Clip Play '+ (i+1) +': MIDI Note senden', 'warn'); } catch (e) {}
+  // Temporary MIDI listener
+  const handler = function(e) {
+    if (!_clipPlayLearnIdx && _clipPlayLearnIdx !== 0) return;
+    const [status, note] = e.data || [];
+    try { if (typeof handleClipPlayMidi === 'function') handleClipPlayMidi(note, vel); } catch (e) {}
+    if ((status & 0xf0) === 0x90 && e.data[2] > 0) {
+      const slot = state.clipPlaySlots[_clipPlayLearnIdx];
+      if (slot) slot.note = note;
+      _clipPlayLearnIdx = null;
+      renderClipPlaySlots();
+      try { scheduleAutosave(); } catch (err) {}
+      try { showToast('Clip Play Note '+note+' gelernt', 'success'); } catch (err) {}
+      // remove listener after learn
+      try { if (midiInput) midiInput.removeEventListener('midimessage', handler); } catch (err) {}
+    }
+  };
+  try {
+    if (typeof midiInput !== 'undefined' && midiInput) midiInput.addEventListener('midimessage', handler);
+  } catch (e) {}
+}
+
+function handleClipPlayMidi(note, vel) {
+  if (!state.clipPlaySlots) return;
+  state.clipPlaySlots.forEach(function(slot) {
+    if (slot.note == null || slot.note !== note) return;
+    if (vel > 0) triggerClipPlaySlot(slot);
+    else if (slot.mode === 'momentary') stopClipPlaySlot(slot);
+  });
+}
+
+function triggerClipPlaySlot(slot) {
+  if (!slot) return;
+  // Switch bank if needed
+  if (slot.bank != null && slot.bank !== state.activeSeqBank) {
+    try { restoreSeqBank(slot.bank); } catch (e) {}
+  }
+  // Calculate step range (16 steps per bar assumed)
+  const fromStep = Math.max(0, ((slot.fromBar || 1) - 1) * 16);
+  const toStep = Math.max(fromStep + 16, (slot.toBar || 16) * 16);
+  state._clipPlayRange = { from: fromStep, to: toStep, mode: slot.mode, active: true, latchOn: true };
+  try { showToast('Clip Play Bank ' + 'ABCD'[slot.bank||0] + ' · Takt ' + (slot.fromBar||1) + '-' + (slot.toBar||16), 'info'); } catch (e) {}
+}
+
+function stopClipPlaySlot(slot) {
+  if (state._clipPlayRange) state._clipPlayRange.active = false;
+}
+
+// Add slot button
+document.getElementById('btn-clip-play-add')?.addEventListener('click', function() {
+  if (!state.clipPlaySlots) state.clipPlaySlots = [];
+  state.clipPlaySlots.push({ bank: 0, fromBar: 1, toBar: 16, mode: 'loop', note: null });
+  renderClipPlaySlots();
+  try { scheduleAutosave(); } catch (e) {}
+});
+
+setTimeout(renderClipPlaySlots, 200);
