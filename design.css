@@ -2240,22 +2240,37 @@ body.no-anim #live-chord-display.is-pad {
 }
 
 
-/* Extended FX controls in Reverb/Delay strips */
-.mix-strip.fx .mx-row {
+/* Extended FX controls in Reverb/Delay strips – luftiger */
+.mix-strip.fx .fx-ctl {
+  display: flex;
+  flex-direction: column;
   gap: 2px;
-  margin: 1px 0;
+  margin-bottom: 2px;
+}
+.mix-strip.fx .fx-ctl-label {
+  font-family: JetBrains Mono, monospace;
+  font-size: 7px;
+  color: #94a3b8;
+  text-align: center;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  margin-top: -1px;
+}
+.mix-strip.fx .mx-row {
+  gap: 4px;
+  margin: 2px 0;
 }
 .mix-strip.fx .mx-row label {
-  width: 28px;
-  font-size: 7px;
+  width: 32px;
+  font-size: 8px;
   letter-spacing: 0.02em;
 }
 .mix-strip.fx .mx-row .mix-val {
-  width: 32px;
-  font-size: 7px;
+  width: 36px;
+  font-size: 8px;
 }
 .mix-strip.fx .mx-row input[type=range] {
-  height: 7px;
+  height: 10px;
   min-width: 0;
 }
 

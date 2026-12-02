@@ -230,7 +230,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 </div>
 
 <!-- REVERB -->
-<div class="mix-strip fx" data-mix-ch="reverb" style="border-color:rgba(34,211,238,0.28);min-width:118px">
+<div class="mix-strip fx" data-mix-ch="reverb" style="border-color:rgba(34,211,238,0.28);min-width:132px">
 <div class="mix-strip-title" style="color:#67e8f9">Reverb</div>
 <div class="mix-strip-sub">Send · global</div>
 <select id="mix-reverb-preset" class="w-full bg-studio-950 border border-slate-700 rounded text-cyan-300 focus:outline-none focus:border-cyan-400 font-mono" title="Hall-Typ">
@@ -241,16 +241,25 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mix-fader-wrap mx-fader"><div class="mx-fader-scale"></div><input type="range" id="mix-reverb-vol" min="0" max="100" value="25" title="Reverb Send"></div>
 </div>
 <span class="mix-val text-cyan-300" id="mix-reverb-vol-val">25%</span>
-<div class="flex flex-col gap-0.5 mt-1 w-full">
-<div class="mx-row"><label title="Decay / Nachhallzeit">DEC</label><input type="range" id="mix-reverb-decay" min="0" max="100" value="50" title="Decay (Nachhallzeit)"><span class="mix-val" id="mix-reverb-decay-val">50%</span></div>
-<div class="mx-row"><label title="High-Pass Damping">HP</label><input type="range" id="mix-reverb-hp" min="80" max="600" value="180" title="Damping (HP-Frequenz)"><span class="mix-val" id="mix-reverb-hp-val">180</span></div>
-<div class="mx-row"><label title="Wet Level">WET</label><input type="range" id="mix-reverb-wet" min="0" max="100" value="100" title="Wet Level"><span class="mix-val" id="mix-reverb-wet-val">100%</span></div>
+<div class="flex flex-col gap-2 mt-2 w-full">
+<div class="fx-ctl">
+  <div class="mx-row"><label>Decay</label><input type="range" id="mix-reverb-decay" min="0" max="100" value="50" title="Decay (Nachhallzeit)"><span class="mix-val" id="mix-reverb-decay-val">50%</span></div>
+  <div class="fx-ctl-label">Decay</div>
+</div>
+<div class="fx-ctl">
+  <div class="mx-row"><label>HP</label><input type="range" id="mix-reverb-hp" min="80" max="600" value="180" title="Damping (HP-Frequenz)"><span class="mix-val" id="mix-reverb-hp-val">180</span></div>
+  <div class="fx-ctl-label">Damping</div>
+</div>
+<div class="fx-ctl">
+  <div class="mx-row"><label>Wet</label><input type="range" id="mix-reverb-wet" min="0" max="100" value="100" title="Wet Level"><span class="mix-val" id="mix-reverb-wet-val">100%</span></div>
+  <div class="fx-ctl-label">Wet Level</div>
+</div>
 </div>
 <div class="mix-btns"><button type="button" class="mix-btn" id="mix-reverb-mute" title="Reverb Mute (Send an/aus)" style="width:auto;padding:0 7px">MUTE</button></div>
 </div>
 
 <!-- DELAY -->
-<div class="mix-strip fx" data-mix-ch="delay" style="border-color:rgba(167,139,250,0.3);min-width:118px">
+<div class="mix-strip fx" data-mix-ch="delay" style="border-color:rgba(167,139,250,0.3);min-width:132px">
 <div class="mix-strip-title" style="color:#c4b5fd">Delay</div>
 <div class="mix-strip-sub">Send · global</div>
 <select id="mix-delay-time" class="w-full bg-studio-950 border border-slate-700 rounded text-purple-300 focus:outline-none focus:border-purple-400 font-mono" title="Delay-Zeit">
@@ -261,10 +270,19 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mix-fader-wrap mx-fader"><div class="mx-fader-scale"></div><input type="range" id="mix-delay-vol" min="0" max="100" value="0" title="Delay Send" style="filter:hue-rotate(60deg)"></div>
 </div>
 <span class="mix-val text-purple-300" id="mix-delay-vol-val">0%</span>
-<div class="flex flex-col gap-0.5 mt-1 w-full">
-<div class="mx-row"><label title="Feedback">FB</label><input type="range" id="mix-delay-fb" min="0" max="95" value="38" title="Feedback"><span class="mix-val" id="mix-delay-fb-val">38%</span></div>
-<div class="mx-row"><label title="Tone / Lowpass">TONE</label><input type="range" id="mix-delay-tone" min="800" max="8000" value="4200" title="Tone (Lowpass)"><span class="mix-val" id="mix-delay-tone-val">4.2k</span></div>
-<div class="mx-row"><label title="Wet Level">WET</label><input type="range" id="mix-delay-wet" min="0" max="100" value="85" title="Wet Level"><span class="mix-val" id="mix-delay-wet-val">85%</span></div>
+<div class="flex flex-col gap-2 mt-2 w-full">
+<div class="fx-ctl">
+  <div class="mx-row"><label>FB</label><input type="range" id="mix-delay-fb" min="0" max="95" value="38" title="Feedback"><span class="mix-val" id="mix-delay-fb-val">38%</span></div>
+  <div class="fx-ctl-label">Feedback</div>
+</div>
+<div class="fx-ctl">
+  <div class="mx-row"><label>Tone</label><input type="range" id="mix-delay-tone" min="800" max="8000" value="4200" title="Tone (Lowpass)"><span class="mix-val" id="mix-delay-tone-val">4.2k</span></div>
+  <div class="fx-ctl-label">Tone</div>
+</div>
+<div class="fx-ctl">
+  <div class="mx-row"><label>Wet</label><input type="range" id="mix-delay-wet" min="0" max="100" value="85" title="Wet Level"><span class="mix-val" id="mix-delay-wet-val">85%</span></div>
+  <div class="fx-ctl-label">Wet Level</div>
+</div>
 </div>
 <div class="mix-btns"><button type="button" class="mix-btn" id="mix-delay-mute" title="Delay Mute (Send an/aus)" style="width:auto;padding:0 7px">MUTE</button><button type="button" class="mix-btn" id="mix-delay-freeze" title="Delay Freeze" style="width:auto;padding:0 5px">FREEZE</button></div>
 </div>
