@@ -174,13 +174,15 @@ function setupMixerUi() {
     if (!el) return;
     el.addEventListener('input', function() {
       if (!mixerState[ch]) mixerState[ch] = {};
-      const v = Math.max(0, Math.min(18000, parseInt(el.value, 10) || 0));
-      mixerState[ch].lpf = v;
+      // Inverted: low slider value = high frequency (less cut), high slider value = low frequency (more cut)
+      const raw = Math.max(0, Math.min(100, parseInt(el.value, 10) || 0));
+      const freq = raw === 0 ? 20000 : Math.round(18000 - (raw / 100) * 17000); // 0→20k, 100→1k
+      mixerState[ch].lpf = freq;
       const lab = document.getElementById('mix-' + ch + '-lpf-val');
-      if (lab) lab.textContent = v > 100 ? (v >= 1000 ? (v/1000).toFixed(1)+'k' : v+'Hz') : 'off';
+      if (lab) lab.textContent = raw === 0 ? 'off' : (freq >= 1000 ? (freq/1000).toFixed(1)+'k' : freq+'Hz');
       try {
         if (mixNodes && mixNodes[ch] && mixNodes[ch].lpf) {
-          mixNodes[ch].lpf.frequency.value = v > 100 ? v : 20000;
+          mixNodes[ch].lpf.frequency.value = freq;
         }
       } catch (e) {}
       try { if (typeof markMixEqDirty === 'function') markMixEqDirty(); } catch (e) {}

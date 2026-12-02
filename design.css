@@ -2706,3 +2706,34 @@ body.no-anim #live-chord-display.is-pad {
 .mix-strip .mx-row:has(input[id*="-dsend"]) input[type=range]::-webkit-slider-thumb {
   background: linear-gradient(180deg, #ddd6fe, #7c3aed);
 }
+
+/* Channel control rows: wider slider, label underneath */
+.mix-strip .mx-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  margin: 6px 0;
+}
+.mix-strip .mx-row label {
+  order: 2;
+  text-align: center;
+  font-size: 7px;
+  margin-top: 1px;
+  width: auto;
+}
+.mix-strip .mx-row input[type=range] {
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+}
+.mix-strip .mx-row .mix-val {
+  order: 1;
+  text-align: center;
+  width: auto;
+  margin-bottom: 1px;
+}
+
+/* Sync module: more space above AUD slider */
+.mix-strip[data-mix-ch="sync"] .mx-row:first-of-type {
+  margin-top: 12px;
+}
