@@ -204,7 +204,7 @@ function setupMixerUi() {
       if (!mixerState[ch]) mixerState[ch] = {};
       const raw = Math.max(0, Math.min(100, parseInt(el.value, 10) || 0));
       // 0 = off (20 kHz), 100 = ~1 kHz
-      const freq = raw === 0 ? 20000 : Math.round(18000 - (raw / 100) * 17500); // 0→20k, 100→500
+      const freq = raw === 0 ? 20000 : Math.round(18000 - (raw / 100) * 17900); // 0→20k, 100→100 // 0→20k, 100→500
       mixerState[ch].lpf = raw === 0 ? 0 : freq;
       const lab = document.getElementById('mix-' + ch + '-lpf-val');
       if (lab) lab.textContent = raw === 0 ? 'off' : (freq >= 1000 ? (freq/1000).toFixed(1)+'k' : freq+'Hz');
