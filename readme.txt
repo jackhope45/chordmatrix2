@@ -174,7 +174,7 @@ Das Repository herunterladen oder klonen:
 
     git clone https://github.com/jackhope45/chordmatrix2.git
 
-Anschließend das Projektverzeichnis öffnen.
+Anschließend das Projektverzeichnis öffnen. Die App lässt sich direkt lokal für einen ersten Test über die index.html starten.
 
 **Wichtig:** Für den regulären Betrieb sollte CHORDMATRIX über HTTP oder HTTPS bereitgestellt werden. Das ist insbesondere für Service Worker, PWA und MIDI-Funktionen relevant.
 
