@@ -4613,6 +4613,13 @@ function drawMixEqCurves(force) {
   ctx.moveTo(0, y0);
   ctx.lineTo(w, y0);
   ctx.stroke();
+  ctx.fillStyle = 'rgba(148,163,184,0.55)';
+  ctx.font = '8px JetBrains Mono,monospace';
+  ctx.textAlign = 'left';
+  [-18, -12, -6, 6, 12, 18].forEach(function(db) {
+    const y = h * ((dbMax - db) / (dbMax - dbMin));
+    ctx.fillText(db + 'dB', 4, y - 2);
+  });
   [12, -12].forEach(function(db) {
     const y = h * ((dbMax - db) / (dbMax - dbMin));
     ctx.strokeStyle = 'rgba(148,163,184,0.12)';
@@ -4641,7 +4648,7 @@ function drawMixEqCurves(force) {
     ctx.fillText(f >= 1000 ? (f / 1000) + 'k' : String(f), x + 3, h - 4);
   });
   const colors = { inst: '#67e8f9', pads: '#22d3ee', bass: '#fbbf24', bassacc: '#fb923c', drums: '#f9a8d4' };
-  const N = 96; // was 256 — enough for smooth theoretical curves
+  const N = 180;
   if (!_mixEqFreqs || _mixEqFreqs.length !== N) {
     _mixEqFreqs = new Float32Array(N);
     for (let i = 0; i < N; i++) _mixEqFreqs[i] = 20 * Math.pow(1000, i / (N - 1));
@@ -4649,17 +4656,24 @@ function drawMixEqCurves(force) {
   const freqs = _mixEqFreqs;
   const eqCh = (typeof _eqSelectedCh !== 'undefined') ? _eqSelectedCh : 'all';
   const chansToDraw = (eqCh === 'all') ? ['inst', 'pads', 'bass', 'bassacc', 'drums'] : [eqCh];
+
+  // Extra grid lines
+  [50, 200, 500, 2000, 5000].forEach(function(f) {
+    const x = freqToX(f, w);
+    ctx.strokeStyle = 'rgba(148,163,184,0.07)';
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+  });
+  [-18, -6, 6, 18].forEach(function(db) {
+    const y = dbToY(db);
+    ctx.strokeStyle = 'rgba(148,163,184,0.08)';
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  });
+
   chansToDraw.forEach(function(ch) {
     const s = mixerState[ch] || { low: 0, mid: 0, high: 0 };
-    const lowDb = +s.low || 0,
-      midDb = +s.mid || 0,
-      highDb = +s.high || 0;
-    const lowF = s.lowFreq || 250,
-      midF = s.midFreq || 1200,
-      highF = s.highFreq || 4500;
-    ctx.strokeStyle = colors[ch];
-    ctx.lineWidth = 2;
-    ctx.beginPath();
+    const lowDb = +s.low || 0, midDb = +s.mid || 0, highDb = +s.high || 0;
+    const lowF = s.lowFreq || 250, midF = s.midFreq || 1200, highF = s.highFreq || 4500;
+    const pts = [];
     for (let i = 0; i < N; i++) {
       const f = freqs[i];
       let db = 0;
@@ -4667,12 +4681,39 @@ function drawMixEqCurves(force) {
       const bw = midF / 1.1;
       db += midDb * Math.exp(-0.5 * Math.pow((f - midF) / (bw * 0.5), 2));
       db += highDb * (1 - 1 / (1 + Math.pow(f / highF, 2)));
-      const x = freqToX(f, w);
-      const y = dbToY(Math.max(dbMin, Math.min(dbMax, db)));
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+      pts.push({ x: freqToX(f, w), y: dbToY(Math.max(dbMin, Math.min(dbMax, db))) });
     }
+    // Fill
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, y0);
+    pts.forEach(p => ctx.lineTo(p.x, p.y));
+    ctx.lineTo(pts[pts.length-1].x, y0);
+    ctx.closePath();
+    ctx.fillStyle = colors[ch] + '22';
+    ctx.fill();
+    // Stroke with glow
+    ctx.strokeStyle = colors[ch];
+    ctx.lineWidth = (eqCh === 'all' || eqCh === ch) ? 2.4 : 1.5;
+    ctx.shadowColor = colors[ch];
+    ctx.shadowBlur = 6;
+    ctx.beginPath();
+    pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
     ctx.stroke();
+    ctx.shadowBlur = 0;
+    // Band markers
+    if (eqCh === ch || eqCh === 'all') {
+      [{f: lowF, db: lowDb}, {f: midF, db: midDb}, {f: highF, db: highDb}].forEach(b => {
+        const x = freqToX(b.f, w);
+        const y = dbToY(Math.max(dbMin, Math.min(dbMax, b.db)));
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = colors[ch];
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      });
+    }
   });
 }
 
