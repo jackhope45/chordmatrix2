@@ -533,8 +533,8 @@ function renderTimeline() {
         const maxStart = Math.max(0, totalSteps - 4);
         const newClip = {
           id: 'clip_' + Math.random().toString(36).substr(2, 7),
-          startStep: Math.min(snappedStep, maxStart),
-          lengthSteps: Math.min(16, Math.max(4, state.snap * 4 || 16)),
+          startStep: Math.min(Math.floor(snappedStep / Math.max(1, state.snap)) * Math.max(1, state.snap), maxStart),
+          lengthSteps: Math.min(16, Math.max(state.snap * 4 || 16, 4)),
           root: 0,
           type: track.isBass ? 'octave' : 'Maj7',
           octave: track.isBass ? 2 : 3,
@@ -6155,3 +6155,23 @@ document.querySelectorAll('.seq-bank-btn').forEach(btn => {
   });
 });
 setTimeout(updateSeqBankButtons, 100);
+document.getElementById('btn-seq-quantize')?.addEventListener('click', quantizeAllClips);
+
+
+// Deepen clip sync: snap every clip to the current grid
+function quantizeAllClips() {
+  const snap = Math.max(1, state.snap || 1);
+  if (!state.tracks) return;
+  state.tracks.forEach(function(track) {
+    if (!track || !track.clips) return;
+    track.clips.forEach(function(clip) {
+      if (!clip) return;
+      clip.startStep = Math.max(0, Math.round((clip.startStep || 0) / snap) * snap);
+      const len = Math.max(snap, Math.round((clip.lengthSteps || snap) / snap) * snap);
+      clip.lengthSteps = len;
+    });
+  });
+  try { if (typeof renderTimeline === 'function') renderTimeline(); } catch (e) {}
+  try { if (typeof scheduleAutosave === 'function') scheduleAutosave(); } catch (e) {}
+  try { showToast('Alle Clips an Grid ' + snap + ' gesnappt', 'success'); } catch (e) {}
+}
