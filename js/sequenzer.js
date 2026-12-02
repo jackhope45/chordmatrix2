@@ -3521,6 +3521,8 @@ function serializeProject() {
     fxDelayFb: state.fxDelayFb,
     fxDelayTone: state.fxDelayTone,
     fxDelayWet: state.fxDelayWet,
+    fxDelayPingpong: state.fxDelayPingpong,
+    fxReverbSize: state.fxReverbSize,
     metronome: !!state.metronome,
     metronomeVolume: state.metronomeVolume,
     metroSound: state.metroSound,
@@ -3722,6 +3724,8 @@ function applyProject(data, silent) {
   if (data.fxDelayFb != null) state.fxDelayFb = data.fxDelayFb;
   if (data.fxDelayTone != null) state.fxDelayTone = data.fxDelayTone;
   if (data.fxDelayWet != null) state.fxDelayWet = data.fxDelayWet;
+  if (data.fxDelayPingpong != null) state.fxDelayPingpong = data.fxDelayPingpong;
+  if (data.fxReverbSize != null) state.fxReverbSize = data.fxReverbSize;
   try {
     const rd = document.getElementById('mix-reverb-decay');
     const rh = document.getElementById('mix-reverb-hp');

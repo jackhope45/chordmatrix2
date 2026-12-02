@@ -258,6 +258,10 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
   <div class="mx-row"><input type="range" id="mix-reverb-predelay" min="0" max="120" value="0" title="Pre-Delay in ms"><span class="mix-val" id="mix-reverb-predelay-val">0ms</span></div>
   <div class="fx-ctl-label">Pre-Delay</div>
 </div>
+<div class="fx-ctl">
+  <div class="mx-row"><input type="range" id="mix-reverb-size" min="0" max="100" value="50" title="Size (skaliert Time + Decay)"><span class="mix-val" id="mix-reverb-size-val">50%</span></div>
+  <div class="fx-ctl-label">Size</div>
+</div>
 </div>
 <div class="mix-btns"><button type="button" class="mix-btn" id="mix-reverb-mute" title="Reverb Mute (Send an/aus)" style="width:auto;padding:0 7px">MUTE</button></div>
 </div>
@@ -287,6 +291,10 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="fx-ctl">
   <div class="mx-row"><input type="range" id="mix-delay-wet" min="0" max="100" value="85" title="Wet Level"><span class="mix-val" id="mix-delay-wet-val">85%</span></div>
   <div class="fx-ctl-label">Wet Level</div>
+</div>
+<div class="fx-ctl">
+  <div class="mx-row"><input type="range" id="mix-delay-pingpong" min="0" max="100" value="60" title="Ping-Pong Amount"><span class="mix-val" id="mix-delay-pingpong-val">60%</span></div>
+  <div class="fx-ctl-label">Ping-Pong</div>
 </div>
 </div>
 <div class="mix-btns"><button type="button" class="mix-btn" id="mix-delay-mute" title="Delay Mute (Send an/aus)" style="width:auto;padding:0 7px">MUTE</button><button type="button" class="mix-btn" id="mix-delay-freeze" title="Delay Freeze" style="width:auto;padding:0 5px">FREEZE</button></div>
@@ -334,7 +342,13 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mix-strip-title master">Master</div>
 <div class="mix-strip-sub">Out · LIVE EQ</div>
 <div class="mx-main">
-<div class="mix-meter" title="Master Level" style="height:104px;--meter-h:104px"><div class="mix-meter-fill" id="mix-master-meter" style="height:30%"></div><div class="mix-meter-peak" id="mix-master-peak" style="bottom:30%"></div><span class="mix-meter-db" id="mix-master-db">-∞</span></div>
+<div class="mix-meter" title="Master Level" style="height:104px;--meter-h:104px;position:relative">
+<div class="mix-meter-fill" id="mix-master-meter" style="height:30%"></div>
+<div class="mix-meter-peak" id="mix-master-peak" style="bottom:30%"></div>
+<span class="mix-meter-db" id="mix-master-db">-∞</span>
+<div id="mix-master-clip" class="mix-clip-led" title="Clip"></div>
+</div>
+<button type="button" id="mix-peak-reset" class="mix-btn" style="width:auto;font-size:7px;padding:1px 4px;margin-top:2px" title="Peak-Hold zurücksetzen">PEAK RST</button>
 <div class="mix-fader-wrap mx-fader" style="height:104px"><div class="mx-fader-scale"></div><input type="range" id="mix-master-vol" min="0" max="100" value="85" title="Master Volume" style="filter:hue-rotate(200deg)"></div>
 </div>
 <span class="mix-val text-indigo-300" id="mix-master-vol-val">85%</span>

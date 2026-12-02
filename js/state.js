@@ -206,6 +206,8 @@ const state = {
   fxDelayFb: 38,
   fxDelayTone: 4200,
   fxDelayWet: 85,
+  fxDelayPingpong: 60,
+  fxReverbSize: 50,
   keyboardOctave: 0,
   kbLatch: false,
   kbHold: false,

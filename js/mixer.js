@@ -515,6 +515,56 @@ function setupMixerUi() {
   try { updateDelaySyncInfo(); } catch (e) {}
   setInterval(updateDelaySyncInfo, 1000); // light refresh
 
+  
+  // Delay Ping-Pong
+  function applyDelayPingpong(v) {
+    state.fxDelayPingpong = Math.max(0, Math.min(100, v | 0));
+    const lab = document.getElementById('mix-delay-pingpong-val');
+    if (lab) lab.textContent = state.fxDelayPingpong + '%';
+    try {
+      const amt = (state.fxDelayPingpong / 100) * 0.85;
+      if (typeof fxP1 !== 'undefined' && fxP1) fxP1.pan.value = -amt;
+      if (typeof fxP2 !== 'undefined' && fxP2) fxP2.pan.value = amt;
+    } catch (e) {}
+    try { scheduleAutosave(); } catch (e) {}
+  }
+  document.getElementById('mix-delay-pingpong')?.addEventListener('input', (e) => applyDelayPingpong(parseInt(e.target.value, 10) || 0));
+
+  // Reverb Size (scales time + decay)
+  function applyReverbSize(v) {
+    state.fxReverbSize = Math.max(0, Math.min(100, v | 0));
+    const lab = document.getElementById('mix-reverb-size-val');
+    if (lab) lab.textContent = state.fxReverbSize + '%';
+    try {
+      if (audioCtx && fxReverbConv && typeof FX_REV_TYPES !== 'undefined') {
+        const base = FX_REV_TYPES[state.fxReverbPreset || 'hall'] || FX_REV_TYPES.hall;
+        const factor = 0.5 + (state.fxReverbSize / 100) * 1.5; // 0.5–2.0
+        fxReverbConv.buffer = makeReverbImpulse(audioCtx, base.time * factor, base.decay * factor);
+      }
+    } catch (e) {}
+    try { scheduleAutosave(); } catch (e) {}
+  }
+  document.getElementById('mix-reverb-size')?.addEventListener('input', (e) => applyReverbSize(parseInt(e.target.value, 10) || 0));
+
+  // Peak hold reset
+  document.getElementById('mix-peak-reset')?.addEventListener('click', () => {
+    try {
+      if (typeof holds !== 'undefined') {
+        Object.keys(holds).forEach(k => holds[k] = 0);
+      }
+      document.querySelectorAll('.mix-meter-peak').forEach(el => el.style.bottom = '2%');
+      document.querySelectorAll('.mix-meter-db').forEach(el => el.textContent = '-∞');
+    } catch (e) {}
+  });
+
+  // Initial values
+  try {
+    const pp = document.getElementById('mix-delay-pingpong');
+    const rs = document.getElementById('mix-reverb-size');
+    if (pp) { pp.value = state.fxDelayPingpong != null ? state.fxDelayPingpong : 60; applyDelayPingpong(pp.value); }
+    if (rs) { rs.value = state.fxReverbSize != null ? state.fxReverbSize : 50; applyReverbSize(rs.value); }
+  } catch (e) {}
+
   try {
     const rv = state.fxReverb != null ? state.fxReverb : 25;
     const dv = state.fxDelay != null ? state.fxDelay : 0;

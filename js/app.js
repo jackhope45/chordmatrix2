@@ -4572,11 +4572,11 @@ try { window.__cmEnsureMidi = ensureWebMidi; } catch (e) {}
 
 /* ==== MIXER / EQ ==== */
 const mixerState = {
-  inst: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, pan: 0, send: 0, dsend: 0, hpf: 0 },
-  pads: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, pan: 0, send: 0, dsend: 0, hpf: 0 },
-  bass: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, pan: 0, send: 0, dsend: 0, hpf: 0 },
-  bassacc: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, pan: 0, send: 0, dsend: 0, hpf: 0 },
-  drums: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, pan: 0, send: 0, dsend: 0, hpf: 0 },
+  inst: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, lowFreq: 250, midFreq: 1200, highFreq: 4500, pan: 0, send: 0, dsend: 0, hpf: 0 },
+  pads: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, lowFreq: 250, midFreq: 1200, highFreq: 4500, pan: 0, send: 0, dsend: 0, hpf: 0 },
+  bass: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, lowFreq: 250, midFreq: 1200, highFreq: 4500, pan: 0, send: 0, dsend: 0, hpf: 0 },
+  bassacc: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, lowFreq: 250, midFreq: 1200, highFreq: 4500, pan: 0, send: 0, dsend: 0, hpf: 0 },
+  drums: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, lowFreq: 250, midFreq: 1200, highFreq: 4500, pan: 0, send: 0, dsend: 0, hpf: 0 },
   metro: { vol: 70, mute: false, solo: false },
   comp: { enable: false, target: 'both', thresh: -18, ratio: 4, atk: 8, rel: 120, knee: 8, makeup: 0 }
 };
@@ -4652,16 +4652,19 @@ function drawMixEqCurves(force) {
     const lowDb = +s.low || 0,
       midDb = +s.mid || 0,
       highDb = +s.high || 0;
+    const lowF = s.lowFreq || 250,
+      midF = s.midFreq || 1200,
+      highF = s.highFreq || 4500;
     ctx.strokeStyle = colors[ch];
     ctx.lineWidth = 2;
     ctx.beginPath();
     for (let i = 0; i < N; i++) {
       const f = freqs[i];
       let db = 0;
-      db += lowDb / (1 + Math.pow(f / 250, 2));
-      const bw = 1200 / 1.1;
-      db += midDb * Math.exp(-0.5 * Math.pow((f - 1200) / (bw * 0.5), 2));
-      db += highDb * (1 - 1 / (1 + Math.pow(f / 4500, 2)));
+      db += lowDb / (1 + Math.pow(f / lowF, 2));
+      const bw = midF / 1.1;
+      db += midDb * Math.exp(-0.5 * Math.pow((f - midF) / (bw * 0.5), 2));
+      db += highDb * (1 - 1 / (1 + Math.pow(f / highF, 2)));
       const x = freqToX(f, w);
       const y = dbToY(Math.max(dbMin, Math.min(dbMax, db)));
       if (i === 0) ctx.moveTo(x, y);
@@ -4726,17 +4729,30 @@ function setupInteractiveEq() {
   canvas.addEventListener('pointermove', (e) => {
     if (!dragging) return;
     const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (canvas.width / rect.width);
     const y = (e.clientY - rect.top) * (canvas.height / rect.height);
     const db = Math.max(-18, Math.min(18, yToDb(y, canvas.height)));
+    // Horizontal = frequency
+    const logMin = Math.log(20), logMax = Math.log(20000);
+    const freq = Math.exp(logMin + (x / canvas.width) * (logMax - logMin));
     const ch = _eqSelectedCh;
     if (!mixerState[ch]) mixerState[ch] = {};
     mixerState[ch][dragging.key] = Math.round(db);
-    // Update corresponding slider
+    const freqKey = dragging.key + 'Freq';
+    mixerState[ch][freqKey] = Math.max(40, Math.min(16000, Math.round(freq)));
+    // Update slider if exists
     const slider = document.getElementById('mix-' + ch + '-' + dragging.key);
     if (slider) {
       slider.value = String(Math.round(db));
       slider.dispatchEvent(new Event('input', { bubbles: true }));
     }
+    // Apply frequency to audio node
+    try {
+      if (mixNodes && mixNodes[ch]) {
+        const eq = mixNodes[ch];
+        if (eq[dragging.key]) eq[dragging.key].frequency.value = mixerState[ch][freqKey];
+      }
+    } catch (err) {}
     try { markMixEqDirty(); } catch (err) {}
   });
   const endDrag = () => { dragging = null; };
@@ -5199,6 +5215,18 @@ function startMixMeters() {
       if (dbEl) {
         const db = shown < 3 ? -60 : Math.round(20 * Math.log10(shown / 100));
         dbEl.textContent = db <= -50 ? '-∞' : db + 'dB';
+      }
+      // Master clip LED
+      if (ch === 'master') {
+        const clipEl = document.getElementById('mix-master-clip');
+        if (clipEl) {
+          if (shown > 96) {
+            clipEl.classList.add('on');
+            clipEl._clipUntil = (now || performance.now()) + 400;
+          } else if (clipEl._clipUntil && (now || performance.now()) > clipEl._clipUntil) {
+            clipEl.classList.remove('on');
+          }
+        }
       }
     }
     // Compressor gain-reduction meter (max of active buses)
