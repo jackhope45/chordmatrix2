@@ -6185,12 +6185,30 @@ function noteName(n) {
   return names[n % 12] + oct;
 }
 
+
+// Always have 12 Clip Play slots ready
+function ensureClipPlaySlots() {
+  if (!state.clipPlaySlots) state.clipPlaySlots = [];
+  while (state.clipPlaySlots.length < 12) {
+    const i = state.clipPlaySlots.length;
+    state.clipPlaySlots.push({
+      bank: 0,
+      fromBar: 1,
+      toBar: 16,
+      mode: 'loop',
+      note: 36 + i   // C1, C#1, D1 ...
+    });
+  }
+  if (state.clipPlaySlots.length > 12) state.clipPlaySlots.length = 12;
+}
+
 function renderClipPlaySlots() {
+  ensureClipPlaySlots();
   const box = document.getElementById('clip-play-slots');
   if (!box) return;
   if (!state.clipPlaySlots) state.clipPlaySlots = [];
   box.innerHTML = '';
-  box.className = 'grid grid-cols-5 sm:grid-cols-6 gap-1.5';
+  box.className = 'grid grid-cols-6 gap-1.5';
   state.clipPlaySlots.forEach(function(slot, i) {
     const card = document.createElement('div');
     card.className = 'relative rounded-lg border border-purple-500/30 bg-studio-950/80 p-2 overflow-hidden';
@@ -6338,9 +6356,9 @@ function stopClipPlaySlot(slot) {
 // Add slot button
 document.getElementById('btn-clip-play-add')?.addEventListener('click', function() {
   if (!state.clipPlaySlots) state.clipPlaySlots = [];
-  state.clipPlaySlots.push({ bank: 0, fromBar: 1, toBar: 16, mode: 'loop', note: 36 + state.clipPlaySlots.length });
+  if (state.clipPlaySlots.length < 12) state.clipPlaySlots.push({ bank: 0, fromBar: 1, toBar: 16, mode: 'loop', note: 36 + state.clipPlaySlots.length });
   renderClipPlaySlots();
   try { scheduleAutosave(); } catch (e) {}
 });
 
-setTimeout(renderClipPlaySlots, 200);
+setTimeout(function(){ ensureClipPlaySlots(); renderClipPlaySlots(); }, 200);
