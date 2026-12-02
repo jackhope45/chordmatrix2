@@ -1,5 +1,11 @@
 /* ========== MODULE: Mixer / EQ ========== */
 function setupMixerUi() {
+  // Peak reset
+  const pr = document.getElementById('mix-peak-reset');
+  if (pr) pr.addEventListener('click', function() {
+    document.querySelectorAll('.mix-meter-peak').forEach(el => { el.style.bottom = '0%'; });
+    document.querySelectorAll('.mix-meter-db').forEach(el => { el.textContent = '-∞'; });
+  });
 
   // Mixer presets
   document.querySelectorAll('[data-mix-preset]').forEach(function(btn) {
@@ -12,7 +18,7 @@ function setupMixerUi() {
           Object.assign(mixerState[ch], {
             low: 0, mid: 0, high: 0,
             lowFreq: 250, midFreq: 1200, highFreq: 4500,
-            hpf: 0, lpf: 0,
+            hpf: 0, lpf: 0, phase: false, width: 100,
             customBands: []
           });
         });

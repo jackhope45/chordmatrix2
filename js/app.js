@@ -5074,13 +5074,24 @@ function ensureMixerNodes() {
       const compNodes = { drums: mkComp(), bass: mkComp(), bassacc: mkComp(), inst: mkComp(), pads: mkComp() };
       const makeupNodes = { drums: mkMakeup(), bass: mkMakeup(), bassacc: mkMakeup(), inst: mkMakeup(), pads: mkMakeup() };
 
-      function wireBus(bus, eq, analyser, dest, pan, sendGain, dsendGain, pre, comp, makeup) {
+      function mkPhase() {
+        const g = audioCtx.createGain();
+        g.gain.value = 1;
+        return g;
+      }
+      const phaseNodes = { inst: mkPhase(), pads: mkPhase(), bass: mkPhase(), bassacc: mkPhase(), drums: mkPhase() };
+
+      function wireBus(bus, eq, analyser, dest, pan, sendGain, dsendGain, pre, comp, makeup, phase) {
         try { bus.disconnect(); } catch (e) {}
+        let head = bus;
+        if (phase) {
+          try { bus.connect(phase); head = phase; } catch (e) {}
+        }
         if (pre) {
-          bus.connect(pre);
+          head.connect(pre);
           pre.connect(eq.inNode);
         } else {
-          bus.connect(eq.inNode);
+          head.connect(eq.inNode);
         }
         let out = eq.outNode;
         try {
@@ -5109,9 +5120,9 @@ function ensureMixerNodes() {
           } catch (e) {}
         }
       }
-      wireBus(instBus, instEq, instA, destMaster, panNodes.inst, sendNodes.inst, dsendNodes.inst, null, compNodes.inst, makeupNodes.inst);
-      wireBus(padBus, padsEq, padsA, destMaster, panNodes.pads, sendNodes.pads, dsendNodes.pads, null, compNodes.pads, makeupNodes.pads);
-      wireBus(bassAccBus, bassAccEq, bassAccA, destMaster, panNodes.bassacc, sendNodes.bassacc, dsendNodes.bassacc, null, compNodes.bassacc, makeupNodes.bassacc);
+      wireBus(instBus, instEq, instA, destMaster, panNodes.inst, sendNodes.inst, dsendNodes.inst, null, compNodes.inst, makeupNodes.inst, phaseNodes.inst);
+      wireBus(padBus, padsEq, padsA, destMaster, panNodes.pads, sendNodes.pads, dsendNodes.pads, null, compNodes.pads, makeupNodes.pads, phaseNodes.pads);
+      wireBus(bassAccBus, bassAccEq, bassAccA, destMaster, panNodes.bassacc, sendNodes.bassacc, dsendNodes.bassacc, null, compNodes.bassacc, makeupNodes.bassacc, phaseNodes.bassacc);
       try { bassBus.disconnect(); } catch (e) {}
       bassBus.connect(bassEq.inNode);
       {
@@ -5171,7 +5182,7 @@ function ensureMixerNodes() {
       try { if (masterLimiter) masterLimiter.connect(masterA); } catch (e) {}
       try { if (typeof metroGain !== 'undefined' && metroGain) metroGain.connect(metroA); } catch (e) {}
 
-      mixNodes = {
+      mixNodes = { phase: phaseNodes,
         ready: true,
         busGain: { inst: instBus, pads: padBus, bass: bassBus, bassacc: bassAccBus, drums: drumBus },
         pan: panNodes,
@@ -5218,6 +5229,10 @@ function applyMixerState() {
   ['inst', 'pads', 'bass', 'bassacc', 'drums'].forEach(ch => {
     const s = mixerState[ch];
     const bus = busMap[ch];
+        // Phase invert
+        if (mixNodes && mixNodes.phase && mixNodes.phase[ch]) {
+          try { mixNodes.phase[ch].gain.setValueAtTime(mixerState[ch].phase ? -1 : 1, t); } catch (e) {}
+        }
     if (!bus || !bus.gain) return;
     let silent = !!s.mute;
     if (anySolo && !s.solo) silent = true;
