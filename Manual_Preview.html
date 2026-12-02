@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHORDMATRIX PRO — Vollständige Bedienungsanleitung</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #05070c;
+      --bg-elev: #0a0e18;
+      --bg-panel: rgba(12, 16, 28, 0.92);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(34, 211, 238, 0.28);
+      --text: #e8eef8;
+      --muted: #94a3b8;
+      --faint: #64748b;
+      --cyan: #22d3ee;
+      --purple: #a78bfa;
+      --pink: #f472b6;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --radius: 12px;
+      --toc-w: 280px;
+      --header-h: 64px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 16px); }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, sans-serif;
+      background:
+        radial-gradient(ellipse 70% 40% at 0% 0%, rgba(34, 211, 238, 0.08), transparent 50%),
+        radial-gradient(ellipse 50% 30% at 100% 20%, rgba(167, 139, 250, 0.07), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+
+    code, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+    /* Top bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      height: var(--header-h);
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0 1.25rem;
+      background: rgba(6, 10, 18, 0.92);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(34, 211, 238, 0.1);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-shrink: 0;
+    }
+    .brand-icon {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #22d3ee, #6366f1 55%, #a78bfa);
+      display: grid; place-items: center;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.35);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 0.95rem;
+      letter-spacing: 0.12em;
+      font-weight: 800;
+      background: linear-gradient(90deg, #a5f3fc, #fff, #c4b5fd);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .brand span {
+      display: block;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      margin-top: 2px;
+    }
+    .topbar-actions {
+      margin-left: auto;
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .topbar a.btn, button.btn {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.7rem;
+      padding: 0.4rem 0.7rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--muted);
+      text-decoration: none;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .topbar a.btn:hover, button.btn:hover {
+      border-color: var(--border-strong);
+      color: var(--cyan);
+    }
+    #toc-toggle { display: none; }
+
+    /* Layout */
+    .layout {
+      display: grid;
+      grid-template-columns: var(--toc-w) 1fr;
+      max-width: 1400px;
+      margin: 0 auto;
+      min-height: calc(100vh - var(--header-h));
+    }
+
+    /* TOC */
+    .toc {
+      position: sticky;
+      top: var(--header-h);
+      height: calc(100vh - var(--header-h));
+      overflow-y: auto;
+      padding: 1.25rem 1rem 2rem;
+      border-right: 1px solid var(--border);
+      background: rgba(8, 12, 22, 0.6);
+      scrollbar-width: thin;
+    }
+    .toc h2 {
+      margin: 0 0 0.75rem;
+      font-size: 0.65rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--faint);
+      font-family: "JetBrains Mono", monospace;
+    }
+    .toc nav a {
+      display: block;
+      padding: 0.35rem 0.6rem;
+      margin: 0.1rem 0;
+      border-radius: 6px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.82rem;
+      border-left: 2px solid transparent;
+      transition: 0.12s;
+    }
+    .toc nav a:hover { color: var(--text); background: rgba(34, 211, 238, 0.06); }
+    .toc nav a.active {
+      color: var(--cyan);
+      border-left-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.1);
+    }
+    .toc nav a.l2 { padding-left: 1.1rem; font-size: 0.78rem; color: var(--faint); }
+    .toc nav a.l2:hover, .toc nav a.l2.active { color: #67e8f9; }
+
+    /* Content */
+    .content {
+      padding: 1.75rem 1.75rem 4rem;
+      max-width: 880px;
+    }
+    .hero {
+      padding: 1.5rem 1.5rem 1.25rem;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: linear-gradient(160deg, rgba(24, 32, 52, 0.9), rgba(10, 14, 24, 0.95));
+      margin-bottom: 2rem;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+    }
+    .hero h2 {
+      margin: 0 0 0.5rem;
+      font-size: 1.55rem;
+      letter-spacing: -0.02em;
+    }
+    .hero p { margin: 0.4rem 0; color: var(--muted); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1rem; }
+    .badge {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.65rem;
+      padding: 0.25rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.08);
+    }
+    .badge.purple { color: var(--purple); background: rgba(167,139,250,0.1); border-color: rgba(167,139,250,0.3); }
+    .badge.emerald { color: var(--emerald); background: rgba(52,211,153,0.1); border-color: rgba(52,211,153,0.3); }
+    .badge.amber { color: var(--amber); background: rgba(251,191,36,0.1); border-color: rgba(251,191,36,0.3); }
+    .badge.pink { color: var(--pink); background: rgba(244,114,182,0.1); border-color: rgba(244,114,182,0.3); }
+
+    section.doc {
+      margin-bottom: 2.75rem;
+      scroll-margin-top: calc(var(--header-h) + 12px);
+    }
+    section.doc > h2 {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 1.25rem;
+      margin: 0 0 1rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 1px solid var(--border);
+    }
+    section.doc > h2 .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px rgba(34,211,238,0.55);
+      flex-shrink: 0;
+    }
+    section.doc h3 {
+      margin: 1.5rem 0 0.6rem;
+      font-size: 1.02rem;
+      color: #f1f5f9;
+    }
+    section.doc h4 {
+      margin: 1.1rem 0 0.4rem;
+      font-size: 0.9rem;
+      color: var(--cyan);
+      font-family: "JetBrains Mono", monospace;
+      letter-spacing: 0.02em;
+    }
+    section.doc p { margin: 0.55rem 0; color: #cbd5e1; }
+    section.doc ul, section.doc ol {
+      margin: 0.4rem 0 0.8rem;
+      padding-left: 1.25rem;
+      color: #cbd5e1;
+    }
+    section.doc li { margin: 0.28rem 0; }
+    section.doc li strong { color: #f1f5f9; }
+
+    .card {
+      margin: 1rem 0;
+      padding: 1rem 1.1rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: rgba(15, 20, 34, 0.7);
+    }
+    .card.tip {
+      border-color: rgba(52, 211, 153, 0.35);
+      background: rgba(16, 185, 129, 0.08);
+    }
+    .card.warn {
+      border-color: rgba(251, 191, 36, 0.4);
+      background: rgba(251, 191, 36, 0.07);
+    }
+    .card.danger {
+      border-color: rgba(244, 114, 182, 0.4);
+      background: rgba(244, 114, 182, 0.07);
+    }
+    .card .label {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.35rem;
+    }
+    .card.tip .label { color: var(--emerald); }
+    .card.warn .label { color: var(--amber); }
+    .card.danger .label { color: var(--pink); }
+    .card p:last-child { margin-bottom: 0; }
+
+    table.ref {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.8rem 0 1.2rem;
+      font-size: 0.88rem;
+    }
+    table.ref th, table.ref td {
+      text-align: left;
+      padding: 0.5rem 0.65rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    table.ref th {
+      color: var(--faint);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(15, 23, 42, 0.5);
+    }
+    table.ref td:first-child {
+      font-family: "JetBrains Mono", monospace;
+      color: var(--cyan);
+      white-space: nowrap;
+      font-size: 0.8rem;
+    }
+    kbd {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.75rem;
+      padding: 0.12rem 0.4rem;
+      border-radius: 5px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #e2e8f0;
+      box-shadow: 0 1px 0 #334155;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+    @media (max-width: 720px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .steps {
+      counter-reset: step;
+      list-style: none;
+      padding-left: 0;
+    }
+    .steps li {
+      position: relative;
+      padding: 0.65rem 0.75rem 0.65rem 2.75rem;
+      margin: 0.4rem 0;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(10, 14, 24, 0.5);
+    }
+    .steps li::before {
+      counter-increment: step;
+      content: counter(step);
+      position: absolute;
+      left: 0.75rem;
+      top: 0.7rem;
+      width: 1.4rem; height: 1.4rem;
+      border-radius: 6px;
+      background: rgba(34, 211, 238, 0.15);
+      color: var(--cyan);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: grid; place-items: center;
+    }
+
+    footer.doc-foot {
+      margin-top: 3rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      color: var(--faint);
+      font-size: 0.82rem;
+    }
+
+    /* Mobile TOC */
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .toc {
+        position: fixed;
+        left: 0; top: var(--header-h);
+        width: min(88vw, 320px);
+        z-index: 40;
+        transform: translateX(-105%);
+        transition: transform 0.22s ease;
+        box-shadow: 12px 0 40px rgba(0,0,0,0.5);
+        background: #080c16;
+      }
+      .toc.open { transform: translateX(0); }
+      #toc-toggle { display: inline-block; }
+      .content { padding: 1.25rem 1rem 3rem; }
+      .toc-backdrop {
+        display: none;
+        position: fixed;
+        inset: var(--header-h) 0 0 0;
+        background: rgba(0,0,0,0.45);
+        z-index: 35;
+      }
+      .toc-backdrop.show { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="18" height="18" fill="none" stroke="#fff" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+        </svg>
+      </div>
+      <div>
+        <h1>CHORDMATRIX <span style="color:#22d3ee;font-weight:700">PRO</span></h1>
+        <span>Bedienungsanleitung · v1</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="btn" id="toc-toggle" aria-label="Inhaltsverzeichnis">☰ Inhalt</button>
+      <a class="btn" href="#schnellstart">Schnellstart</a>
+      <a class="btn" href="#tasten">Tastatur</a>
+      <a class="btn" href="#faq">FAQ</a>
+    </div>
+  </header>
+  <div class="toc-backdrop" id="toc-backdrop"></div>
+
+  <div class="layout">
+    <aside class="toc" id="toc" aria-label="Inhaltsverzeichnis">
+      <h2>Inhalt</h2>
+      <nav id="toc-nav">
+        <a href="#ueberblick">1. Überblick</a>
+        <a href="#system">2. System &amp; Browser</a>
+        <a href="#schnellstart">3. Schnellstart</a>
+        <a href="#header">4. Header &amp; Transport</a>
+        <a class="l2" href="#header-position">Position, BPM, Takt</a>
+        <a class="l2" href="#header-fx">Master, Reverb, Delay</a>
+        <a class="l2" href="#header-midi">MIDI In / Clock Out</a>
+        <a class="l2" href="#header-transport">Play / Stop / Rec / Loop</a>
+        <a class="l2" href="#header-scale">Scale Lock &amp; Presets</a>
+        <a class="l2" href="#header-project">Projekt speichern</a>
+        <a href="#pads">5. Live Chord Launch-Matrix</a>
+        <a class="l2" href="#pads-spielen">Pads triggern</a>
+        <a class="l2" href="#pads-inspector">Pad-Inspector</a>
+        <a class="l2" href="#pads-banken">Banken &amp; Presets</a>
+        <a class="l2" href="#pads-samples">Samples auf Pads</a>
+        <a class="l2" href="#pads-midi">MIDI-Trigger &amp; Learn</a>
+        <a href="#begleitung">6. Begleitautomatik</a>
+        <a href="#drums">7. Drum Machine</a>
+        <a class="l2" href="#drums-grid">Step-Grid &amp; Velocity</a>
+        <a class="l2" href="#drums-sync">Sync / Free-run</a>
+        <a href="#sequencer">8. MIDI-Sequenzer</a>
+        <a class="l2" href="#sequencer-clips">Clips &amp; Timeline</a>
+        <a href="#clip-editor">9. Clip-Editor</a>
+        <a href="#keyboard">10. 61-Tasten-Keyboard</a>
+        <a href="#arp">11. Arpeggiator</a>
+        <a class="l2" href="#arp-custom">Custom-Pattern</a>
+        <a href="#midi-mon">12. MIDI-Monitor</a>
+        <a href="#midi-settings">13. MIDI-Einstellungen</a>
+        <a href="#pad-hex">14. Pad-Hex-Export</a>
+        <a href="#module">15. Studio-Module</a>
+        <a href="#audio-sf2">16. Audio, WAF &amp; SF2</a>
+        <a href="#tasten">17. Tastatur-Kurzbefehle</a>
+        <a href="#workflows">18. Praxis-Workflows</a>
+        <a href="#faq">19. FAQ &amp; Troubleshooting</a>
+        <a href="#glossar">20. Glossar</a>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <div class="hero">
+        <h2>Vollständige Bedienungsanleitung</h2>
+        <p>
+          <strong>CHORDMATRIX PRO</strong> ist eine browserbasierte Live-Workbench für Akkorde, Begleitung,
+          Drums, Arpeggien und MIDI-Sequencing — mit SoundFont-Wiedergabe (WebAudioFont / SF2),
+          Web-MIDI und einer 4×4 Launch-Matrix.
+        </p>
+        <p>
+          Diese Anleitung erklärt alle Module, Parameter und typischen Workflows. Klicke links (oder „Inhalt“)
+          auf einen Eintrag, um direkt dorthin zu springen.
+        </p>
+        <div class="badge-row">
+          <span class="badge">4×4 Pads</span>
+          <span class="badge purple">Web MIDI</span>
+          <span class="badge emerald">SF2 / WAF</span>
+          <span class="badge amber">Drum Sequencer</span>
+          <span class="badge pink">Arpeggiator</span>
+          <span class="badge">7-Spur Sequencer</span>
+        </div>
+      </div>
+
+      <!-- 1 -->
+      <section class="doc" id="ueberblick">
+        <h2><span class="dot"></span>1. Überblick</h2>
+        <p>
+          Das Programm ist als <strong>modulares Studio</strong> aufgebaut. Oben liegt die globale
+          Transport- und Mixer-Leiste; darunter kannst du Module ein- und ausklappen sowie per
+          ▲/▼ neu sortieren. Der Fokus liegt auf <em>Live-Spielbarkeit</em> (Pads, Keyboard, MIDI)
+          und <em>Arrangement</em> (Sequenzer-Clips, Drum-Pattern, Begleitbass).
+        </p>
+        <div class="grid-2">
+          <div class="card">
+            <div class="label" style="color:var(--cyan)">Live</div>
+            <p>Pad-Matrix, Keyboard, Arpeggiator, Begleitautomatik, MIDI-In-Trigger, Scale Lock.</p>
+          </div>
+          <div class="card">
+            <div class="label" style="color:var(--purple)">Arrange</div>
+            <p>7-Spur-Sequenzer, Clip-Editor, Drum Machine, Export MIDI/JSON, Projekt speichern.</p>
+          </div>
+        </div>
+        <h3>Signalfluss (vereinfacht)</h3>
+        <ol>
+          <li><strong>Trigger</strong> — Pad, Keyboard-Taste, MIDI-Note/CC oder Sequencer-Clip</li>
+          <li><strong>Notenlogik</strong> — Akkordaufbau, Umkehrung, Oktav-Extras, optional Arp</li>
+          <li><strong>Ausgabe</strong> — interner Synth / WebAudioFont-Instrument / Sample und/oder MIDI-Out</li>
+          <li><strong>FX-Bus</strong> — Reverb- &amp; Delay-Sends, Master-Volume, Limiter, Spectrum</li>
+        </ol>
+      </section>
+
+      <!-- 2 -->
+      <section class="doc" id="system">
+        <h2><span class="dot"></span>2. Systemvoraussetzungen &amp; Browser</h2>
+        <table class="ref">
+          <thead><tr><th>Bereich</th><th>Empfehlung</th></tr></thead>
+          <tbody>
+            <tr><td>Browser</td><td><strong>Chrome, Edge oder Opera</strong> (volle Web-MIDI-Unterstützung). Firefox: Audio &amp; UI ok, <em>kein</em> Web MIDI.</td></tr>
+            <tr><td>Audio</td><td>Moderner Browser mit Web Audio API; erste Interaktion aktiviert den AudioContext („AUDIO“-Badge).</td></tr>
+            <tr><td>MIDI</td><td>USB-/Bluetooth-Controller, virtuelle Ports (z. B. loopMIDI unter Windows).</td></tr>
+            <tr><td>Netzwerk</td><td>Für CDN-SoundFonts (WebAudioFont) und Tailwind-CDN Internet nötig, sofern nicht lokal gecacht.</td></tr>
+            <tr><td>Speicher</td><td>Projekte und Autosave liegen in <span class="mono">localStorage</span>; große SF2-Imports nutzen IndexedDB-Cache.</td></tr>
+          </tbody>
+        </table>
+        <div class="card warn">
+          <div class="label">Hinweis Web MIDI</div>
+          <p>
+            Beim ersten Start erscheint ein Hinweisdialog: Für MIDI brauchst du einen kompatiblen Browser.
+            Du kannst „Beim nächsten Mal nicht mehr anzeigen“ aktivieren. Der Dialog schließt sich auch
+            nach ca. 15 Sekunden oder per × / Escape.
+          </p>
+        </div>
+      </section>
+
+      <!-- 3 -->
+      <section class="doc" id="schnellstart">
+        <h2><span class="dot"></span>3. Schnellstart (5 Minuten)</h2>
+        <ol class="steps">
+          <li>Seite öffnen und irgendwo klicken, damit Audio startet. Badge <strong>AUDIO</strong> sollte auf „AUDIO AKTIV“ wechseln.</li>
+          <li>In der 4×4-Matrix ein Pad anklicken — du hörst den Akkord (Standard oft Piano/Synth über Track- oder WAF-Ziel).</li>
+          <li>Rechts im <strong>Pad-Inspector</strong> Grundton und Akkordtyp ändern, <strong>TEST</strong> drücken.</li>
+          <li>BPM auf z. B. 116 stellen, <strong>START</strong> drücken. Optional <strong>DRUMS: AN</strong> und ein Preset wählen.</li>
+          <li><strong>BEGLEIT: AN</strong>, ein Pad halten — der Bass folgt dem Akkord (z. B. Walking-Muster).</li>
+          <li>Projekt mit <strong>SAVE</strong> oder JSON-Export sichern.</li>
+        </ol>
+        <div class="card tip">
+          <div class="label">Tipp</div>
+          <p>
+            Computer-Tastatur: Die Pad-Matrix liegt auf <kbd>1</kbd>–<kbd>4</kbd>, <kbd>Q</kbd>–<kbd>R</kbd>,
+            <kbd>A</kbd>–<kbd>F</kbd>, <kbd>Y</kbd>–<kbd>V</kbd> (je nach Layout; siehe Abschnitt Tastatur).
+          </p>
+        </div>
+      </section>
+
+      <!-- 4 -->
+      <section class="doc" id="header">
+        <h2><span class="dot"></span>4. Header &amp; globaler Transport</h2>
+        <p>
+          Die obere Leiste steuert Tempo, Takt, Lautstärke, Effekte, MIDI-Routing und Transport —
+          unabhängig vom gerade sichtbaren Modul.
+        </p>
+
+        <h3 id="header-position">4.1 Position, Metronom, BPM, Takt, Swing</h3>
+        <table class="ref">
+          <thead><tr><th>Element</th><th>Funktion</th></tr></thead>
+          <tbody>
+            <tr><td>POSITION</td><td>LCD-Anzeige im Format <span class="mono">Takt.Schlag.Sub</span> (z. B. <span class="mono">01.1.01</span>).</td></tr>
+            <tr><td>Beat-LEDs</td><td>Vier (oder taktabhängige) LEDs visualisieren den aktuellen Schlag.</td></tr>
+            <tr><td>CLICK</td><td>Metronom ein/aus.</td></tr>
+            <tr><td>⚙</td><td>Metronom-Einstellungen: Klang, Unterteilung, Vorzähler, Betonungen.</td></tr>
+            <tr><td>Metro-Vol</td><td>Metronom-Lautstärke unabhängig vom Master (0–100 %).</td></tr>
+            <tr><td>BPM</td><td>40–240. Ändert die globale Schritt-Dauer für Sequencer, Drums, Arp und Begleitung.</td></tr>
+            <tr><td>TAP</td><td>Tempo per mehrfachem Tippen einmessen.</td></tr>
+            <tr><td>TAKT</td><td>Taktart global: 4/4, 3/4, 2/4, 5/4, 6/4, 7/4, 5/8, 6/8, 7/8, 9/8, 12/8.</td></tr>
+            <tr><td>SWING</td><td>0–60 % globaler Swing auf ungeraden Subdivisions (Sequencer).</td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="header-fx">4.2 Master, Reverb, Delay, Panic</h3>
+        <ul>
+          <li><strong>MASTER</strong> — Gesamtlautstärke der internen Audio-Engine.</li>
+          <li><strong>RVRB</strong> + <strong>HALL</strong>-Preset — Raumanteil; Presets: Room, Club, Hall, Kirche, Plate, Cave.</li>
+          <li><strong>DELAY</strong> — Delay-Send-Stärke (0–100 %).</li>
+          <li><strong>Spectrum</strong> — kleine Frequenzanzeige am Master-Bus.</li>
+          <li><strong>PANIC</strong> — stoppt alle internen Sounds und sendet typische All-Notes-Off / Silence-Routinen (Notaus).</li>
+        </ul>
+
+        <h3 id="header-midi">4.3 MIDI In &amp; Clock Out</h3>
+        <ul>
+          <li><strong>MIDI In</strong> — einzelnes Gerät oder „Alle Ins“. LED blinkt bei Aktivität.</li>
+          <li><strong>CLK Out</strong> — MIDI-Clock an ein Ausgangsgerät (Sync externer Hardware/DAW).</li>
+        </ul>
+        <div class="card warn">
+          <div class="label">Echo-Schutz</div>
+          <p>
+            Noten, die ChordMatrix selbst sendet und die per Loopback zurückkommen, lösen keine Pads erneut aus
+            (Echo-Map + Grace-Zeit). UI-Keyboard-Noten sind ebenfalls gegen Pad-Retrigger geschützt.
+          </p>
+        </div>
+
+        <h3 id="header-transport">4.4 START / STOP / REC / LOOP</h3>
+        <table class="ref">
+          <thead><tr><th>Taste</th><th>Wirkung</th></tr></thead>
+          <tbody>
+            <tr><td>START</td><td>Startet den globalen Transport (Sequencer, sync’d Drums, Playhead).</td></tr>
+            <tr><td>STOP</td><td>Stoppt Playback und setzt/hält die Position gemäß Implementierung (Stop vs. Pause-Verhalten im UI).</td></tr>
+            <tr><td>REC</td><td>Aufnahme-Modus für Sequencer-Clips (Pad-/Keyboard-Events in die Timeline).</td></tr>
+            <tr><td>LOOP</td><td>Schleife über die eingestellte Bar-Anzahl.</td></tr>
+            <tr><td>BARS</td><td>Arrangelänge 1–256 Takte.</td></tr>
+            <tr><td>SNAP</td><td>Raster für Clip-Platzierung: 1/16, 1/8, 1/4, 1/2, 1 Bar.</td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="header-scale">4.5 Scale Lock &amp; Akkord-Presets</h3>
+        <p>
+          <strong>SCALE</strong> aktiviert den Scale Lock: Zufallsakkord und Vorschläge bleiben in der gewählten
+          Tonart (Grundton + Skalentyp: Dur, nat. Moll, harmonisch Moll, Dorian, Mixolydian, Pentatonik Dur/Moll).
+        </p>
+        <p>
+          Das Preset-Menü lädt fertige 16er-Akkordsätze in die <em>aktive Pad-Bank</em> (Jazz/Soul, Electronic,
+          Rock/Pop, World, Dark/Epic, User 1–3). <strong>Preset speichern</strong> schreibt die aktuellen 16 Pads
+          lokal unter dem gewählten User-/Preset-Slot.
+        </p>
+
+        <h3 id="header-project">4.6 Projekt, Import/Export, Kontrast</h3>
+        <ul>
+          <li><strong>JSON speichern / laden</strong> — Projekt als Datei.</li>
+          <li><strong>.MID</strong> — MIDI-Datei exportieren.</li>
+          <li><strong>SAVE / LOAD</strong> — schneller Slot in <span class="mono">localStorage</span>.</li>
+          <li><strong>KONTR</strong> — High-Contrast-Modus für bessere Lesbarkeit.</li>
+          <li><strong>Autosave</strong> — etwa alle 30 Sekunden, wenn sich relevante Daten geändert haben; beim nächsten Start Wiederherstellung möglich.</li>
+        </ul>
+      </section>
+
+      <!-- 5 -->
+      <section class="doc" id="pads">
+        <h2><span class="dot"></span>5. 4×4 Live Chord Launch-Matrix</h2>
+        <p>
+          Herzstück für Live-Performance: 16 Pads in 4 Banken (64 Akkorde erreichbar). Jedes Pad speichert
+          Akkord, Voicing, Sound-Ziel, MIDI-Routing, optional Sample und Arp-Schalter.
+        </p>
+
+        <h3 id="pads-spielen">5.1 Pads spielen</h3>
+        <ul>
+          <li><strong>Maus/Touch:</strong> Pad drücken/halten (je nach Trigger-Logik One-Shot oder Hold).</li>
+          <li><strong>Tastatur:</strong> Zeilen 1–4 / Q–R / A–F / Y–V.</li>
+          <li><strong>MIDI:</strong> zugewiesene Note oder CC (siehe Learn).</li>
+          <li><strong>−½ / +½:</strong> transponiert alle Pads der aktiven Bank um einen Halbton.</li>
+          <li><strong>Pad zu Spur:</strong> schreibt den aktuellen Pad-Akkord als Clip auf die gewählte Sequencer-Spur.</li>
+        </ul>
+        <p>
+          Rechtsklick auf ein Pad öffnet das Kontextmenü: Zufallsakkord, Vorschlag (passend zum Vorgänger),
+          zufällige Umkehrung, Pad-Farbe, Testton.
+        </p>
+
+        <h3 id="pads-inspector">5.2 Pad-Inspector (rechte Seite)</h3>
+        <table class="ref">
+          <thead><tr><th>Parameter</th><th>Beschreibung</th></tr></thead>
+          <tbody>
+            <tr><td>GRUNDTON</td><td>Root der Akkordformel (C–B).</td></tr>
+            <tr><td>AKKORD-TYP</td><td>Große Bibliothek: Dur/Moll, 7/9/11/13, Sus, Dim, Aug, Slash-Akkorde (z. B. Maj/3, Min7/5) u. v. m.</td></tr>
+            <tr><td>UMKEHRUNG</td><td>0–3; verschiebt Töne für bessere Stimmführung.</td></tr>
+            <tr><td>OKTAVE</td><td>Gesamter Akkord ±3 Oktaven relativ zur Standardlage.</td></tr>
+            <tr><td>DAUER</td><td>Auskling-/Hold-Zeit des Pads (0,1–15 s). „Alle“ = auf alle 16 Pads der Bank.</td></tr>
+            <tr><td>STRUM</td><td>Staffelung der Noten in ms (0 = gleichzeitig). Ebenfalls „Alle“ möglich.</td></tr>
+            <tr><td>EXTRA BASS / TREBLE</td><td>Zusätzliche Oktavverdopplung nach unten/oben.</td></tr>
+            <tr><td>PAD ZIEL / SOUND</td><td>Wie Spur 1/2, interner Synth, viele WAF-Instrumente, oder nur MIDI-Out. „Alle“ kopiert auf die Bank.</td></tr>
+            <tr><td>MIDI PORT &amp; CH</td><td>Externer Port und Kanal 1–16. „Alle“ für die ganze Bank.</td></tr>
+            <tr><td>SAMPLE MODUS</td><td>Nur MIDI/Synth · MIDI+Sample · Nur Sample.</td></tr>
+            <tr><td>SAMPLE PLAY</td><td>One-Shot oder Loop bis Stop/Retrigger.</td></tr>
+            <tr><td>SAMPLE DATEI</td><td>WAV/MP3/OGG/FLAC/AIFF laden; VOL regelt Sample-Pegel.</td></tr>
+            <tr><td>TRIGGER</td><td>MIDI Note oder CC; Anzeige der berechneten Noten.</td></tr>
+            <tr><td>ARP</td><td>Pad-lokaler Arp an/aus (Details im Arpeggiator-Modul).</td></tr>
+            <tr><td>TEST / LEARN</td><td>Probehören bzw. nächsten MIDI-Event auf dieses Pad mappen.</td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="pads-banken">5.3 Banken</h3>
+        <p>
+          Buttons <strong>1–4</strong> wechseln die Live-Bank. Beim Wechsel wird die vorherige Bank
+          intern gesichert. Presets und Transpose wirken auf die <em>aktive</em> Bank.
+        </p>
+
+        <h3 id="pads-samples">5.4 Samples auf Pads</h3>
+        <ol>
+          <li>Pad wählen → Sample-Datei laden.</li>
+          <li>Modus „Nur Sample“ oder „MIDI + Sample“.</li>
+          <li>One-Shot für One-Shots/Hits, Loop für Pads/Drones.</li>
+          <li>Mit × Sample entfernen.</li>
+        </ol>
+
+        <h3 id="pads-midi">5.5 MIDI-Trigger &amp; Learn</h3>
+        <p>
+          Pro Pad: Typ Note oder CC, Note-Nummer bzw. CC-Nummer. <strong>LEARN</strong> wartet auf
+          eingehendes MIDI und übernimmt die Zuordnung. Globale MIDI-In-Quelle steht im Header.
+        </p>
+      </section>
+
+      <!-- 6 -->
+      <section class="doc" id="begleitung">
+        <h2><span class="dot"></span>6. Begleitautomatik</h2>
+        <p>
+          Erzeugt einen automatischen Bass (und verwandte Begleitlogik) aus dem gerade gespielten Akkord —
+          von Pads, Keyboard und/oder MIDI (über die Pad-Pipeline).
+        </p>
+        <table class="ref">
+          <thead><tr><th>Parameter</th><th>Bedeutung</th></tr></thead>
+          <tbody>
+            <tr><td>BEGLEIT AN/AUS</td><td>Hauptschalter mit LED.</td></tr>
+            <tr><td>Quellen</td><td>Checkboxen: Pads, Keyboard, MIDI (via Pads).</td></tr>
+            <tr><td>Bass-Modus</td><td>Root einmal · Root pro Beat · Muster.</td></tr>
+            <tr><td>Muster</td><td>u. a. Root–Quinte, Walking 1–5–8–5, Disco, Latin, Oktaven, Offbeat, Gallop, Pump, Syncop, Dreiklang, Approach.</td></tr>
+            <tr><td>Länge</td><td>Solange gehalten / 1 Takt / 2 Takte / 1× Muster.</td></tr>
+            <tr><td>Bass-Oktave</td><td>Register des Begleitbasses.</td></tr>
+            <tr><td>■ Bass Stop</td><td>Sofortiges Stoppen der Basslinie.</td></tr>
+          </tbody>
+        </table>
+        <div class="card tip">
+          <div class="label">Tipp</div>
+          <p>
+            Für Songwriting: Scale Lock auf die Song-Tonart, Pad-Progression legen, Begleitung auf Walking,
+            Drums im Sync-Modus — dann mit START die Band „mitlaufen“ lassen.
+          </p>
+        </div>
+      </section>
+
+      <!-- 7 -->
+      <section class="doc" id="drums">
+        <h2><span class="dot"></span>7. Drum Machine</h2>
+        <p>
+          Mehrspur-Step-Sequencer mit Lanes (Kick, Snare, Clap, Toms, Closed/Open HH, Perc),
+          synthetischen Kits, optionalen Samples und MIDI-Out pro Lane.
+        </p>
+
+        <h3>7.1 Power, Presets, globale Parameter</h3>
+        <ul>
+          <li><strong>DRUMS AN/AUS</strong> — aktiviert die Engine.</li>
+          <li><strong>Preset</strong> — fertige Beats; <strong>Zufall</strong> wählt ein anderes Preset; <strong>Clear</strong> leert; <strong>Fill</strong> setzt einen Fill am Pattern-Ende.</li>
+          <li><strong>Kit</strong> — Klangfarbe der internen Synth-Drums (acoustic, electronic, lofi, boom, tight …).</li>
+          <li><strong>Length</strong> — 8 / 16 / 32 Steps.</li>
+          <li><strong>Volume, Swing, Humanize, Chance</strong> — Pegel, Swing nur auf Drums, Timing-/Velocity-Humanizing, Trefferwahrscheinlichkeit.</li>
+          <li><strong>Shift « »</strong> — Pattern um einen Step drehen; Copy/Paste zwischen Mustern.</li>
+        </ul>
+
+        <h3 id="drums-grid">7.2 Step-Grid &amp; Velocity</h3>
+        <ul>
+          <li><strong>Klick-Zyklus:</strong> aus → an (Vel 100) → Akzent (Vel 127) → aus.</li>
+          <li><strong>Halten + vertikal ziehen:</strong> Velocity stufenlos (Anzeige im Zell-Badge).</li>
+          <li>Pro Lane: <strong>Vol</strong>-Slider, <strong>M</strong>ute, <strong>S</strong>olo.</li>
+          <li>Rechts: Sample laden/löschen, MIDI-Port und Kanal (GM-ähnliche Notennummern pro Lane).</li>
+        </ul>
+
+        <h3 id="drums-sync">7.3 Sync zum Transport</h3>
+        <ul>
+          <li><strong>Sync AN (follow transport):</strong> Drums laufen mit START/STOP und dem globalen Step-Raster (wie Metronom).</li>
+          <li><strong>Sync AUS:</strong> Free-run mit eigener Audio-Clock, gleiche Step-Länge aus dem globalen BPM.</li>
+        </ul>
+        <div class="card warn">
+          <div class="label">Playhead</div>
+          <p>
+            Der Drum-Playhead bewegt sich kontinuierlich (requestAnimationFrame) und wird nur bei starkem Drift
+            neu verankert — das vermeidet „hüpfende“ Betonungen auf Hit-Steps.
+          </p>
+        </div>
+      </section>
+
+      <!-- 8 -->
+      <section class="doc" id="sequencer">
+        <h2><span class="dot"></span>8. 7-Spur MIDI-Sequenzer</h2>
+        <p>
+          Arrangement-Timeline mit mehreren Spuren (Instrumente/Rollen). Clips enthalten Akkord- oder Noteninformationen
+          und werden vom globalen Scheduler sample-nah ausgelöst.
+        </p>
+        <ul>
+          <li>Spur-Header: Name, Mute/Solo-ähnliche Steuerung (je nach UI), Instrument/Ziel.</li>
+          <li><strong>Pad zu Spur</strong> und Import-Hilfen beschleunigen das Arrangieren aus der Matrix.</li>
+          <li>Demo laden / Spuren leeren über die entsprechenden Buttons im Modul.</li>
+          <li>Playhead folgt <span class="mono">currentStep</span>; Loop begrenzt auf BARS.</li>
+        </ul>
+
+        <h3 id="sequencer-clips">8.1 Clips auf der Timeline</h3>
+        <ul>
+          <li>Clips platzieren, verschieben und an SNAP ausrichten.</li>
+          <li>Rechtsklick-Kontextmenü: <strong>Kopieren, Einfügen, Duplizieren, Löschen</strong>.</li>
+          <li>Auswahl öffnet den Clip-Editor für Feindetails.</li>
+        </ul>
+      </section>
+
+      <!-- 9 -->
+      <section class="doc" id="clip-editor">
+        <h2><span class="dot"></span>9. Clip-Editor</h2>
+        <p>
+          Bearbeitet den selektierten Clip: Akkordtyp, Länge, Voicing, Velocity-bezogene Parameter und
+          spurbezogene Einstellungen. Änderungen gelten für die Wiedergabe beim nächsten Durchlauf des Clips.
+        </p>
+        <div class="card tip">
+          <div class="label">Workflow</div>
+          <p>
+            Progression auf den Pads skizzieren → „Pad zu Spur“ für jeden Schritt → im Clip-Editor Umkehrungen
+            glätten → Drums + Begleitung ergänzen → als .mid exportieren.
+          </p>
+        </div>
+      </section>
+
+      <!-- 10 -->
+      <section class="doc" id="keyboard">
+        <h2><span class="dot"></span>10. 61-Tasten-Keyboard</h2>
+        <p>
+          On-Screen-Keyboard über mehrere Oktaven. Tasten zeigen optional <strong>Skalenstufen</strong>
+          und <strong>Akkordtöne</strong> (Root hervorgehoben). Pitch- und Mod-Wheel senden Pitchbend bzw. CC1
+          an den konfigurierten Keyboard-MIDI-Port.
+        </p>
+        <ul>
+          <li>Pitch-Wheel kehrt beim Loslassen in die Mitte zurück; Doppelklick zentriert/nullt.</li>
+          <li>Mod-Wheel bleibt auf dem letzten Wert (typisch für Vibrato/Filter).</li>
+          <li>Scale Lock färbt diatonische Tasten; gespielte Akkorde markieren Chord-Degrees.</li>
+        </ul>
+      </section>
+
+      <!-- 11 -->
+      <section class="doc" id="arp">
+        <h2><span class="dot"></span>11. Arpeggiator</h2>
+        <p>
+          Zerlegt gehaltene Akkorde in zeitliche Patterns. Es gibt eine <strong>Basis-Konfiguration</strong>
+          (Matrix/Track-Scope) und optionale <strong>Pad-Overrides</strong> (wenn ein Pad ARP: AN hat und eigene Parameter speichert).
+        </p>
+        <table class="ref">
+          <thead><tr><th>Konzept</th><th>Erklärung</th></tr></thead>
+          <tbody>
+            <tr><td>Mode</td><td>Up, Down, UpDown, Random, Custom u. a. — bestimmt die Tonreihenfolge.</td></tr>
+            <tr><td>Rate / Length</td><td>Schrittgeschwindigkeit relativ zum Grid und Pattern-Länge.</td></tr>
+            <tr><td>Latch</td><td>Pattern läuft weiter, bis Latch gelöst wird (Audio-Clock-Scheduling).</td></tr>
+            <tr><td>Playhead</td><td>Visuelle Hervorhebung des aktuellen Arp-Steps.</td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="arp-custom">11.1 Custom-Pattern-Editor</h3>
+        <p>
+          Im Custom-Modus baust du Sequenzen aus Intervall-Tokens (1, 3, 5, 9+, b7, …), inkl. Oktav-Suffix <span class="mono">+</span>.
+        </p>
+        <ul>
+          <li><strong>Presets:</strong> up, down, updown, tab, travis, folk, alberti, cascade …</li>
+          <li><strong>Textfeld:</strong> Tokens per Leerzeichen/Komma, Enter oder „Apply“.</li>
+          <li><strong>Shift / Reverse / Oct±:</strong> Pattern transformieren.</li>
+          <li><strong>Auf Pad speichern:</strong> Custom-Pattern fest an das gewählte Pad binden; Clear Pad nutzt wieder Matrix/Track.</li>
+        </ul>
+      </section>
+
+      <!-- 12 -->
+      <section class="doc" id="midi-mon">
+        <h2><span class="dot"></span>12. MIDI-Monitor</h2>
+        <p>
+          Zeigt eingehende (und ggf. ausgehende) MIDI-Aktivität zur Diagnose: Note-On/Off, CC, Clock-bezogen.
+          Nützlich beim Einrichten von Learn, Controllern und zur Kontrolle, ob der richtige Port aktiv ist.
+        </p>
+      </section>
+
+      <!-- 13 -->
+      <section class="doc" id="midi-settings">
+        <h2><span class="dot"></span>13. MIDI-Einstellungen</h2>
+        <p>
+          Zentrale Stelle für Port-Zuordnungen, Kanal-Defaults und weiterführende MIDI-Optionen
+          (über die kompakten Header-Selects hinaus). Nach dem Anstecken neuer Geräte Seite ggf. neu laden
+          oder MIDI-Access aktualisieren, damit Ports in den Dropdowns erscheinen.
+        </p>
+        <div class="card danger">
+          <div class="label">Wichtig</div>
+          <p>
+            Ohne Web-MIDI-fähigen Browser bleiben nur interne Audio-Funktionen nutzbar. Virtuelle Kabel
+            (loopMIDI, IAC-Bus) müssen vor dem Start der Seite existieren, um zuverlässig gelistet zu werden.
+          </p>
+        </div>
+      </section>
+
+      <!-- 14 -->
+      <section class="doc" id="pad-hex">
+        <h2><span class="dot"></span>14. Pad-Hex-Export</h2>
+        <p>
+          Exportiert die 16 Pads der aktiven Bank als hexadezimale MIDI-Message-Listen — z. B. für
+          Hardware-Controller, Scripts oder Dokumentation.
+        </p>
+        <ul>
+          <li>Optionen: Note-On, Note-Off, All-Notes-Off (CC 123), Kanal (fix oder pro Pad), Velocity.</li>
+          <li><strong>Refresh</strong> aktualisiert die Textarea; <strong>Copy</strong> kopiert in die Zwischenablage.</li>
+          <li>Meta-Zeile zeigt Message-Anzahl und Banknummer.</li>
+        </ul>
+      </section>
+
+      <!-- 15 -->
+      <section class="doc" id="module">
+        <h2><span class="dot"></span>15. Studio-Module verwalten</h2>
+        <p>
+          Jeder Block (Pads, Begleitung, Drums, Sequencer, …) ist ein <strong>Studio-Module</strong>:
+        </p>
+        <ul>
+          <li><strong>zuklappen / aufklappen</strong> — spart Platz; Zustand wird gespeichert.</li>
+          <li><strong>▲ / ▼</strong> — Reihenfolge ändern; Order landet in <span class="mono">localStorage</span>.</li>
+        </ul>
+        <p>
+          Standardreihenfolge orientiert sich an: Pads → Keyboard → Begleitung → Sequencer → Clip-Editor →
+          Drums → Arpeggiator → MIDI-Monitor → MIDI-Settings → Pad-Hex.
+        </p>
+      </section>
+
+      <!-- 16 -->
+      <section class="doc" id="audio-sf2">
+        <h2><span class="dot"></span>16. Audio-Engine, WAF &amp; SF2-Import</h2>
+        <h3>16.1 Audio aktivieren</h3>
+        <p>
+          Browser starten AudioContext oft suspendiert. Erster Klick oder Badge <strong>AUDIO</strong>
+          ruft <span class="mono">initAudio()</span> auf: Master-Bus, Instrument-/Bass-Bus, Reverb-Convolution,
+          Delay-Netzwerk, Limiter, Analyser.
+        </p>
+        <h3>16.2 WebAudioFont (WAF)</h3>
+        <ul>
+          <li>Player-Script wird über mehrere CDN-Fallbacks geladen.</li>
+          <li>Instrumente (Piano, EP, Pad, Strings, Gitarren, Chöre, …) werden bei Bedarf nachgeladen und gecacht (IndexedDB).</li>
+          <li>Badge <strong>SF2 / WAF</strong> zeigt Ladestatus (Anzahl geladen / Fehler).</li>
+        </ul>
+        <h3>16.3 Eigene SF2/SF3-Dateien</h3>
+        <p>
+          Über <strong>SF2 Import</strong> eigene SoundFonts einbinden. Große Dateien benötigen Zeit und Speicher;
+          bei Fehlern erscheint ein Toast. Der Manager am Status-Badge listet importierte Fonts.
+        </p>
+        <div class="card tip">
+          <div class="label">Performance</div>
+          <p>
+            Weniger gleichzeitige WAF-Stimmen, moderate Reverb/Delay-Werte und gezielte Pad-Dauer entlasten die CPU.
+            Der Spectrum-Analyzer drosselt sich in Hintergrund-Tabs und auf kleinen Viewports.
+          </p>
+        </div>
+      </section>
+
+      <!-- 17 -->
+      <section class="doc" id="tasten">
+        <h2><span class="dot"></span>17. Tastatur-Kurzbefehle</h2>
+        <table class="ref">
+          <thead><tr><th>Eingabe</th><th>Aktion</th></tr></thead>
+          <tbody>
+            <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></td><td>Pad-Reihe 1 (Pads 1–4)</td></tr>
+            <tr><td><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd></td><td>Pad-Reihe 2</td></tr>
+            <tr><td><kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd></td><td>Pad-Reihe 3</td></tr>
+            <tr><td><kbd>Y</kbd> <kbd>X</kbd> <kbd>C</kbd> <kbd>V</kbd></td><td>Pad-Reihe 4 (auf QWERTZ; bei QWERTY oft <kbd>Z</kbd> statt Y)</td></tr>
+            <tr><td>Space / Transport-Buttons</td><td>Wiedergabe steuern (primär UI-Buttons)</td></tr>
+            <tr><td>Escape</td><td>u. a. MIDI-Warnung schließen</td></tr>
+          </tbody>
+        </table>
+        <div class="card warn">
+          <div class="label">Layout</div>
+          <p>
+            Die Pad-Belegung folgt dem im UI genannten Schema und kann je nach OS-Tastaturlayout (QWERTZ/QWERTY)
+            physisch anders liegen — orientiere dich an den Buchstaben, nicht nur an der Tastenposition.
+          </p>
+        </div>
+      </section>
+
+      <!-- 18 -->
+      <section class="doc" id="workflows">
+        <h2><span class="dot"></span>18. Praxis-Workflows</h2>
+
+        <h3>18.1 Live-Band mit einem Controller</h3>
+        <ol class="steps">
+          <li>MIDI-In wählen, 16 Pads per LEARN auf Pads/Noten legen.</li>
+          <li>Bank-Presets (z. B. Neo-Soul) laden, Scale Lock auf Song-Tonart.</li>
+          <li>Begleitautomatik Walking + Drums Sync AN.</li>
+          <li>START vor dem Gig, Pads spielen, Panic bleibt greifbar.</li>
+        </ol>
+
+        <h3>18.2 Chord-Progression schreiben</h3>
+        <ol class="steps">
+          <li>Scale Lock + Vorschlag/Random für diatonische Ideen.</li>
+          <li>Umkehrungen im Inspector für glatte Basslinie.</li>
+          <li>Jeden Schritt „Pad zu Spur“; Timeline arrangieren.</li>
+          <li>.mid exportieren und in der DAW orchestrieren.</li>
+        </ol>
+
+        <h3>18.3 Lofi-Beat skizzieren</h3>
+        <ol class="steps">
+          <li>BPM 70–85, Drum-Kit „lofi“, leichtes Humanize, Swing an Drums.</li>
+          <li>Pads: Minor7/9, WAF EP oder Warm Pad, etwas Strum.</li>
+          <li>Arp Custom „folk“/„tab“ in leiser Velocity auf zweiter Spur.</li>
+        </ol>
+
+        <h3>18.4 Hardware-Synth ansteuern</h3>
+        <ol class="steps">
+          <li>Pad-Ziel „Nur MIDI-Out“, Port &amp; Kanal setzen („Alle“ für die Bank).</li>
+          <li>Optional Hex-Export zur Dokumentation der Note-On-Zeilen.</li>
+          <li>Clock Out an die Hardware, wenn das Gerät MIDI-Clock folgt.</li>
+        </ol>
+      </section>
+
+      <!-- 19 -->
+      <section class="doc" id="faq">
+        <h2><span class="dot"></span>19. FAQ &amp; Troubleshooting</h2>
+        <h3>Kein Sound?</h3>
+        <ul>
+          <li>Einmal in die Seite klicken (AudioContext).</li>
+          <li>Master &gt; 0, kein versehentlicher Mute, Panik nicht gerade ausgelöst.</li>
+          <li>WAF-Instrument noch am Laden? Status-Badge prüfen.</li>
+          <li>Pad auf „Nur MIDI-Out“ ohne angeschlossenen Synth → intern still.</li>
+        </ul>
+        <h3>MIDI-Controller reagiert nicht?</h3>
+        <ul>
+          <li>Chrome/Edge/Opera verwenden; HTTPS oder localhost bevorzugen.</li>
+          <li>Richtigen Eintrag unter MIDI In wählen (oder „Alle Ins“).</li>
+          <li>LEARN am Pad; Monitor beobachten, ob Notes ankommen.</li>
+          <li>Browser-Berechtigung für MIDI erteilt?</li>
+        </ul>
+        <h3>Drums laufen nicht synchron?</h3>
+        <ul>
+          <li>„Follow Transport“ aktivieren und global START drücken.</li>
+          <li>Power muss AN sein; Solo/Mute prüfen.</li>
+        </ul>
+        <h3>Projekt weg nach Reload?</h3>
+        <ul>
+          <li>Autosave/LOAD prüfen; private Browser-Modi leeren oft Storage.</li>
+          <li>Lieber JSON-Download als einzige Sicherung nutzen.</li>
+        </ul>
+        <h3>Hohe CPU-Last?</h3>
+        <ul>
+          <li>Reverb/Delay reduzieren, weniger lange Pad-Dauern, WAF-Polyphonie begrenzen.</li>
+          <li>Andere Tabs schließen; Spectrum pausiert im Hintergrundtab.</li>
+        </ul>
+      </section>
+
+      <!-- 20 -->
+      <section class="doc" id="glossar">
+        <h2><span class="dot"></span>20. Glossar</h2>
+        <table class="ref">
+          <thead><tr><th>Begriff</th><th>Kurzklärung</th></tr></thead>
+          <tbody>
+            <tr><td>Pad</td><td>Ein Trigger-Slot der 4×4-Matrix mit Akkord- und Sound-Daten.</td></tr>
+            <tr><td>Bank</td><td>Satz von 16 Pads; es gibt 4 Live-Banken.</td></tr>
+            <tr><td>Slash-Akkord</td><td>Akkord mit alternativem Bass (z. B. C/E).</td></tr>
+            <tr><td>Strum</td><td>Zeitliche Staffelung der Akkordtöne.</td></tr>
+            <tr><td>Scale Lock</td><td>Begrenzt Random/Vorschläge auf eine Skala.</td></tr>
+            <tr><td>WAF</td><td>WebAudioFont — SoundFont-Wiedergabe im Browser.</td></tr>
+            <tr><td>SF2/SF3</td><td>SoundFont-Dateiformate für Samples/Instrumente.</td></tr>
+            <tr><td>Latch (Arp)</td><td>Arpeggio läuft ohne gehaltene Taste weiter.</td></tr>
+            <tr><td>Humanize</td><td>Absichtliche Timing-/Velocity-Variation.</td></tr>
+            <tr><td>SNAP</td><td>Quantisierungsraster der Timeline.</td></tr>
+            <tr><td>Panic</td><td>Notfall-Stummschaltung aller hängenden Noten.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <footer class="doc-foot">
+        <p>
+          <strong>CHORDMATRIX PRO</strong> — Bedienungsanleitung (HTML). Die Anleitung beschreibt den Funktionsumfang
+          der mitgelieferten Application-HTML. UI-Texte können in Detail-Labels leicht abweichen, wenn das Programm
+          weiterentwickelt wird.
+        </p>
+        <p>
+          <a href="#ueberblick" style="color:var(--cyan)">Nach oben</a>
+        </p>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const toc = document.getElementById('toc');
+      const toggle = document.getElementById('toc-toggle');
+      const backdrop = document.getElementById('toc-backdrop');
+      const links = [...document.querySelectorAll('#toc-nav a')];
+
+      function closeToc() {
+        toc.classList.remove('open');
+        backdrop.classList.remove('show');
+      }
+      function openToc() {
+        toc.classList.add('open');
+        backdrop.classList.add('show');
+      }
+      toggle?.addEventListener('click', () => {
+        if (toc.classList.contains('open')) closeToc();
+        else openToc();
+      });
+      backdrop?.addEventListener('click', closeToc);
+      links.forEach(a => a.addEventListener('click', () => {
+        if (window.matchMedia('(max-width: 960px)').matches) closeToc();
+      }));
+
+      // Active section highlighting
+      const sections = links
+        .map(a => {
+          const id = a.getAttribute('href')?.slice(1);
+          const el = id ? document.getElementById(id) : null;
+          return el ? { id, el, a } : null;
+        })
+        .filter(Boolean);
+
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          const id = entry.target.id;
+          links.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + id));
+        });
+      }, { rootMargin: '-20% 0px -65% 0px', threshold: 0 });
+
+      sections.forEach(s => io.observe(s.el));
+    })();
+  </script>
+</body>
+</html>

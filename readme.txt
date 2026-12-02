@@ -2,6 +2,26 @@ CHORDMATRIX PRO 1.1 LIVE
 
 Hi das ist die neue Version von Chordmatrix und dieses mal nicht als Monoblock mit knapp 18000 Zeilen, sondern aufgeteilt in Dateien die besser mit KI und Co zu bearbeiten sind.
 
+Was ist Chordmatrix?
+
+Zunächst habe ich nur nach einem kleinen Tool gesucht das Akkorde in Midi Noten oder HEX Daten ausgeben kann. 
+Um diese Akkorde später in meinem Keyboard (z.B M-WAVE SMK37 Elite) oder in meinem Pad Midi Controller JP-1 von JAMJUM abspeichern zu können.
+
+Dabei herausgekommen ist ein vielseitiges Musik-Midi Tool für den PC oder MAC.
+
+Ein paar Funktionen im Überblick:
+
+4 X 4 Pad Matrix mit 4 Bänken für Akkorde mit über 30 Akkordtypen pro Note und oder Samples
+Bass Begleit Automatik mit verschiedenen Pattern.
+Drumm Modul für Midi oder Samples mit diversen Presets aus allen Bereichen.
+7 Spur Akkord Sequenzer mit automatischer Bass Spur und verschiedenen Arpeggiator Modes
+61 Tasten Keyboard Simulation als Midi Controller oder bedienung über PC Tastatur oder Midi
+Mixer für alle Quellen inkl. Hall, Delay, EQ und Master EQ
+Text zu Pad/Clip Funktion importiert alle Akkorde direkt aus euren Tabs im Textformat mit Autoscroll Funktion zum jammen
+Midi Trigger Funktionen für Pads, Drum und Sequenzer
+MIDI Import & Export für den 7 Spur Akkord Sequenzer für eure DAW
+Json Import & Export für eure Einstellungen samt Sequenzer Clips
+
 
 Wichtig: Alle js/*-Dateien in der hier gelisteten Reihenfolge laden (steht so auch in index.html).
 Die Reihenfolge entspricht exakt der Modul-Abfolge des Original-Monolithen.
