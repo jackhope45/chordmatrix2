@@ -1032,3 +1032,16 @@ function triggerSidechainWorklet(when) {
     return true;
   } catch (e) { return false; }
 }
+/* ==== SIDECHAIN DIAG ==== */
+window.__CM_SC_DEBUG = false; // auf true setzen für Console-Log bei jedem Duck
+window.cmScDiag = function () {
+  return {
+    audio: (typeof audioCtx !== 'undefined' && audioCtx) ? audioCtx.state : 'kein Kontext',
+    sc: (typeof mixerState !== 'undefined' && mixerState.sc) || null,
+    mixNodes: typeof mixNodes !== 'undefined' && !!mixNodes,
+    scGain: typeof mixNodes !== 'undefined' && !!(mixNodes && mixNodes.scGain),
+    scGainAcc: typeof mixNodes !== 'undefined' && !!(mixNodes && mixNodes.scGainAcc),
+    worklet: typeof scWorkletNode !== 'undefined' && !!scWorkletNode,
+    bassBus: typeof bassBus !== 'undefined' && !!bassBus
+  };
+};

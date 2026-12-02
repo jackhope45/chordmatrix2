@@ -5218,37 +5218,34 @@ function startMixSpectrum() {
 }
 
 function triggerSidechainDuck(when) {
-  if (!mixerState.sc.enable || !audioCtx) return;
-  const amt = Math.max(0, Math.min(1, (mixerState.sc.amt || 0) / 100));
-  const floor = Math.max(0, Math.min(0.95, (mixerState.sc.floor || 0) / 100));
-  const atk = Math.max(0.001, (mixerState.sc.atk || 10) / 1000);
-  const rel = Math.max(0.02, (mixerState.sc.rel || 180) / 1000);
-  // Prefer AudioWorklet sidechain on the bass bus when available
-  let bassDone = false;
-  if (scWorkletNode) {
-    try {
-      scWorkletNode.parameters.get('amount').setValueAtTime(amt, audioCtx.currentTime);
-      scWorkletNode.parameters.get('floor').setValueAtTime(floor, audioCtx.currentTime);
-      scWorkletNode.parameters.get('attack').setValueAtTime(atk, audioCtx.currentTime);
-      scWorkletNode.parameters.get('release').setValueAtTime(rel, audioCtx.currentTime);
-      bassDone = !!triggerSidechainWorklet(when);
-    } catch (e) {}
-  }
-  if (!mixNodes) return;
-  const t = (when != null && isFinite(when)) ? when : audioCtx.currentTime;
-  const depth = 1 - amt * (1 - floor);
-  const duck = function(node) {
-    if (!node || !node.gain) return;
-    const g = node.gain;
-    try {
-      g.cancelScheduledValues(t);
-      g.setValueAtTime(g.value, t);
-      g.linearRampToValueAtTime(depth, t + atk);
-      g.linearRampToValueAtTime(1, t + atk + rel);
-    } catch (e) {}
-  };
-  if (!bassDone) duck(mixNodes.scGain);
-  if (mixerState.sc.acc) duck(mixNodes.scGainAcc);
+  try {
+    const sc = (typeof mixerState !== 'undefined' && mixerState.sc) || null;
+    if (!sc || !sc.enable || !audioCtx) return;
+    const amt = Math.max(0, Math.min(1, (sc.amt != null ? sc.amt : 40) / 100));
+    const floor = Math.max(0, Math.min(0.95, (sc.floor != null ? sc.floor : 25) / 100));
+    const atk = Math.max(0.001, (sc.atk || 10) / 1000);
+    const rel = Math.max(0.02, (sc.rel || 180) / 1000);
+    let nodes = mixNodes;
+    if (!nodes || !nodes.scGain) {
+      try { if (typeof ensureMixerNodes === 'function') nodes = ensureMixerNodes(); } catch (e) {}
+    }
+    if (!nodes || !nodes.scGain) return;
+    const t = (when != null && isFinite(when)) ? Math.max(audioCtx.currentTime, when) : audioCtx.currentTime;
+    const depth = 1 - amt * (1 - floor);
+    if (window.__CM_SC_DEBUG) console.info('[Sidechain] Duck @', t.toFixed(3), 'depth', depth.toFixed(2));
+    const duck = function(node) {
+      if (!node || !node.gain) return;
+      const g = node.gain;
+      try {
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(Math.max(0.0001, g.value), t);
+        g.linearRampToValueAtTime(Math.max(0.0001, depth), t + atk);
+        g.linearRampToValueAtTime(1, t + atk + rel);
+      } catch (e) {}
+    };
+    duck(nodes.scGain);               // Seq Bass (Standard-Ziel)
+    if (sc.acc) duck(nodes.scGainAcc); // zusätzlich Bass Acc
+  } catch (e) { console.warn('sidechain duck', e); }
 }
 
 function syncMixerUiFromState() {
