@@ -6208,10 +6208,10 @@ function renderClipPlaySlots() {
   if (!box) return;
   if (!state.clipPlaySlots) state.clipPlaySlots = [];
   box.innerHTML = '';
-  box.className = 'grid grid-cols-6 gap-1.5 w-full';
+  box.className = 'grid grid-cols-6 gap-2 w-full'; box.style.minHeight = '120px';
   state.clipPlaySlots.forEach(function(slot, i) {
     const card = document.createElement('div');
-    card.className = 'relative rounded-lg border border-purple-500/30 bg-studio-950/80 p-2 overflow-hidden';
+    card.className = 'relative rounded-lg border border-purple-500/40 bg-studio-900 p-2 overflow-hidden min-h-[90px]';
     const from = slot.fromBar || 1;
     const to = slot.toBar || 16;
     const len = Math.max(1, to - from + 1);
@@ -6361,4 +6361,5 @@ document.getElementById('btn-clip-play-add')?.addEventListener('click', function
   try { scheduleAutosave(); } catch (e) {}
 });
 
-setTimeout(function(){ ensureClipPlaySlots(); renderClipPlaySlots(); }, 200);
+setTimeout(function(){ ensureClipPlaySlots(); renderClipPlaySlots(); }, 100);
+setTimeout(function(){ ensureClipPlaySlots(); renderClipPlaySlots(); }, 500);
