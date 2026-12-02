@@ -6178,12 +6178,19 @@ function quantizeAllClips() {
 
 
 // ========== CLIP PLAY MIDI SLOTS ==========
+
+function noteName(n) {
+  const names = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const oct = Math.floor(n / 12) - 1;
+  return names[n % 12] + oct;
+}
+
 function renderClipPlaySlots() {
   const box = document.getElementById('clip-play-slots');
   if (!box) return;
   if (!state.clipPlaySlots) state.clipPlaySlots = [];
   box.innerHTML = '';
-  box.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2';
+  box.className = 'grid grid-cols-5 sm:grid-cols-6 gap-1.5';
   state.clipPlaySlots.forEach(function(slot, i) {
     const card = document.createElement('div');
     card.className = 'relative rounded-lg border border-purple-500/30 bg-studio-950/80 p-2 overflow-hidden';
@@ -6216,7 +6223,7 @@ function renderClipPlaySlots() {
           <option value="sync"${slot.mode==='sync'?' selected':''}>Sync</option>
         </select>
         <button type="button" data-cp-learn="${i}" class="px-1 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">Learn</button>
-        <span class="text-slate-500">${slot.note!=null ? slot.note : '—'}</span>
+        <span class="px-1 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-bold">${slot.note!=null ? noteName(slot.note) : 'C1'}</span>
         <button type="button" data-cp-del="${i}" class="ml-auto px-1 py-0.5 rounded text-rose-400">×</button>
       </div>
     `;
@@ -6331,7 +6338,7 @@ function stopClipPlaySlot(slot) {
 // Add slot button
 document.getElementById('btn-clip-play-add')?.addEventListener('click', function() {
   if (!state.clipPlaySlots) state.clipPlaySlots = [];
-  state.clipPlaySlots.push({ bank: 0, fromBar: 1, toBar: 16, mode: 'loop', note: null });
+  state.clipPlaySlots.push({ bank: 0, fromBar: 1, toBar: 16, mode: 'loop', note: 36 + state.clipPlaySlots.length });
   renderClipPlaySlots();
   try { scheduleAutosave(); } catch (e) {}
 });
