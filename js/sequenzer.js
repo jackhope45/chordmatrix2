@@ -3074,7 +3074,7 @@ function updateSeqPowerUi() {
   const sync = state.sequencerFollowTransport !== false;
   const btn = document.getElementById('btn-seq-power');
   const led = document.getElementById('led-seq-power');
-  const st = document.getElementById('seq-status');
+  const st = null; // status text removed
   const cb = document.getElementById('seq-follow-transport');
   if (cb) cb.checked = sync;
   if (btn) {
