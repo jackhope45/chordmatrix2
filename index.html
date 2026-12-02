@@ -178,7 +178,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mx-row"><label>PAN</label><input type="range" id="mix-inst-pan" min="-50" max="50" value="0" title="Stereo-Pan L←→R"><span class="mix-val" id="mix-inst-pan-val">C</span></div>
 <div class="mx-row"><label>REV</label><input type="range" id="mix-inst-send" min="0" max="100" value="0" title="Reverb-Send für diesen Bus"><span class="mix-val" id="mix-inst-send-val">0%</span></div>
 <div class="mx-row"><label>DLY</label><input type="range" id="mix-inst-dsend" min="0" max="100" value="0" title="Delay-Send für diesen Bus"><span class="mix-val" id="mix-inst-dsend-val">0%</span></div>
-<div class="mx-row"><label>HPF</label><input type="range" id="mix-inst-hpf" min="0" max="800" value="0" step="5" title="High-Pass 0–800 Hz (0=aus)"><span class="mix-val" id="mix-inst-hpf-val">off</span></div>
+<div class="mx-row"><label>HPF</label><input type="range" id="mix-inst-hpf" min="0" max="1600" value="0" step="5" title="High-Pass 0–800 Hz (0=aus)"><span class="mix-val" id="mix-inst-hpf-val">off</span></div>
 <div class="mx-row"><label>LPF</label><input type="range" id="mix-inst-lpf" min="0" max="100" value="0" step="1" title="Low-Pass: links = hohe Freq (wenig Cut), rechts = tiefe Freq (starker Cut)"><span class="mix-val" id="mix-inst-lpf-val">off</span></div>
 <div class="mx-row"><label>W</label><input type="range" id="mix-inst-width" min="0" max="200" value="100" title="Stereo Width"><span class="mix-val" id="mix-inst-width-val">100%</span></div>
 
@@ -200,7 +200,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mx-row"><label>PAN</label><input type="range" id="mix-pads-pan" min="-50" max="50" value="0" title="Stereo-Pan L←→R"><span class="mix-val" id="mix-pads-pan-val">C</span></div>
 <div class="mx-row"><label>REV</label><input type="range" id="mix-pads-send" min="0" max="100" value="0" title="Reverb-Send für diesen Bus"><span class="mix-val" id="mix-pads-send-val">0%</span></div>
 <div class="mx-row"><label>DLY</label><input type="range" id="mix-pads-dsend" min="0" max="100" value="0" title="Delay-Send für diesen Bus"><span class="mix-val" id="mix-pads-dsend-val">0%</span></div>
-<div class="mx-row"><label>HPF</label><input type="range" id="mix-pads-hpf" min="0" max="800" value="0" step="5" title="High-Pass 0–800 Hz (0=aus)"><span class="mix-val" id="mix-pads-hpf-val">off</span></div>
+<div class="mx-row"><label>HPF</label><input type="range" id="mix-pads-hpf" min="0" max="1600" value="0" step="5" title="High-Pass 0–800 Hz (0=aus)"><span class="mix-val" id="mix-pads-hpf-val">off</span></div>
 <div class="mx-row"><label>LPF</label><input type="range" id="mix-pads-lpf" min="0" max="100" value="0" step="1" title="Low-Pass: links = hohe Freq (wenig Cut), rechts = tiefe Freq (starker Cut)"><span class="mix-val" id="mix-pads-lpf-val">off</span></div>
 <div class="mx-row"><label>W</label><input type="range" id="mix-pads-width" min="0" max="200" value="100" title="Stereo Width"><span class="mix-val" id="mix-pads-width-val">100%</span></div>
 
@@ -222,7 +222,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mx-row"><label>PAN</label><input type="range" id="mix-bass-pan" min="-50" max="50" value="0" title="Stereo-Pan L←→R"><span class="mix-val" id="mix-bass-pan-val">C</span></div>
 <div class="mx-row"><label>REV</label><input type="range" id="mix-bass-send" min="0" max="100" value="0" title="Reverb-Send für diesen Bus"><span class="mix-val" id="mix-bass-send-val">0%</span></div>
 <div class="mx-row"><label>DLY</label><input type="range" id="mix-bass-dsend" min="0" max="100" value="0" title="Delay-Send für diesen Bus"><span class="mix-val" id="mix-bass-dsend-val">0%</span></div>
-<div class="mx-row"><label>HPF</label><input type="range" id="mix-bass-hpf" min="0" max="800" value="0" step="5" title="High-Pass 0–800 Hz (0=aus)"><span class="mix-val" id="mix-bass-hpf-val">off</span></div>
+<div class="mx-row"><label>HPF</label><input type="range" id="mix-bass-hpf" min="0" max="1600" value="0" step="5" title="High-Pass 0–800 Hz (0=aus)"><span class="mix-val" id="mix-bass-hpf-val">off</span></div>
 <div class="mx-row"><label>LPF</label><input type="range" id="mix-bass-lpf" min="0" max="100" value="0" step="1" title="Low-Pass: links = hohe Freq (wenig Cut), rechts = tiefe Freq (starker Cut)"><span class="mix-val" id="mix-bass-lpf-val">off</span></div>
 <div class="mx-row"><label>W</label><input type="range" id="mix-bass-width" min="0" max="200" value="100" title="Stereo Width"><span class="mix-val" id="mix-bass-width-val">100%</span></div>
 
@@ -244,7 +244,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mx-row"><label>PAN</label><input type="range" id="mix-bassacc-pan" min="-50" max="50" value="0" title="Stereo-Pan L←→R"><span class="mix-val" id="mix-bassacc-pan-val">C</span></div>
 <div class="mx-row"><label>REV</label><input type="range" id="mix-bassacc-send" min="0" max="100" value="0" title="Reverb-Send für diesen Bus"><span class="mix-val" id="mix-bassacc-send-val">0%</span></div>
 <div class="mx-row"><label>DLY</label><input type="range" id="mix-bassacc-dsend" min="0" max="100" value="0" title="Delay-Send für diesen Bus"><span class="mix-val" id="mix-bassacc-dsend-val">0%</span></div>
-<div class="mx-row"><label>HPF</label><input type="range" id="mix-bassacc-hpf" min="0" max="800" value="0" step="5" title="High-Pass 0–800 Hz (0=aus)"><span class="mix-val" id="mix-bassacc-hpf-val">off</span></div>
+<div class="mx-row"><label>HPF</label><input type="range" id="mix-bassacc-hpf" min="0" max="1600" value="0" step="5" title="High-Pass 0–800 Hz (0=aus)"><span class="mix-val" id="mix-bassacc-hpf-val">off</span></div>
 <div class="mx-row"><label>LPF</label><input type="range" id="mix-bassacc-lpf" min="0" max="100" value="0" step="1" title="Low-Pass: links = hohe Freq (wenig Cut), rechts = tiefe Freq (starker Cut)"><span class="mix-val" id="mix-bassacc-lpf-val">off</span></div>
 <div class="mx-row"><label>W</label><input type="range" id="mix-bassacc-width" min="0" max="200" value="100" title="Stereo Width"><span class="mix-val" id="mix-bassacc-width-val">100%</span></div>
 
@@ -266,7 +266,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mx-row"><label>PAN</label><input type="range" id="mix-drums-pan" min="-50" max="50" value="0" title="Stereo-Pan L←→R"><span class="mix-val" id="mix-drums-pan-val">C</span></div>
 <div class="mx-row"><label>REV</label><input type="range" id="mix-drums-send" min="0" max="100" value="0" title="Reverb-Send für diesen Bus"><span class="mix-val" id="mix-drums-send-val">0%</span></div>
 <div class="mx-row"><label>DLY</label><input type="range" id="mix-drums-dsend" min="0" max="100" value="0" title="Delay-Send für diesen Bus"><span class="mix-val" id="mix-drums-dsend-val">0%</span></div>
-<div class="mx-row"><label>HPF</label><input type="range" id="mix-drums-hpf" min="0" max="800" value="0" step="5" title="High-Pass 0–800 Hz (0=aus)"><span class="mix-val" id="mix-drums-hpf-val">off</span></div>
+<div class="mx-row"><label>HPF</label><input type="range" id="mix-drums-hpf" min="0" max="1600" value="0" step="5" title="High-Pass 0–800 Hz (0=aus)"><span class="mix-val" id="mix-drums-hpf-val">off</span></div>
 <div class="mx-row"><label>LPF</label><input type="range" id="mix-drums-lpf" min="0" max="100" value="0" step="1" title="Low-Pass: links = hohe Freq (wenig Cut), rechts = tiefe Freq (starker Cut)"><span class="mix-val" id="mix-drums-lpf-val">off</span></div>
 <div class="mx-row"><label>W</label><input type="range" id="mix-drums-width" min="0" max="200" value="100" title="Stereo Width"><span class="mix-val" id="mix-drums-width-val">100%</span></div>
 <div class="mx-row"><label>HALL</label><input type="range" id="mix-drums-reverb" min="0" max="100" value="12" title="Drum Reverb Send"><span class="mix-val text-pink-200/90" id="mix-drums-reverb-val">12%</span></div>
