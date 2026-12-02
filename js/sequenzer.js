@@ -6183,33 +6183,44 @@ function renderClipPlaySlots() {
   if (!box) return;
   if (!state.clipPlaySlots) state.clipPlaySlots = [];
   box.innerHTML = '';
+  box.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2';
   state.clipPlaySlots.forEach(function(slot, i) {
-    const row = document.createElement('div');
-    row.className = 'flex flex-wrap items-center gap-1 text-[10px] font-mono';
-    row.innerHTML = `
-      <span class="text-purple-300 w-16">Clip ${i+1}</span>
-      <select data-cp="bank" data-i="${i}" class="bg-studio-950 border border-slate-700 rounded px-1 py-0.5 text-purple-200">
-        <option value="0"${slot.bank==0?' selected':''}>Bank A</option>
-        <option value="1"${slot.bank==1?' selected':''}>Bank B</option>
-        <option value="2"${slot.bank==2?' selected':''}>Bank C</option>
-        <option value="3"${slot.bank==3?' selected':''}>Bank D</option>
-      </select>
-      <span class="text-slate-500">von</span>
-      <input data-cp="from" data-i="${i}" type="number" min="1" max="128" value="${slot.fromBar||1}" class="w-12 bg-studio-950 border border-slate-700 rounded px-1 py-0.5 text-cyan-300">
-      <span class="text-slate-500">bis</span>
-      <input data-cp="to" data-i="${i}" type="number" min="1" max="128" value="${slot.toBar||16}" class="w-12 bg-studio-950 border border-slate-700 rounded px-1 py-0.5 text-cyan-300">
-      <select data-cp="mode" data-i="${i}" class="bg-studio-950 border border-slate-700 rounded px-1 py-0.5 text-amber-200">
-        <option value="loop"${slot.mode==='loop'?' selected':''}>Loop</option>
-        <option value="oneshot"${slot.mode==='oneshot'?' selected':''}>One-shot</option>
-        <option value="latch"${slot.mode==='latch'?' selected':''}>Latch</option>
-        <option value="momentary"${slot.mode==='momentary'?' selected':''}>Momentary</option>
-        <option value="sync"${slot.mode==='sync'?' selected':''}>Sync</option>
-      </select>
-      <button type="button" data-cp-learn="${i}" class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">Learn</button>
-      <span class="text-slate-500">${slot.note!=null ? 'Note '+slot.note : '—'}</span>
-      <button type="button" data-cp-del="${i}" class="px-1 py-0.5 rounded text-rose-400">×</button>
+    const card = document.createElement('div');
+    card.className = 'relative rounded-lg border border-purple-500/30 bg-studio-950/80 p-2 overflow-hidden';
+    const from = slot.fromBar || 1;
+    const to = slot.toBar || 16;
+    const len = Math.max(1, to - from + 1);
+    card.innerHTML = `
+      <div class="flex items-center justify-between mb-1">
+        <span class="text-[10px] font-mono font-bold text-purple-300">Clip Play ${i+1}</span>
+        <span class="text-[9px] font-mono text-slate-500">${'ABCD'[slot.bank||0]} · ${from}–${to}</span>
+      </div>
+      <div class="relative h-1.5 bg-slate-800 rounded overflow-hidden mb-1.5">
+        <div class="clip-play-bar absolute inset-y-0 left-0 bg-purple-400/70" style="width:0%" data-cp-bar="${i}"></div>
+      </div>
+      <div class="flex flex-wrap items-center gap-1 text-[9px] font-mono">
+        <select data-cp="bank" data-i="${i}" class="bg-studio-900 border border-slate-700 rounded px-1 py-0.5 text-purple-200">
+          <option value="0"${slot.bank==0?' selected':''}>A</option>
+          <option value="1"${slot.bank==1?' selected':''}>B</option>
+          <option value="2"${slot.bank==2?' selected':''}>C</option>
+          <option value="3"${slot.bank==3?' selected':''}>D</option>
+        </select>
+        <input data-cp="from" data-i="${i}" type="number" min="1" max="128" value="${from}" class="w-10 bg-studio-900 border border-slate-700 rounded px-1 py-0.5 text-cyan-300" title="von Takt">
+        <span class="text-slate-600">–</span>
+        <input data-cp="to" data-i="${i}" type="number" min="1" max="128" value="${to}" class="w-10 bg-studio-900 border border-slate-700 rounded px-1 py-0.5 text-cyan-300" title="bis Takt">
+        <select data-cp="mode" data-i="${i}" class="bg-studio-900 border border-slate-700 rounded px-1 py-0.5 text-amber-200">
+          <option value="loop"${slot.mode==='loop'?' selected':''}>Loop</option>
+          <option value="oneshot"${slot.mode==='oneshot'?' selected':''}>One</option>
+          <option value="latch"${slot.mode==='latch'?' selected':''}>Latch</option>
+          <option value="momentary"${slot.mode==='momentary'?' selected':''}>Mom</option>
+          <option value="sync"${slot.mode==='sync'?' selected':''}>Sync</option>
+        </select>
+        <button type="button" data-cp-learn="${i}" class="px-1 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">Learn</button>
+        <span class="text-slate-500">${slot.note!=null ? slot.note : '—'}</span>
+        <button type="button" data-cp-del="${i}" class="ml-auto px-1 py-0.5 rounded text-rose-400">×</button>
+      </div>
     `;
-    box.appendChild(row);
+    box.appendChild(card);
   });
   // Bind changes
   box.querySelectorAll('[data-cp]').forEach(el => {
@@ -6222,24 +6233,43 @@ function renderClipPlaySlots() {
       else if (k === 'from') slot.fromBar = +el.value;
       else if (k === 'to') slot.toBar = +el.value;
       else if (k === 'mode') slot.mode = el.value;
+      renderClipPlaySlots();
       try { scheduleAutosave(); } catch (e) {}
     });
   });
   box.querySelectorAll('[data-cp-learn]').forEach(btn => {
     btn.addEventListener('click', function() {
-      const i = +btn.dataset.cpLearn;
-      startClipPlayLearn(i);
+      startClipPlayLearn(+btn.dataset.cpLearn);
     });
   });
   box.querySelectorAll('[data-cp-del]').forEach(btn => {
     btn.addEventListener('click', function() {
-      const i = +btn.dataset.cpDel;
-      state.clipPlaySlots.splice(i, 1);
+      state.clipPlaySlots.splice(+btn.dataset.cpDel, 1);
       renderClipPlaySlots();
       try { scheduleAutosave(); } catch (e) {}
     });
   });
 }
+
+// Animate progress bars
+function updateClipPlayBars() {
+  const range = state._clipPlayRange;
+  if (!range || !range.active) {
+    document.querySelectorAll('[data-cp-bar]').forEach(bar => { bar.style.width = '0%'; });
+    return;
+  }
+  // Simple progress based on current step if available
+  const step = (typeof state.currentStep === 'number') ? state.currentStep : 0;
+  const from = range.from || 0;
+  const to = range.to || (from + 16);
+  const len = Math.max(1, to - from);
+  const prog = Math.max(0, Math.min(1, (step - from) / len));
+  document.querySelectorAll('[data-cp-bar]').forEach(bar => {
+    bar.style.width = (prog * 100).toFixed(1) + '%';
+  });
+}
+setInterval(updateClipPlayBars, 80);
+
 
 let _clipPlayLearnIdx = null;
 function startClipPlayLearn(i) {
