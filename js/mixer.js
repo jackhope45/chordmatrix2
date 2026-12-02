@@ -28,6 +28,27 @@ function setupMixerUi() {
           mixerState[ch].high = ch === 'pads' ? 3 : 1;
           mixerState[ch].pan = 0;
         });
+      } else if (name === 'bright') {
+        chans.forEach(function(ch) {
+          if (!mixerState[ch]) mixerState[ch] = {};
+          mixerState[ch].low = -1;
+          mixerState[ch].mid = 1;
+          mixerState[ch].high = ch === 'drums' ? 2 : 4;
+        });
+      } else if (name === 'warm') {
+        chans.forEach(function(ch) {
+          if (!mixerState[ch]) mixerState[ch] = {};
+          mixerState[ch].low = ch === 'bass' || ch === 'bassacc' ? 4 : 2;
+          mixerState[ch].mid = 1;
+          mixerState[ch].high = -1;
+        });
+      } else if (name === 'scoop') {
+        chans.forEach(function(ch) {
+          if (!mixerState[ch]) mixerState[ch] = {};
+          mixerState[ch].low = 2;
+          mixerState[ch].mid = -4;
+          mixerState[ch].high = 3;
+        });
       }
       try { syncMixerUiFromState(); } catch (e) {}
       try { applyMixerState(); } catch (e) {}

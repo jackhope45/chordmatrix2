@@ -1964,18 +1964,21 @@ body.no-anim #live-chord-display.is-pad {
 /* EQ: 3 Mini-Fader */
 .mx-eq {
   display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 6px;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 8px;
   width: 100%;
-  padding: 1px 0;
+  padding: 4px 0;
+  min-height: 52px;
 }
 
 .mx-eq-col {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
+  justify-content: center;
+  gap: 2px;
+  flex: 1 1 0;
 }
 
 .mx-eq-col label {
@@ -1994,7 +1997,7 @@ body.no-anim #live-chord-display.is-pad {
   cursor: ns-resize;
   transform: rotate(-90deg);
   transform-origin: center center;
-  margin: 11px 0;
+  margin: 8px 0;
   touch-action: none;
 }
 
