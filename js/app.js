@@ -5554,6 +5554,16 @@ function syncMixerUiFromState() {
       set('mix-' + ch + '-hpf', hv);
       const hl = document.getElementById('mix-' + ch + '-hpf-val');
       if (hl) hl.textContent = hv > 5 ? (hv + 'Hz') : 'off';
+      // LPF: state stores freq or 0=off; slider is 0-100
+      const lf = s.lpf != null ? s.lpf : 0;
+      let lpfSlider = 0;
+      if (lf > 100 && lf < 19000) {
+        lpfSlider = Math.round((18000 - lf) / 17000 * 100);
+        lpfSlider = Math.max(0, Math.min(100, lpfSlider));
+      }
+      set('mix-' + ch + '-lpf', lpfSlider);
+      const ll = document.getElementById('mix-' + ch + '-lpf-val');
+      if (ll) ll.textContent = (lpfSlider === 0 || lf === 0) ? 'off' : (lf >= 1000 ? (lf/1000).toFixed(1)+'k' : lf+'Hz');
       document.querySelectorAll('[data-mix-mute="' + ch + '"]').forEach(b => b.classList.toggle('on-mute', !!s.mute));
       document.querySelectorAll('[data-mix-solo="' + ch + '"]').forEach(b => b.classList.toggle('on-solo', !!s.solo));
     });
