@@ -188,10 +188,15 @@ function setupMixerUi() {
       if (lab) lab.textContent = raw === 0 ? 'off' : (freq >= 1000 ? (freq/1000).toFixed(1)+'k' : freq+'Hz');
       try {
         if (mixNodes && mixNodes[ch] && mixNodes[ch].lpf) {
-          mixNodes[ch].lpf.frequency.value = freq;
+          const now = audioCtx ? audioCtx.currentTime : 0;
+          mixNodes[ch].lpf.frequency.setTargetAtTime(freq, now, 0.02);
         }
       } catch (e) {}
-      try { if (typeof markMixEqDirty === 'function') markMixEqDirty(); } catch (e) {}
+      // Throttle canvas redraw while dragging
+      if (!el._lastEqDraw || Date.now() - el._lastEqDraw > 80) {
+        el._lastEqDraw = Date.now();
+        try { if (typeof markMixEqDirty === 'function') markMixEqDirty(); } catch (e) {}
+      }
       try { scheduleAutosave(); } catch (e) {}
     });
   });
