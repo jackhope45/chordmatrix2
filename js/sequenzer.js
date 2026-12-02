@@ -3505,6 +3505,8 @@ function serializeProject() {
     snap: state.snap,
     isLooping: !!state.isLooping,
     sequencerPower: state.sequencerPower !== false,
+    seqBanks: state.seqBanks,
+    activeSeqBank: state.activeSeqBank,
     sequencerFollowTransport: state.sequencerFollowTransport !== false,
     masterVolume: state.masterVolume,
     audioEnabled: state.audioEnabled !== false,
@@ -3657,6 +3659,8 @@ function applyProject(data, silent) {
   }
   if (data.isLooping != null) state.isLooping = !!data.isLooping;
   if (data.sequencerPower != null) state.sequencerPower = !!data.sequencerPower;
+  if (data.seqBanks) state.seqBanks = data.seqBanks;
+  if (data.activeSeqBank != null) state.activeSeqBank = data.activeSeqBank;
   if (data.sequencerFollowTransport != null) state.sequencerFollowTransport = !!data.sequencerFollowTransport;
   if (data.metronome != null) state.metronome = !!data.metronome;
   if (data.selectedTrackIdx != null) state.selectedTrackIdx = data.selectedTrackIdx | 0;
@@ -6095,3 +6099,47 @@ function updatePianoRollPlayhead() {
     }
   } catch (e) {}
 }
+
+
+// ========== SEQ BANKS A B C D ==========
+if (!state.seqBanks) state.seqBanks = [null, null, null, null];
+if (state.activeSeqBank == null) state.activeSeqBank = 0;
+
+function snapshotSeqBank() {
+  try {
+    return JSON.parse(JSON.stringify(state.tracks || []));
+  } catch (e) { return null; }
+}
+function restoreSeqBank(idx) {
+  if (idx < 0 || idx > 3) return;
+  // Save current
+  if (state.seqBanks && state.activeSeqBank != null) {
+    state.seqBanks[state.activeSeqBank] = snapshotSeqBank();
+  }
+  state.activeSeqBank = idx;
+  const snap = state.seqBanks && state.seqBanks[idx];
+  if (snap) {
+    state.tracks = JSON.parse(JSON.stringify(snap));
+  } else {
+    // empty bank
+    if (state.tracks) state.tracks.forEach(t => { if (t.clips) t.clips = []; });
+  }
+  try { if (typeof renderSequencer === 'function') renderSequencer(); } catch (e) {}
+  try { if (typeof scheduleAutosave === 'function') scheduleAutosave(); } catch (e) {}
+  updateSeqBankButtons();
+}
+function updateSeqBankButtons() {
+  document.querySelectorAll('.seq-bank-btn').forEach(btn => {
+    const b = parseInt(btn.getAttribute('data-seq-bank'), 10);
+    const on = b === state.activeSeqBank;
+    btn.className = 'seq-bank-btn w-7 h-7 rounded-lg font-mono text-xs font-bold border transition ' +
+      (on ? 'bg-purple-500/30 text-purple-200 border-purple-400/60' : 'bg-slate-800 text-slate-300 border-slate-700 hover:border-purple-500/40');
+  });
+}
+document.querySelectorAll('.seq-bank-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    const idx = parseInt(btn.getAttribute('data-seq-bank'), 10);
+    restoreSeqBank(idx);
+  });
+});
+setTimeout(updateSeqBankButtons, 100);
