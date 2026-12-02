@@ -2155,7 +2155,7 @@ body.no-anim #live-chord-display.is-pad {
   gap: 4px;
   width: 100%;
   padding: 0 1px;
-  margin: 3px 0;
+  margin: 5px 0;
 }
 
 .mx-row label {
@@ -2192,6 +2192,9 @@ body.no-anim #live-chord-display.is-pad {
   color: #94a3b8;
   min-height: 11px;
   line-height: 11px;
+}
+.mix-strip > .mix-val {
+  margin-bottom: 6px;
 }
 
 .mix-btns {
