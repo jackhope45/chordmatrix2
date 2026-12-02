@@ -8,7 +8,13 @@ function setupMixerUi() {
       const chans = ['inst', 'pads', 'bass', 'bassacc', 'drums'];
       if (name === 'flat') {
         chans.forEach(function(ch) {
-          mixerState[ch] = Object.assign(mixerState[ch] || {}, { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, pan: 0, send: 0, dsend: 0, hpf: 0 });
+          if (!mixerState[ch]) mixerState[ch] = {};
+          Object.assign(mixerState[ch], {
+            low: 0, mid: 0, high: 0,
+            lowFreq: 250, midFreq: 1200, highFreq: 4500,
+            hpf: 0, lpf: 0,
+            customBands: []
+          });
         });
       } else if (name === 'soft') {
         chans.forEach(function(ch) {
