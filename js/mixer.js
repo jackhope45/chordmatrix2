@@ -172,7 +172,9 @@ function setupMixerUi() {
     if (!el) return;
     el.addEventListener('input', function() {
       if (!mixerState[ch]) mixerState[ch] = {};
-      mixerState[ch].hpf = Math.max(0, Math.min(800, parseInt(el.value, 10) || 0));
+      const rawH = Math.max(0, Math.min(800, parseInt(el.value, 10) || 0));
+      // Reverse direction: higher slider value = lower cutoff (less bass cut)
+      mixerState[ch].hpf = rawH === 0 ? 0 : Math.max(0, 800 - rawH);
       try { if (typeof markMixEqDirty === 'function') markMixEqDirty(); } catch (e) {}
   // LPF controls
   ['inst', 'pads', 'bass', 'bassacc', 'drums'].forEach(function(ch) {
@@ -180,23 +182,23 @@ function setupMixerUi() {
     if (!el) return;
     el.addEventListener('input', function() {
       if (!mixerState[ch]) mixerState[ch] = {};
-      // Inverted: low slider value = high frequency (less cut), high slider value = low frequency (more cut)
+      // Restored normal direction (opposite of previous invert):
+      // left = stronger cut (lower cutoff), right = less cut / off (higher cutoff)
       const raw = Math.max(0, Math.min(100, parseInt(el.value, 10) || 0));
-      const freq = raw === 0 ? 20000 : Math.round(18000 - (raw / 100) * 17000); // 0→20k, 100→1k
-      mixerState[ch].lpf = freq;
+      const freq = raw === 0 ? 800 : Math.round(800 + (raw / 100) * 17200); // 0 → ~800 Hz, 100 → ~18 kHz (off-ish)
+      if (raw === 0) {
+        mixerState[ch].lpf = 0; // treat as off for viz if desired
+      } else {
+        mixerState[ch].lpf = freq;
+      }
       const lab = document.getElementById('mix-' + ch + '-lpf-val');
-      if (lab) lab.textContent = raw === 0 ? 'off' : (freq >= 1000 ? (freq/1000).toFixed(1)+'k' : freq+'Hz');
+      if (lab) lab.textContent = (raw === 0 || freq > 17000) ? 'off' : (freq >= 1000 ? (freq/1000).toFixed(1)+'k' : freq+'Hz');
       try {
         if (mixNodes && mixNodes[ch] && mixNodes[ch].lpf) {
-          const now = audioCtx ? audioCtx.currentTime : 0;
-          mixNodes[ch].lpf.frequency.setTargetAtTime(freq, now, 0.02);
+          mixNodes[ch].lpf.frequency.value = (raw === 0 || freq > 17000) ? 20000 : freq;
         }
       } catch (e) {}
-      // Throttle canvas redraw while dragging
-      if (!el._lastEqDraw || Date.now() - el._lastEqDraw > 80) {
-        el._lastEqDraw = Date.now();
-        try { if (typeof markMixEqDirty === 'function') markMixEqDirty(); } catch (e) {}
-      }
+      try { if (typeof markMixEqDirty === 'function') markMixEqDirty(); } catch (e) {}
       try { scheduleAutosave(); } catch (e) {}
     });
   });
