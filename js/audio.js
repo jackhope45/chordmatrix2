@@ -488,11 +488,12 @@ function initAudio() {
     fxReverbSend.gain.value = ((state.fxReverb != null ? state.fxReverb : 25) / 100) * RT.wet;
     fxReverbHp = audioCtx.createBiquadFilter();
     fxReverbHp.type = 'highpass';
-    fxReverbHp.frequency.value = RT.hp;
+    fxReverbHp.frequency.value = (state.fxReverbHp != null) ? state.fxReverbHp : RT.hp;
     fxReverbConv = audioCtx.createConvolver();
-    fxReverbConv.buffer = makeReverbImpulse(audioCtx, RT.time, RT.decay);
+    const revFactor = (state.fxReverbDecay != null) ? (0.4 + (state.fxReverbDecay / 100) * 1.6) : 1;
+    fxReverbConv.buffer = makeReverbImpulse(audioCtx, RT.time * revFactor, RT.decay);
     fxReverbWet = audioCtx.createGain();
-    fxReverbWet.gain.value = 1.0;
+    fxReverbWet.gain.value = (state.fxReverbWet != null) ? (state.fxReverbWet / 100) : 1.0;
     masterGain.connect(fxReverbSend);
     fxReverbSend.connect(fxReverbHp);
     fxReverbHp.connect(fxReverbConv);
@@ -514,15 +515,15 @@ function initAudio() {
     }
     fxDlyLp = audioCtx.createBiquadFilter();
     fxDlyLp.type = 'lowpass';
-    fxDlyLp.frequency.value = 4200;
+    fxDlyLp.frequency.value = (state.fxDelayTone != null) ? state.fxDelayTone : 4200;
     fxFbSelf = audioCtx.createGain();
-    fxFbSelf.gain.value = 0.38;
+    fxFbSelf.gain.value = (state.fxDelayFb != null) ? (state.fxDelayFb / 100) : 0.38;
     fxF12 = audioCtx.createGain();
     fxF12.gain.value = 0.25;
     fxF21 = audioCtx.createGain();
     fxF21.gain.value = 0.25;
     fxDelayWet = audioCtx.createGain();
-    fxDelayWet.gain.value = 0.85;
+    fxDelayWet.gain.value = (state.fxDelayWet != null) ? (state.fxDelayWet / 100) : 0.85;
     masterGain.connect(fxDelaySend);
     fxDelaySend.connect(fxDelayNode);
     if (fxP1) {

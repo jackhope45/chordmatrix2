@@ -2239,6 +2239,26 @@ body.no-anim #live-chord-display.is-pad {
   padding: 1px 2px;
 }
 
+
+/* Extended FX controls in Reverb/Delay strips */
+.mix-strip.fx .mx-row {
+  gap: 2px;
+  margin: 1px 0;
+}
+.mix-strip.fx .mx-row label {
+  width: 28px;
+  font-size: 7px;
+  letter-spacing: 0.02em;
+}
+.mix-strip.fx .mx-row .mix-val {
+  width: 32px;
+  font-size: 7px;
+}
+.mix-strip.fx .mx-row input[type=range] {
+  height: 7px;
+  min-width: 0;
+}
+
 /* DYN (Compressor) */
 .mix-dyn-strip {
   min-width: 104px;

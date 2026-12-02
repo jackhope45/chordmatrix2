@@ -3514,6 +3514,12 @@ function serializeProject() {
     fxReverb: state.fxReverb,
     fxDelay: state.fxDelay,
     fxReverbPreset: state.fxReverbPreset,
+    fxReverbDecay: state.fxReverbDecay,
+    fxReverbHp: state.fxReverbHp,
+    fxReverbWet: state.fxReverbWet,
+    fxDelayFb: state.fxDelayFb,
+    fxDelayTone: state.fxDelayTone,
+    fxDelayWet: state.fxDelayWet,
     metronome: !!state.metronome,
     metronomeVolume: state.metronomeVolume,
     metroSound: state.metroSound,
@@ -3706,7 +3712,28 @@ function applyProject(data, silent) {
     const lb = document.getElementById('val-delay');
     if (lb) lb.textContent = state.fxDelay + '%';
     if (fxDelaySend) fxDelaySend.gain.value = (state.fxDelay / 100) * 0.8;
-  } {
+  }
+  // Extended FX params
+  if (data.fxReverbDecay != null) state.fxReverbDecay = data.fxReverbDecay;
+  if (data.fxReverbHp != null) state.fxReverbHp = data.fxReverbHp;
+  if (data.fxReverbWet != null) state.fxReverbWet = data.fxReverbWet;
+  if (data.fxDelayFb != null) state.fxDelayFb = data.fxDelayFb;
+  if (data.fxDelayTone != null) state.fxDelayTone = data.fxDelayTone;
+  if (data.fxDelayWet != null) state.fxDelayWet = data.fxDelayWet;
+  try {
+    const rd = document.getElementById('mix-reverb-decay');
+    const rh = document.getElementById('mix-reverb-hp');
+    const rw = document.getElementById('mix-reverb-wet');
+    const df = document.getElementById('mix-delay-fb');
+    const dt = document.getElementById('mix-delay-tone');
+    const dw = document.getElementById('mix-delay-wet');
+    if (rd && state.fxReverbDecay != null) { rd.value = state.fxReverbDecay; rd.dispatchEvent(new Event('input')); }
+    if (rh && state.fxReverbHp != null) { rh.value = state.fxReverbHp; rh.dispatchEvent(new Event('input')); }
+    if (rw && state.fxReverbWet != null) { rw.value = state.fxReverbWet; rw.dispatchEvent(new Event('input')); }
+    if (df && state.fxDelayFb != null) { df.value = state.fxDelayFb; df.dispatchEvent(new Event('input')); }
+    if (dt && state.fxDelayTone != null) { dt.value = state.fxDelayTone; dt.dispatchEvent(new Event('input')); }
+    if (dw && state.fxDelayWet != null) { dw.value = state.fxDelayWet; dw.dispatchEvent(new Event('input')); }
+  } catch (e) {} {
     const el = document.getElementById('input-swing');
     if (el) el.value = state.swing;
     const lb = document.getElementById('val-swing');

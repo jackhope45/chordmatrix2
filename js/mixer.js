@@ -405,6 +405,82 @@ function setupMixerUi() {
     const btn = document.getElementById('mix-delay-freeze');
     if (btn) btn.classList.toggle('on-solo', !!state.delayFrozen);
   });
+
+  // --- Extended Reverb controls ---
+  function applyReverbDecay(v) {
+    state.fxReverbDecay = Math.max(0, Math.min(100, v | 0));
+    const lab = document.getElementById('mix-reverb-decay-val');
+    if (lab) lab.textContent = state.fxReverbDecay + '%';
+    // Regenerate impulse with scaled decay (debounced lightly via direct call)
+    try {
+      if (audioCtx && fxReverbConv && typeof FX_REV_TYPES !== 'undefined') {
+        const base = FX_REV_TYPES[state.fxReverbPreset || 'hall'] || FX_REV_TYPES.hall;
+        const factor = 0.4 + (state.fxReverbDecay / 100) * 1.6; // 0.4–2.0
+        fxReverbConv.buffer = makeReverbImpulse(audioCtx, base.time * factor, base.decay);
+      }
+    } catch (e) {}
+    try { scheduleAutosave(); } catch (e) {}
+  }
+  function applyReverbHp(v) {
+    state.fxReverbHp = Math.max(80, Math.min(600, v | 0));
+    const lab = document.getElementById('mix-reverb-hp-val');
+    if (lab) lab.textContent = state.fxReverbHp;
+    try { if (fxReverbHp) fxReverbHp.frequency.value = state.fxReverbHp; } catch (e) {}
+    try { scheduleAutosave(); } catch (e) {}
+  }
+  function applyReverbWet(v) {
+    state.fxReverbWet = Math.max(0, Math.min(100, v | 0));
+    const lab = document.getElementById('mix-reverb-wet-val');
+    if (lab) lab.textContent = state.fxReverbWet + '%';
+    try { if (fxReverbWet) fxReverbWet.gain.value = state.fxReverbWet / 100; } catch (e) {}
+    try { scheduleAutosave(); } catch (e) {}
+  }
+
+  // --- Extended Delay controls ---
+  function applyDelayFb(v) {
+    state.fxDelayFb = Math.max(0, Math.min(95, v | 0));
+    const lab = document.getElementById('mix-delay-fb-val');
+    if (lab) lab.textContent = state.fxDelayFb + '%';
+    try { if (fxFbSelf) fxFbSelf.gain.value = state.fxDelayFb / 100; } catch (e) {}
+    try { scheduleAutosave(); } catch (e) {}
+  }
+  function applyDelayTone(v) {
+    state.fxDelayTone = Math.max(800, Math.min(8000, v | 0));
+    const lab = document.getElementById('mix-delay-tone-val');
+    if (lab) lab.textContent = (state.fxDelayTone / 1000).toFixed(1) + 'k';
+    try { if (fxDlyLp) fxDlyLp.frequency.value = state.fxDelayTone; } catch (e) {}
+    try { scheduleAutosave(); } catch (e) {}
+  }
+  function applyDelayWet(v) {
+    state.fxDelayWet = Math.max(0, Math.min(100, v | 0));
+    const lab = document.getElementById('mix-delay-wet-val');
+    if (lab) lab.textContent = state.fxDelayWet + '%';
+    try { if (fxDelayWet) fxDelayWet.gain.value = state.fxDelayWet / 100; } catch (e) {}
+    try { scheduleAutosave(); } catch (e) {}
+  }
+
+  document.getElementById('mix-reverb-decay')?.addEventListener('input', (e) => applyReverbDecay(parseInt(e.target.value, 10) || 0));
+  document.getElementById('mix-reverb-hp')?.addEventListener('input', (e) => applyReverbHp(parseInt(e.target.value, 10) || 180));
+  document.getElementById('mix-reverb-wet')?.addEventListener('input', (e) => applyReverbWet(parseInt(e.target.value, 10) || 0));
+  document.getElementById('mix-delay-fb')?.addEventListener('input', (e) => applyDelayFb(parseInt(e.target.value, 10) || 0));
+  document.getElementById('mix-delay-tone')?.addEventListener('input', (e) => applyDelayTone(parseInt(e.target.value, 10) || 4200));
+  document.getElementById('mix-delay-wet')?.addEventListener('input', (e) => applyDelayWet(parseInt(e.target.value, 10) || 0));
+
+  // Sync initial values for the new controls
+  try {
+    const rd = document.getElementById('mix-reverb-decay');
+    const rh = document.getElementById('mix-reverb-hp');
+    const rw = document.getElementById('mix-reverb-wet');
+    const df = document.getElementById('mix-delay-fb');
+    const dt = document.getElementById('mix-delay-tone');
+    const dw = document.getElementById('mix-delay-wet');
+    if (rd) { rd.value = state.fxReverbDecay != null ? state.fxReverbDecay : 50; applyReverbDecay(rd.value); }
+    if (rh) { rh.value = state.fxReverbHp != null ? state.fxReverbHp : 180; applyReverbHp(rh.value); }
+    if (rw) { rw.value = state.fxReverbWet != null ? state.fxReverbWet : 100; applyReverbWet(rw.value); }
+    if (df) { df.value = state.fxDelayFb != null ? state.fxDelayFb : 38; applyDelayFb(df.value); }
+    if (dt) { dt.value = state.fxDelayTone != null ? state.fxDelayTone : 4200; applyDelayTone(dt.value); }
+    if (dw) { dw.value = state.fxDelayWet != null ? state.fxDelayWet : 85; applyDelayWet(dw.value); }
+  } catch (e) {}
   try {
     const rv = state.fxReverb != null ? state.fxReverb : 25;
     const dv = state.fxDelay != null ? state.fxDelay : 0;
