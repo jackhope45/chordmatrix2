@@ -129,6 +129,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mx-row"><label>REV</label><input type="range" id="mix-inst-send" min="0" max="100" value="0" title="Reverb-Send für diesen Bus"><span class="mix-val" id="mix-inst-send-val">0%</span></div>
 <div class="mx-row"><label>DLY</label><input type="range" id="mix-inst-dsend" min="0" max="100" value="0" title="Delay-Send für diesen Bus"><span class="mix-val" id="mix-inst-dsend-val">0%</span></div>
 <div class="mx-row"><label>HPF</label><input type="range" id="mix-inst-hpf" min="0" max="800" value="0" step="5" title="High-Pass 0–800 Hz (0=aus)"><span class="mix-val" id="mix-inst-hpf-val">off</span></div>
+<div class="mx-row"><label>LPF</label><input type="range" id="mix-inst-lpf" min="0" max="18000" value="0" step="100" title="Low-Pass 0=aus, sonst 100–18000 Hz"><span class="mix-val" id="mix-inst-lpf-val">off</span></div>
 <div class="mx-row"><label>W</label><input type="range" id="mix-inst-width" min="0" max="200" value="100" title="Stereo Width"><span class="mix-val" id="mix-inst-width-val">100%</span></div>
 
 <div class="mix-btns"><button type="button" class="mix-btn" data-mix-mute="inst" title="Mute">M</button><button type="button" class="mix-btn" data-mix-solo="inst" title="Solo">S</button><button type="button" class="mix-btn" data-mix-phase="inst" title="Phase Invert">Ø</button></div>
@@ -150,6 +151,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mx-row"><label>REV</label><input type="range" id="mix-pads-send" min="0" max="100" value="0" title="Reverb-Send für diesen Bus"><span class="mix-val" id="mix-pads-send-val">0%</span></div>
 <div class="mx-row"><label>DLY</label><input type="range" id="mix-pads-dsend" min="0" max="100" value="0" title="Delay-Send für diesen Bus"><span class="mix-val" id="mix-pads-dsend-val">0%</span></div>
 <div class="mx-row"><label>HPF</label><input type="range" id="mix-pads-hpf" min="0" max="800" value="0" step="5" title="High-Pass 0–800 Hz (0=aus)"><span class="mix-val" id="mix-pads-hpf-val">off</span></div>
+<div class="mx-row"><label>LPF</label><input type="range" id="mix-pads-lpf" min="0" max="18000" value="0" step="100" title="Low-Pass 0=aus, sonst 100–18000 Hz"><span class="mix-val" id="mix-pads-lpf-val">off</span></div>
 <div class="mx-row"><label>W</label><input type="range" id="mix-pads-width" min="0" max="200" value="100" title="Stereo Width"><span class="mix-val" id="mix-pads-width-val">100%</span></div>
 
 <div class="mix-btns"><button type="button" class="mix-btn" data-mix-mute="pads" title="Mute">M</button><button type="button" class="mix-btn" data-mix-solo="pads" title="Solo">S</button><button type="button" class="mix-btn" data-mix-phase="pads" title="Phase Invert">Ø</button></div>
@@ -171,6 +173,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mx-row"><label>REV</label><input type="range" id="mix-bass-send" min="0" max="100" value="0" title="Reverb-Send für diesen Bus"><span class="mix-val" id="mix-bass-send-val">0%</span></div>
 <div class="mx-row"><label>DLY</label><input type="range" id="mix-bass-dsend" min="0" max="100" value="0" title="Delay-Send für diesen Bus"><span class="mix-val" id="mix-bass-dsend-val">0%</span></div>
 <div class="mx-row"><label>HPF</label><input type="range" id="mix-bass-hpf" min="0" max="800" value="0" step="5" title="High-Pass 0–800 Hz (0=aus)"><span class="mix-val" id="mix-bass-hpf-val">off</span></div>
+<div class="mx-row"><label>LPF</label><input type="range" id="mix-bass-lpf" min="0" max="18000" value="0" step="100" title="Low-Pass 0=aus, sonst 100–18000 Hz"><span class="mix-val" id="mix-bass-lpf-val">off</span></div>
 <div class="mx-row"><label>W</label><input type="range" id="mix-bass-width" min="0" max="200" value="100" title="Stereo Width"><span class="mix-val" id="mix-bass-width-val">100%</span></div>
 
 <div class="mix-btns"><button type="button" class="mix-btn" data-mix-mute="bass" title="Mute">M</button><button type="button" class="mix-btn" data-mix-solo="bass" title="Solo">S</button><button type="button" class="mix-btn" data-mix-phase="bass" title="Phase Invert">Ø</button></div>
@@ -192,6 +195,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mx-row"><label>REV</label><input type="range" id="mix-bassacc-send" min="0" max="100" value="0" title="Reverb-Send für diesen Bus"><span class="mix-val" id="mix-bassacc-send-val">0%</span></div>
 <div class="mx-row"><label>DLY</label><input type="range" id="mix-bassacc-dsend" min="0" max="100" value="0" title="Delay-Send für diesen Bus"><span class="mix-val" id="mix-bassacc-dsend-val">0%</span></div>
 <div class="mx-row"><label>HPF</label><input type="range" id="mix-bassacc-hpf" min="0" max="800" value="0" step="5" title="High-Pass 0–800 Hz (0=aus)"><span class="mix-val" id="mix-bassacc-hpf-val">off</span></div>
+<div class="mx-row"><label>LPF</label><input type="range" id="mix-bassacc-lpf" min="0" max="18000" value="0" step="100" title="Low-Pass 0=aus, sonst 100–18000 Hz"><span class="mix-val" id="mix-bassacc-lpf-val">off</span></div>
 <div class="mx-row"><label>W</label><input type="range" id="mix-bassacc-width" min="0" max="200" value="100" title="Stereo Width"><span class="mix-val" id="mix-bassacc-width-val">100%</span></div>
 
 <div class="mix-btns"><button type="button" class="mix-btn" data-mix-mute="bassacc" title="Mute">M</button><button type="button" class="mix-btn" data-mix-solo="bassacc" title="Solo">S</button><button type="button" class="mix-btn" data-mix-phase="bassacc" title="Phase Invert">Ø</button></div>
@@ -213,6 +217,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mx-row"><label>REV</label><input type="range" id="mix-drums-send" min="0" max="100" value="0" title="Reverb-Send für diesen Bus"><span class="mix-val" id="mix-drums-send-val">0%</span></div>
 <div class="mx-row"><label>DLY</label><input type="range" id="mix-drums-dsend" min="0" max="100" value="0" title="Delay-Send für diesen Bus"><span class="mix-val" id="mix-drums-dsend-val">0%</span></div>
 <div class="mx-row"><label>HPF</label><input type="range" id="mix-drums-hpf" min="0" max="800" value="0" step="5" title="High-Pass 0–800 Hz (0=aus)"><span class="mix-val" id="mix-drums-hpf-val">off</span></div>
+<div class="mx-row"><label>LPF</label><input type="range" id="mix-drums-lpf" min="0" max="18000" value="0" step="100" title="Low-Pass 0=aus, sonst 100–18000 Hz"><span class="mix-val" id="mix-drums-lpf-val">off</span></div>
 <div class="mx-row"><label>W</label><input type="range" id="mix-drums-width" min="0" max="200" value="100" title="Stereo Width"><span class="mix-val" id="mix-drums-width-val">100%</span></div>
 <div class="mx-row"><label>HALL</label><input type="range" id="mix-drums-reverb" min="0" max="100" value="12" title="Drum Reverb Send"><span class="mix-val text-pink-200/90" id="mix-drums-reverb-val">12%</span></div>
 <div class="mix-btns"><button type="button" class="mix-btn" data-mix-mute="drums" title="Mute">M</button><button type="button" class="mix-btn" data-mix-solo="drums" title="Solo">S</button><button type="button" class="mix-btn" data-mix-phase="drums" title="Phase Invert">Ø</button></div>
@@ -339,6 +344,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 </div>
 <div id="mix-wa-latency-detail" class="text-[6px] font-mono text-slate-500 leading-tight">base — · out — · — Hz</div>
 <button type="button" id="btn-wa-latency-auto" class="mt-0.5 w-full px-1 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/40 font-mono text-[7px] font-semibold transition" title="Audio-Sync auf gemessene Web-Audio-Latenz setzen">Auto → Audio-Sync</button>
+<div style="height:10px"></div>
 </div>
 <div class="mx-row mt-1.5"><label>AUD</label><input type="range" id="mix-sync-delay" min="0" max="120" value="0" title="Internes Audio verzögern (0–120 ms)"><span class="mix-val text-emerald-300" id="mix-sync-delay-val">0 ms</span></div>
 <div class="mx-row"><label>MIDI</label><input type="range" id="mix-midi-comp" min="0" max="120" value="0" title="MIDI früher senden (0–120 ms)"><span class="mix-val text-cyan-300" id="mix-midi-comp-val">0 ms</span></div>

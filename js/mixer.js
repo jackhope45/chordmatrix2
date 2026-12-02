@@ -168,6 +168,26 @@ function setupMixerUi() {
       if (!mixerState[ch]) mixerState[ch] = {};
       mixerState[ch].hpf = Math.max(0, Math.min(800, parseInt(el.value, 10) || 0));
       try { if (typeof markMixEqDirty === 'function') markMixEqDirty(); } catch (e) {}
+  // LPF controls
+  ['inst', 'pads', 'bass', 'bassacc', 'drums'].forEach(function(ch) {
+    const el = document.getElementById('mix-' + ch + '-lpf');
+    if (!el) return;
+    el.addEventListener('input', function() {
+      if (!mixerState[ch]) mixerState[ch] = {};
+      const v = Math.max(0, Math.min(18000, parseInt(el.value, 10) || 0));
+      mixerState[ch].lpf = v;
+      const lab = document.getElementById('mix-' + ch + '-lpf-val');
+      if (lab) lab.textContent = v > 100 ? (v >= 1000 ? (v/1000).toFixed(1)+'k' : v+'Hz') : 'off';
+      try {
+        if (mixNodes && mixNodes[ch] && mixNodes[ch].lpf) {
+          mixNodes[ch].lpf.frequency.value = v > 100 ? v : 20000;
+        }
+      } catch (e) {}
+      try { if (typeof markMixEqDirty === 'function') markMixEqDirty(); } catch (e) {}
+      try { scheduleAutosave(); } catch (e) {}
+    });
+  });
+
       const lab = document.getElementById('mix-' + ch + '-hpf-val');
       if (lab) lab.textContent = mixerState[ch].hpf > 5 ? (mixerState[ch].hpf + 'Hz') : 'off';
       try { ensureMixerNodes();

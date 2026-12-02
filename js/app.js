@@ -4572,11 +4572,11 @@ try { window.__cmEnsureMidi = ensureWebMidi; } catch (e) {}
 
 /* ==== MIXER / EQ ==== */
 const mixerState = {
-  inst: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, lowFreq: 250, midFreq: 1200, highFreq: 4500, pan: 0, send: 0, dsend: 0, hpf: 0 },
-  pads: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, lowFreq: 250, midFreq: 1200, highFreq: 4500, pan: 0, send: 0, dsend: 0, hpf: 0 },
-  bass: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, lowFreq: 250, midFreq: 1200, highFreq: 4500, pan: 0, send: 0, dsend: 0, hpf: 0 },
-  bassacc: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, lowFreq: 250, midFreq: 1200, highFreq: 4500, pan: 0, send: 0, dsend: 0, hpf: 0 },
-  drums: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, lowFreq: 250, midFreq: 1200, highFreq: 4500, pan: 0, send: 0, dsend: 0, hpf: 0 },
+  inst: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, lowFreq: 250, midFreq: 1200, highFreq: 4500, pan: 0, send: 0, dsend: 0, hpf: 0, lpf: 0 },
+  pads: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, lowFreq: 250, midFreq: 1200, highFreq: 4500, pan: 0, send: 0, dsend: 0, hpf: 0, lpf: 0 },
+  bass: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, lowFreq: 250, midFreq: 1200, highFreq: 4500, pan: 0, send: 0, dsend: 0, hpf: 0, lpf: 0 },
+  bassacc: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, lowFreq: 250, midFreq: 1200, highFreq: 4500, pan: 0, send: 0, dsend: 0, hpf: 0, lpf: 0 },
+  drums: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, lowFreq: 250, midFreq: 1200, highFreq: 4500, pan: 0, send: 0, dsend: 0, hpf: 0, lpf: 0 },
   metro: { vol: 70, mute: false, solo: false },
   comp: { enable: false, target: 'both', thresh: -18, ratio: 4, atk: 8, rel: 120, knee: 8, makeup: 0 }
 };
@@ -4744,9 +4744,23 @@ function drawMixEqCurves(force) {
       ctx.lineTo(hx, h);
       ctx.stroke();
       ctx.setLineDash([]);
-      // Simple HPF slope indicator (left side attenuated)
       ctx.fillStyle = 'rgba(251, 191, 36, 0.08)';
       ctx.fillRect(0, 0, hx, h);
+    }
+    // LPF visualization
+    const lpfFreq = s.lpf || 0;
+    if (lpfFreq > 100 && lpfFreq < 18000) {
+      const lx = freqToX(lpfFreq, w);
+      ctx.strokeStyle = 'rgba(167, 139, 250, 0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(lx, 0);
+      ctx.lineTo(lx, h);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(167, 139, 250, 0.08)';
+      ctx.fillRect(lx, 0, w - lx, h);
     }
 
     // Band markers
@@ -4896,11 +4910,16 @@ function ensureMixerNodes() {
       high.type = 'highshelf';
       high.frequency.value = 4500;
       high.gain.value = 0;
+      const lpf = audioCtx.createBiquadFilter();
+      lpf.type = 'lowpass';
+      lpf.frequency.value = 20000;
+      lpf.Q.value = 0.707;
       hpf.connect(hpf2);
       hpf2.connect(low);
       low.connect(mid);
       mid.connect(high);
-      return { hpf, hpf2, low, mid, high, inNode: hpf, outNode: high };
+      high.connect(lpf);
+      return { hpf, hpf2, low, mid, high, lpf, inNode: hpf, outNode: lpf };
     }
 
     function mkAnalyser() {
@@ -5130,6 +5149,10 @@ function applyMixerState() {
         eq.mid.gain.setValueAtTime(Number.isFinite(midDb) ? midDb : 0, t);
         eq.high.gain.cancelScheduledValues(t);
         eq.high.gain.setValueAtTime(Number.isFinite(highDb) ? highDb : 0, t);
+        if (eq.lpf) {
+          const lpfF = (s.lpf != null && s.lpf > 100) ? s.lpf : 20000;
+          eq.lpf.frequency.setValueAtTime(lpfF, t);
+        }
         if (eq.hpf) {
           let hz = Number(s.hpf);
           if (!isFinite(hz)) hz = 0;
