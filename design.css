@@ -2675,3 +2675,23 @@ body.no-anim #live-chord-display.is-pad {
     max-height: 180px
   }
 }
+
+/* REV / DLY color coding to match module titles */
+.mx-row label[for],
+.mx-row label {
+  /* default */
+}
+.mix-strip .mx-row:has(input[id*="-send"]) label,
+.mix-strip .mx-row:has(input[id*="-send"]) .mix-val {
+  color: #67e8f9 !important;
+}
+.mix-strip .mx-row:has(input[id*="-dsend"]) label,
+.mix-strip .mx-row:has(input[id*="-dsend"]) .mix-val {
+  color: #c4b5fd !important;
+}
+.mix-strip .mx-row:has(input[id*="-send"]) input[type=range]::-webkit-slider-thumb {
+  background: linear-gradient(180deg, #a5f3fc, #06b6d4);
+}
+.mix-strip .mx-row:has(input[id*="-dsend"]) input[type=range]::-webkit-slider-thumb {
+  background: linear-gradient(180deg, #ddd6fe, #7c3aed);
+}

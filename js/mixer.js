@@ -14,40 +14,40 @@ function setupMixerUi() {
         chans.forEach(function(ch) {
           if (!mixerState[ch]) mixerState[ch] = {};
           mixerState[ch].vol = ch === 'drums' ? 85 : 90;
-          mixerState[ch].low = ch === 'bass' || ch === 'bassacc' ? 2 : 0;
-          mixerState[ch].mid = -1;
-          mixerState[ch].high = ch === 'pads' ? 2 : 1;
+          mixerState[ch].low = ch === 'bass' || ch === 'bassacc' ? 3 : 1;
+          mixerState[ch].mid = -2;
+          mixerState[ch].high = ch === 'pads' ? 3 : 2;
           mixerState[ch].pan = 0;
         });
       } else if (name === 'punch') {
         chans.forEach(function(ch) {
           if (!mixerState[ch]) mixerState[ch] = {};
           mixerState[ch].vol = ch === 'drums' ? 110 : ch === 'bass' ? 105 : 95;
-          mixerState[ch].low = ch === 'drums' || ch === 'bass' ? 3 : 0;
-          mixerState[ch].mid = ch === 'drums' ? 2 : 0;
-          mixerState[ch].high = ch === 'pads' ? 3 : 1;
+          mixerState[ch].low = ch === 'drums' || ch === 'bass' ? 5 : 1;
+          mixerState[ch].mid = ch === 'drums' ? 3 : 1;
+          mixerState[ch].high = ch === 'pads' ? 4 : 2;
           mixerState[ch].pan = 0;
         });
       } else if (name === 'bright') {
         chans.forEach(function(ch) {
           if (!mixerState[ch]) mixerState[ch] = {};
-          mixerState[ch].low = -1;
-          mixerState[ch].mid = 1;
-          mixerState[ch].high = ch === 'drums' ? 2 : 4;
+          mixerState[ch].low = -2;
+          mixerState[ch].mid = 2;
+          mixerState[ch].high = ch === 'drums' ? 4 : 6;
         });
       } else if (name === 'warm') {
         chans.forEach(function(ch) {
           if (!mixerState[ch]) mixerState[ch] = {};
-          mixerState[ch].low = ch === 'bass' || ch === 'bassacc' ? 4 : 2;
-          mixerState[ch].mid = 1;
-          mixerState[ch].high = -1;
+          mixerState[ch].low = ch === 'bass' || ch === 'bassacc' ? 6 : 4;
+          mixerState[ch].mid = 2;
+          mixerState[ch].high = -2;
         });
       } else if (name === 'scoop') {
         chans.forEach(function(ch) {
           if (!mixerState[ch]) mixerState[ch] = {};
-          mixerState[ch].low = 2;
-          mixerState[ch].mid = -4;
-          mixerState[ch].high = 3;
+          mixerState[ch].low = 4;
+          mixerState[ch].mid = -6;
+          mixerState[ch].high = 5;
         });
       }
       try { syncMixerUiFromState(); } catch (e) {}
