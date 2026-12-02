@@ -6208,7 +6208,7 @@ function renderClipPlaySlots() {
   if (!box) return;
   if (!state.clipPlaySlots) state.clipPlaySlots = [];
   box.innerHTML = '';
-  box.className = 'grid grid-cols-6 gap-1.5';
+  box.className = 'grid grid-cols-6 gap-1.5 w-full';
   state.clipPlaySlots.forEach(function(slot, i) {
     const card = document.createElement('div');
     card.className = 'relative rounded-lg border border-purple-500/30 bg-studio-950/80 p-2 overflow-hidden';
