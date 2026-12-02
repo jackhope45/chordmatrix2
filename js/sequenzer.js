@@ -6203,6 +6203,7 @@ function renderClipPlaySlots() {
         <option value="oneshot"${slot.mode==='oneshot'?' selected':''}>One-shot</option>
         <option value="latch"${slot.mode==='latch'?' selected':''}>Latch</option>
         <option value="momentary"${slot.mode==='momentary'?' selected':''}>Momentary</option>
+        <option value="sync"${slot.mode==='sync'?' selected':''}>Sync</option>
       </select>
       <button type="button" data-cp-learn="${i}" class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">Learn</button>
       <span class="text-slate-500">${slot.note!=null ? 'Note '+slot.note : '—'}</span>
@@ -6279,6 +6280,12 @@ function triggerClipPlaySlot(slot) {
   // Switch bank if needed
   if (slot.bank != null && slot.bank !== state.activeSeqBank) {
     try { restoreSeqBank(slot.bank); } catch (e) {}
+  }
+  if (slot.mode === 'sync') {
+    // Only switch bank, keep current transport position
+    state._clipPlayRange = { mode: 'sync', active: true, bank: slot.bank };
+    try { showToast('Clip Play Sync · Bank ' + 'ABCD'[slot.bank||0], 'info'); } catch (e) {}
+    return;
   }
   // Calculate step range (16 steps per bar assumed)
   const fromStep = Math.max(0, ((slot.fromBar || 1) - 1) * 16);
