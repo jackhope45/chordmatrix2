@@ -2718,7 +2718,7 @@ body.no-anim #live-chord-display.is-pad {
   order: 2;
   text-align: center;
   font-size: 7px;
-  margin-top: 1px;
+  margin-top: 6px;
   width: auto;
 }
 .mix-strip .mx-row input[type=range] {
@@ -2736,4 +2736,17 @@ body.no-anim #live-chord-display.is-pad {
 /* Sync module: more space above AUD slider */
 .mix-strip[data-mix-ch="sync"] .mx-row:first-of-type {
   margin-top: 12px;
+}
+
+.mix-strip[data-mix-ch="sync"] .mx-row {
+  margin-top: 8px;
+}
+.mix-strip[data-mix-ch="sync"] > .mx-row:first-of-type {
+  margin-top: 50px;
+}
+.mix-strip[data-mix-ch="sync"] p {
+  margin-top: auto !important;
+  padding-top: 8px;
+  font-size: 7px !important;
+  color: #94a3b8 !important;
 }
