@@ -4771,13 +4771,32 @@ function drawMixEqCurves(force) {
       ctx.fillRect(lx, 0, w - lx, h);
     }
 
-    // Band markers (fixed + custom)
+    // Band markers (fixed + custom) — positioned on the actual resulting curve
     if (eqCh === ch || eqCh === 'all') {
-      const markers = [{f: lowF, db: lowDb}, {f: midF, db: midDb}, {f: highF, db: highDb}];
-      if (s.customBands) s.customBands.forEach(cb => { if (cb && cb.freq) markers.push({f: cb.freq, db: cb.gain || 0, custom: true}); });
+      function dbAt(f) {
+        let db = 0;
+        db += lowDb / (1 + Math.pow(f / lowF, 2));
+        const bw = midF / 1.1;
+        db += midDb * Math.exp(-0.5 * Math.pow((f - midF) / (bw * 0.5), 2));
+        db += highDb * (1 - 1 / (1 + Math.pow(f / highF, 2)));
+        if (s.customBands) {
+          s.customBands.forEach(function(cb) {
+            if (!cb || !cb.freq) return;
+            const cBw = cb.freq / (cb.q || 1.2);
+            db += (cb.gain || 0) * Math.exp(-0.5 * Math.pow((f - cb.freq) / (cBw * 0.5), 2));
+          });
+        }
+        return db;
+      }
+      const markers = [
+        {f: lowF, key: 'low'},
+        {f: midF, key: 'mid'},
+        {f: highF, key: 'high'}
+      ];
+      if (s.customBands) s.customBands.forEach((cb, idx) => { if (cb && cb.freq) markers.push({f: cb.freq, custom: true, idx: idx}); });
       markers.forEach(b => {
         const x = freqToX(b.f, w);
-        const y = dbToY(Math.max(dbMin, Math.min(dbMax, b.db)));
+        const y = dbToY(Math.max(dbMin, Math.min(dbMax, dbAt(b.f))));
         ctx.beginPath();
         ctx.arc(x, y, b.custom ? 5 : 4, 0, Math.PI * 2);
         ctx.fillStyle = b.custom ? '#ffffff' : colors[ch];
@@ -4835,11 +4854,22 @@ function setupInteractiveEq() {
     const ch = _eqSelectedCh === 'all' ? 'inst' : _eqSelectedCh;
     if (!mixerState[ch]) mixerState[ch] = {};
     if (!mixerState[ch].customBands) mixerState[ch].customBands = [];
-    // Limit to 3 custom bands
-    if (mixerState[ch].customBands.length >= 3) {
-      mixerState[ch].customBands.shift(); // remove oldest
+    // Check if double-click is near an existing custom point → remove it
+    let removed = false;
+    for (let i = mixerState[ch].customBands.length - 1; i >= 0; i--) {
+      const cb = mixerState[ch].customBands[i];
+      if (!cb || !cb.freq) continue;
+      const bx = freqToX(cb.freq, canvas.width);
+      if (Math.abs(x - bx) < 18) {
+        mixerState[ch].customBands.splice(i, 1);
+        removed = true;
+        break;
+      }
     }
-    mixerState[ch].customBands.push({ freq: Math.round(freq), gain: Math.round(db), q: 1.2 });
+    if (!removed) {
+      if (mixerState[ch].customBands.length >= 3) mixerState[ch].customBands.shift();
+      mixerState[ch].customBands.push({ freq: Math.round(freq), gain: Math.round(db), q: 1.2 });
+    }
     try { applyMixerState(); } catch (e) {}
     try { markMixEqDirty(); } catch (e) {}
     try { scheduleAutosave(); } catch (e) {}
@@ -4852,13 +4882,25 @@ function setupInteractiveEq() {
     const x = (e.clientX - rect.left) * (canvas.width / rect.width);
     const y = (e.clientY - rect.top) * (canvas.height / rect.height);
     const w = canvas.width;
-    // Find closest band
-    let closest = null, minDist = 40;
+    // Find closest band (fixed or custom)
+    let closest = null, minDist = 28;
+    const ch = _eqSelectedCh === 'all' ? 'inst' : _eqSelectedCh;
+    const s = mixerState[ch] || {};
+    // Fixed bands
     bands.forEach(b => {
       const bx = freqToX(b.freq, w);
       const dist = Math.abs(x - bx);
-      if (dist < minDist) { minDist = dist; closest = b; }
+      if (dist < minDist) { minDist = dist; closest = { type: 'fixed', key: b.key }; }
     });
+    // Custom bands
+    if (s.customBands) {
+      s.customBands.forEach((cb, idx) => {
+        if (!cb || !cb.freq) return;
+        const bx = freqToX(cb.freq, w);
+        const dist = Math.abs(x - bx);
+        if (dist < minDist) { minDist = dist; closest = { type: 'custom', idx: idx }; }
+      });
+    }
     if (closest) {
       dragging = closest;
       canvas.setPointerCapture(e.pointerId);
@@ -4874,24 +4916,28 @@ function setupInteractiveEq() {
     // Horizontal = frequency
     const logMin = Math.log(20), logMax = Math.log(20000);
     const freq = Math.exp(logMin + (x / canvas.width) * (logMax - logMin));
-    const ch = _eqSelectedCh;
+    const ch = _eqSelectedCh === 'all' ? 'inst' : _eqSelectedCh;
     if (!mixerState[ch]) mixerState[ch] = {};
-    mixerState[ch][dragging.key] = Math.round(db);
-    const freqKey = dragging.key + 'Freq';
-    mixerState[ch][freqKey] = Math.max(40, Math.min(16000, Math.round(freq)));
-    // Update slider if exists
-    const slider = document.getElementById('mix-' + ch + '-' + dragging.key);
-    if (slider) {
-      slider.value = String(Math.round(db));
-      slider.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    // Apply frequency to audio node
-    try {
-      if (mixNodes && mixNodes[ch]) {
-        const eq = mixNodes[ch];
-        if (eq[dragging.key]) eq[dragging.key].frequency.value = mixerState[ch][freqKey];
+    if (dragging.type === 'fixed') {
+      mixerState[ch][dragging.key] = Math.round(db);
+      const freqKey = dragging.key + 'Freq';
+      mixerState[ch][freqKey] = Math.max(40, Math.min(16000, Math.round(freq)));
+      const slider = document.getElementById('mix-' + ch + '-' + dragging.key);
+      if (slider) {
+        slider.value = String(Math.round(db));
+        slider.dispatchEvent(new Event('input', { bubbles: true }));
       }
-    } catch (err) {}
+      try {
+        if (mixNodes && mixNodes[ch] && mixNodes[ch][dragging.key]) {
+          mixNodes[ch][dragging.key].frequency.value = mixerState[ch][freqKey];
+        }
+      } catch (err) {}
+    } else if (dragging.type === 'custom' && mixerState[ch].customBands && mixerState[ch].customBands[dragging.idx]) {
+      const cb = mixerState[ch].customBands[dragging.idx];
+      cb.freq = Math.max(40, Math.min(16000, Math.round(freq)));
+      cb.gain = Math.round(db);
+      try { applyMixerState(); } catch (err) {}
+    }
     try { markMixEqDirty(); } catch (err) {}
   });
   const endDrag = () => { dragging = null; };
