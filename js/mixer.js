@@ -167,6 +167,7 @@ function setupMixerUi() {
     el.addEventListener('input', function() {
       if (!mixerState[ch]) mixerState[ch] = {};
       mixerState[ch].hpf = Math.max(0, Math.min(800, parseInt(el.value, 10) || 0));
+      try { if (typeof markMixEqDirty === 'function') markMixEqDirty(); } catch (e) {}
       const lab = document.getElementById('mix-' + ch + '-hpf-val');
       if (lab) lab.textContent = mixerState[ch].hpf > 5 ? (mixerState[ch].hpf + 'Hz') : 'off';
       try { ensureMixerNodes();

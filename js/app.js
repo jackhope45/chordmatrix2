@@ -4669,6 +4669,38 @@ function drawMixEqCurves(force) {
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
   });
 
+  // Spectrum analyzer (behind the curves)
+  try {
+    const analyser = (mixNodes && mixNodes.analysers && mixNodes.analysers.master) || null;
+    if (analyser) {
+      const binCount = analyser.frequencyBinCount;
+      const data = new Uint8Array(binCount);
+      analyser.getByteFrequencyData(data);
+      const nyquist = audioCtx ? audioCtx.sampleRate / 2 : 22050;
+      ctx.beginPath();
+      let first = true;
+      for (let i = 0; i < binCount; i += 2) {
+        const freq = (i / binCount) * nyquist;
+        if (freq < 20 || freq > 20000) continue;
+        const x = freqToX(freq, w);
+        const mag = data[i] / 255;
+        const db = mag * 48 - 24; // map to roughly -24..+24
+        const y = dbToY(Math.max(dbMin, Math.min(dbMax, db)));
+        if (first) { ctx.moveTo(x, y); first = false; }
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = 'rgba(100, 200, 255, 0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      // Fill under spectrum
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(100, 200, 255, 0.06)';
+      ctx.fill();
+    }
+  } catch (e) {}
+
   chansToDraw.forEach(function(ch) {
     const s = mixerState[ch] || { low: 0, mid: 0, high: 0 };
     const lowDb = +s.low || 0, midDb = +s.mid || 0, highDb = +s.high || 0;
@@ -4700,6 +4732,23 @@ function drawMixEqCurves(force) {
     pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
     ctx.stroke();
     ctx.shadowBlur = 0;
+    // HPF visualization
+    const hpfFreq = s.hpf || 0;
+    if (hpfFreq > 5) {
+      const hx = freqToX(hpfFreq, w);
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(hx, 0);
+      ctx.lineTo(hx, h);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Simple HPF slope indicator (left side attenuated)
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.08)';
+      ctx.fillRect(0, 0, hx, h);
+    }
+
     // Band markers
     if (eqCh === ch || eqCh === 'all') {
       [{f: lowF, db: lowDb}, {f: midF, db: midDb}, {f: highF, db: highDb}].forEach(b => {
@@ -5259,6 +5308,10 @@ function startMixMeters() {
       if (dbEl) {
         const db = shown < 3 ? -60 : Math.round(20 * Math.log10(shown / 100));
         dbEl.textContent = db <= -50 ? '-∞' : db + 'dB';
+      }
+      // Keep spectrum alive
+      if (ch === 'master' && (now % 80 < 20)) {
+        try { drawMixEqCurves(true); } catch (e) {}
       }
       // Master clip LED
       if (ch === 'master') {
