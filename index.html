@@ -121,7 +121,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mx-eq-col"><label>HI</label><input type="range" id="mix-inst-high" class="mx-mini eq-high" min="-18" max="18" value="0" title="High Shelf"><span class="mix-val" id="mix-inst-high-val">0</span></div>
 </div>
 <div class="mx-main">
-<div class="mix-meter" title="Level" style="--meter-h:84px"><div class="mix-meter-fill" id="mix-inst-meter" style="height:8%"></div><div class="mix-meter-peak" id="mix-inst-peak" style="bottom:8%"></div><span class="mix-meter-db" id="mix-inst-db">-∞</span></div>
+<div class="mix-meter" title="Level" style="--meter-h:100px"><div class="mix-meter-fill" id="mix-inst-meter" style="height:8%"></div><div class="mix-meter-peak" id="mix-inst-peak" style="bottom:8%"></div><span class="mix-meter-db" id="mix-inst-db">-∞</span></div>
 <div class="mix-fader-wrap mx-fader"><div class="mx-fader-scale"></div><input type="range" id="mix-inst-vol" class="f-inst" min="0" max="150" value="100" title="Volume"></div>
 </div>
 <span class="mix-val text-cyan-300" id="mix-inst-vol-val">100%</span>
@@ -129,8 +129,9 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mx-row"><label>REV</label><input type="range" id="mix-inst-send" min="0" max="100" value="0" title="Reverb-Send für diesen Bus"><span class="mix-val" id="mix-inst-send-val">0%</span></div>
 <div class="mx-row"><label>DLY</label><input type="range" id="mix-inst-dsend" min="0" max="100" value="0" title="Delay-Send für diesen Bus"><span class="mix-val" id="mix-inst-dsend-val">0%</span></div>
 <div class="mx-row"><label>HPF</label><input type="range" id="mix-inst-hpf" min="0" max="800" value="0" step="5" title="High-Pass 0–800 Hz (0=aus)"><span class="mix-val" id="mix-inst-hpf-val">off</span></div>
+<div class="mx-row"><label>W</label><input type="range" id="mix-inst-width" min="0" max="200" value="100" title="Stereo Width"><span class="mix-val" id="mix-inst-width-val">100%</span></div>
 
-<div class="mix-btns"><button type="button" class="mix-btn" data-mix-mute="inst" title="Mute">M</button><button type="button" class="mix-btn" data-mix-solo="inst" title="Solo">S</button></div>
+<div class="mix-btns"><button type="button" class="mix-btn" data-mix-mute="inst" title="Mute">M</button><button type="button" class="mix-btn" data-mix-solo="inst" title="Solo">S</button><button type="button" class="mix-btn" data-mix-phase="inst" title="Phase Invert">Ø</button></div>
 </div>
 <div class="mix-strip" data-mix-ch="pads">
 <div class="mix-strip-title " style="color:#22d3ee">Pads</div>
@@ -141,7 +142,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mx-eq-col"><label>HI</label><input type="range" id="mix-pads-high" class="mx-mini eq-high" min="-18" max="18" value="0" title="High Shelf"><span class="mix-val" id="mix-pads-high-val">0</span></div>
 </div>
 <div class="mx-main">
-<div class="mix-meter" title="Level" style="--meter-h:84px"><div class="mix-meter-fill" id="mix-pads-meter" style="height:8%"></div><div class="mix-meter-peak" id="mix-pads-peak" style="bottom:8%"></div><span class="mix-meter-db" id="mix-pads-db">-∞</span></div>
+<div class="mix-meter" title="Level" style="--meter-h:100px"><div class="mix-meter-fill" id="mix-pads-meter" style="height:8%"></div><div class="mix-meter-peak" id="mix-pads-peak" style="bottom:8%"></div><span class="mix-meter-db" id="mix-pads-db">-∞</span></div>
 <div class="mix-fader-wrap mx-fader"><div class="mx-fader-scale"></div><input type="range" id="mix-pads-vol" class="f-pads" min="0" max="150" value="100" title="Volume"></div>
 </div>
 <span class="mix-val text-cyan-300" id="mix-pads-vol-val">100%</span>
@@ -149,8 +150,9 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mx-row"><label>REV</label><input type="range" id="mix-pads-send" min="0" max="100" value="0" title="Reverb-Send für diesen Bus"><span class="mix-val" id="mix-pads-send-val">0%</span></div>
 <div class="mx-row"><label>DLY</label><input type="range" id="mix-pads-dsend" min="0" max="100" value="0" title="Delay-Send für diesen Bus"><span class="mix-val" id="mix-pads-dsend-val">0%</span></div>
 <div class="mx-row"><label>HPF</label><input type="range" id="mix-pads-hpf" min="0" max="800" value="0" step="5" title="High-Pass 0–800 Hz (0=aus)"><span class="mix-val" id="mix-pads-hpf-val">off</span></div>
+<div class="mx-row"><label>W</label><input type="range" id="mix-pads-width" min="0" max="200" value="100" title="Stereo Width"><span class="mix-val" id="mix-pads-width-val">100%</span></div>
 
-<div class="mix-btns"><button type="button" class="mix-btn" data-mix-mute="pads" title="Mute">M</button><button type="button" class="mix-btn" data-mix-solo="pads" title="Solo">S</button></div>
+<div class="mix-btns"><button type="button" class="mix-btn" data-mix-mute="pads" title="Mute">M</button><button type="button" class="mix-btn" data-mix-solo="pads" title="Solo">S</button><button type="button" class="mix-btn" data-mix-phase="pads" title="Phase Invert">Ø</button></div>
 </div>
 <div class="mix-strip" data-mix-ch="bass">
 <div class="mix-strip-title bass" style="">Bass Seq</div>
@@ -161,7 +163,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mx-eq-col"><label>HI</label><input type="range" id="mix-bass-high" class="mx-mini eq-high" min="-18" max="18" value="0" title="High Shelf"><span class="mix-val" id="mix-bass-high-val">0</span></div>
 </div>
 <div class="mx-main">
-<div class="mix-meter" title="Level" style="--meter-h:84px"><div class="mix-meter-fill" id="mix-bass-meter" style="height:8%"></div><div class="mix-meter-peak" id="mix-bass-peak" style="bottom:8%"></div><span class="mix-meter-db" id="mix-bass-db">-∞</span></div>
+<div class="mix-meter" title="Level" style="--meter-h:100px"><div class="mix-meter-fill" id="mix-bass-meter" style="height:8%"></div><div class="mix-meter-peak" id="mix-bass-peak" style="bottom:8%"></div><span class="mix-meter-db" id="mix-bass-db">-∞</span></div>
 <div class="mix-fader-wrap mx-fader"><div class="mx-fader-scale"></div><input type="range" id="mix-bass-vol" class="f-bass" min="0" max="150" value="100" title="Volume"></div>
 </div>
 <span class="mix-val text-amber-300" id="mix-bass-vol-val">100%</span>
@@ -169,8 +171,9 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mx-row"><label>REV</label><input type="range" id="mix-bass-send" min="0" max="100" value="0" title="Reverb-Send für diesen Bus"><span class="mix-val" id="mix-bass-send-val">0%</span></div>
 <div class="mx-row"><label>DLY</label><input type="range" id="mix-bass-dsend" min="0" max="100" value="0" title="Delay-Send für diesen Bus"><span class="mix-val" id="mix-bass-dsend-val">0%</span></div>
 <div class="mx-row"><label>HPF</label><input type="range" id="mix-bass-hpf" min="0" max="800" value="0" step="5" title="High-Pass 0–800 Hz (0=aus)"><span class="mix-val" id="mix-bass-hpf-val">off</span></div>
+<div class="mx-row"><label>W</label><input type="range" id="mix-bass-width" min="0" max="200" value="100" title="Stereo Width"><span class="mix-val" id="mix-bass-width-val">100%</span></div>
 
-<div class="mix-btns"><button type="button" class="mix-btn" data-mix-mute="bass" title="Mute">M</button><button type="button" class="mix-btn" data-mix-solo="bass" title="Solo">S</button></div>
+<div class="mix-btns"><button type="button" class="mix-btn" data-mix-mute="bass" title="Mute">M</button><button type="button" class="mix-btn" data-mix-solo="bass" title="Solo">S</button><button type="button" class="mix-btn" data-mix-phase="bass" title="Phase Invert">Ø</button></div>
 </div>
 <div class="mix-strip" data-mix-ch="bassacc">
 <div class="mix-strip-title " style="color:#fb923c">Bass Acc</div>
@@ -181,7 +184,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mx-eq-col"><label>HI</label><input type="range" id="mix-bassacc-high" class="mx-mini eq-high" min="-18" max="18" value="0" title="High Shelf"><span class="mix-val" id="mix-bassacc-high-val">0</span></div>
 </div>
 <div class="mx-main">
-<div class="mix-meter" title="Level" style="--meter-h:84px"><div class="mix-meter-fill" id="mix-bassacc-meter" style="height:8%"></div><div class="mix-meter-peak" id="mix-bassacc-peak" style="bottom:8%"></div><span class="mix-meter-db" id="mix-bassacc-db">-∞</span></div>
+<div class="mix-meter" title="Level" style="--meter-h:100px"><div class="mix-meter-fill" id="mix-bassacc-meter" style="height:8%"></div><div class="mix-meter-peak" id="mix-bassacc-peak" style="bottom:8%"></div><span class="mix-meter-db" id="mix-bassacc-db">-∞</span></div>
 <div class="mix-fader-wrap mx-fader"><div class="mx-fader-scale"></div><input type="range" id="mix-bassacc-vol" class="f-bass" min="0" max="150" value="100" title="Volume"></div>
 </div>
 <span class="mix-val text-orange-300" id="mix-bassacc-vol-val">100%</span>
@@ -189,8 +192,9 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mx-row"><label>REV</label><input type="range" id="mix-bassacc-send" min="0" max="100" value="0" title="Reverb-Send für diesen Bus"><span class="mix-val" id="mix-bassacc-send-val">0%</span></div>
 <div class="mx-row"><label>DLY</label><input type="range" id="mix-bassacc-dsend" min="0" max="100" value="0" title="Delay-Send für diesen Bus"><span class="mix-val" id="mix-bassacc-dsend-val">0%</span></div>
 <div class="mx-row"><label>HPF</label><input type="range" id="mix-bassacc-hpf" min="0" max="800" value="0" step="5" title="High-Pass 0–800 Hz (0=aus)"><span class="mix-val" id="mix-bassacc-hpf-val">off</span></div>
+<div class="mx-row"><label>W</label><input type="range" id="mix-bassacc-width" min="0" max="200" value="100" title="Stereo Width"><span class="mix-val" id="mix-bassacc-width-val">100%</span></div>
 
-<div class="mix-btns"><button type="button" class="mix-btn" data-mix-mute="bassacc" title="Mute">M</button><button type="button" class="mix-btn" data-mix-solo="bassacc" title="Solo">S</button></div>
+<div class="mix-btns"><button type="button" class="mix-btn" data-mix-mute="bassacc" title="Mute">M</button><button type="button" class="mix-btn" data-mix-solo="bassacc" title="Solo">S</button><button type="button" class="mix-btn" data-mix-phase="bassacc" title="Phase Invert">Ø</button></div>
 </div>
 <div class="mix-strip" data-mix-ch="drums">
 <div class="mix-strip-title drums" style="">Drums</div>
@@ -201,7 +205,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mx-eq-col"><label>HI</label><input type="range" id="mix-drums-high" class="mx-mini eq-high" min="-18" max="18" value="0" title="High Shelf"><span class="mix-val" id="mix-drums-high-val">0</span></div>
 </div>
 <div class="mx-main">
-<div class="mix-meter" title="Level" style="--meter-h:84px"><div class="mix-meter-fill" id="mix-drums-meter" style="height:8%"></div><div class="mix-meter-peak" id="mix-drums-peak" style="bottom:8%"></div><span class="mix-meter-db" id="mix-drums-db">-∞</span></div>
+<div class="mix-meter" title="Level" style="--meter-h:100px"><div class="mix-meter-fill" id="mix-drums-meter" style="height:8%"></div><div class="mix-meter-peak" id="mix-drums-peak" style="bottom:8%"></div><span class="mix-meter-db" id="mix-drums-db">-∞</span></div>
 <div class="mix-fader-wrap mx-fader"><div class="mx-fader-scale"></div><input type="range" id="mix-drums-vol" class="f-drums" min="0" max="150" value="100" title="Volume"></div>
 </div>
 <span class="mix-val text-pink-300" id="mix-drums-vol-val">100%</span>
@@ -209,8 +213,9 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mx-row"><label>REV</label><input type="range" id="mix-drums-send" min="0" max="100" value="0" title="Reverb-Send für diesen Bus"><span class="mix-val" id="mix-drums-send-val">0%</span></div>
 <div class="mx-row"><label>DLY</label><input type="range" id="mix-drums-dsend" min="0" max="100" value="0" title="Delay-Send für diesen Bus"><span class="mix-val" id="mix-drums-dsend-val">0%</span></div>
 <div class="mx-row"><label>HPF</label><input type="range" id="mix-drums-hpf" min="0" max="800" value="0" step="5" title="High-Pass 0–800 Hz (0=aus)"><span class="mix-val" id="mix-drums-hpf-val">off</span></div>
+<div class="mx-row"><label>W</label><input type="range" id="mix-drums-width" min="0" max="200" value="100" title="Stereo Width"><span class="mix-val" id="mix-drums-width-val">100%</span></div>
 <div class="mx-row"><label>HALL</label><input type="range" id="mix-drums-reverb" min="0" max="100" value="12" title="Drum Reverb Send"><span class="mix-val text-pink-200/90" id="mix-drums-reverb-val">12%</span></div>
-<div class="mix-btns"><button type="button" class="mix-btn" data-mix-mute="drums" title="Mute">M</button><button type="button" class="mix-btn" data-mix-solo="drums" title="Solo">S</button></div>
+<div class="mix-btns"><button type="button" class="mix-btn" data-mix-mute="drums" title="Mute">M</button><button type="button" class="mix-btn" data-mix-solo="drums" title="Solo">S</button><button type="button" class="mix-btn" data-mix-phase="drums" title="Phase Invert">Ø</button></div>
 </div>
 
 <!-- METRONOME -->
@@ -221,7 +226,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <option value="click">Click</option><option value="wood">Holzblock</option><option value="beep">Piep</option><option value="hat">Hi-Hat</option>
 </select>
 <div class="mx-main">
-<div class="mix-meter" title="Click Level" style="--meter-h:84px"><div class="mix-meter-fill" id="mix-metro-meter" style="height:8%"></div><div class="mix-meter-peak" id="mix-metro-peak" style="bottom:8%"></div><span class="mix-meter-db" id="mix-metro-db">-∞</span></div>
+<div class="mix-meter" title="Click Level" style="--meter-h:100px"><div class="mix-meter-fill" id="mix-metro-meter" style="height:8%"></div><div class="mix-meter-peak" id="mix-metro-peak" style="bottom:8%"></div><span class="mix-meter-db" id="mix-metro-db">-∞</span></div>
 <div class="mix-fader-wrap mx-fader"><div class="mx-fader-scale"></div><input type="range" id="mix-metro-vol" min="0" max="100" value="70" title="Metronom Lautstärke" style="filter:hue-rotate(100deg)"></div>
 </div>
 <span class="mix-val text-emerald-300" id="mix-metro-vol-val">70%</span>
@@ -345,7 +350,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mix-strip-title master">Master</div>
 <div class="mix-strip-sub">Out · LIVE EQ</div>
 <div class="mx-main">
-<div class="mix-meter" title="Master Level" style="height:104px;--meter-h:104px;position:relative">
+<div class="mix-meter" title="Master Level" style="height:100px;--meter-h:100px;position:relative">
 <div class="mix-meter-fill" id="mix-master-meter" style="height:30%"></div>
 <div class="mix-meter-peak" id="mix-master-peak" style="bottom:30%"></div>
 <span class="mix-meter-db" id="mix-master-db">-∞</span>

@@ -586,6 +586,30 @@ function setupMixerUi() {
     if (rs) { rs.value = state.fxReverbSize != null ? state.fxReverbSize : 50; applyReverbSize(rs.value); }
   } catch (e) {}
 
+
+  // Width and Phase for channels
+  ['inst', 'pads', 'bass', 'bassacc', 'drums'].forEach(function(ch) {
+    const wEl = document.getElementById('mix-' + ch + '-width');
+    if (wEl) {
+      wEl.addEventListener('input', function() {
+        if (!mixerState[ch]) mixerState[ch] = {};
+        mixerState[ch].width = Math.max(0, Math.min(200, parseInt(wEl.value, 10) || 100));
+        const lab = document.getElementById('mix-' + ch + '-width-val');
+        if (lab) lab.textContent = mixerState[ch].width + '%';
+        try { scheduleAutosave(); } catch (e) {}
+      });
+    }
+    document.querySelectorAll('[data-mix-phase="' + ch + '"]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        if (!mixerState[ch]) mixerState[ch] = {};
+        mixerState[ch].phase = !mixerState[ch].phase;
+        btn.classList.toggle('on-mute', !!mixerState[ch].phase);
+        try { applyMixerState(); } catch (e) {}
+        try { scheduleAutosave(); } catch (e) {}
+      });
+    });
+  });
+
   try {
     const rv = state.fxReverb != null ? state.fxReverb : 25;
     const dv = state.fxDelay != null ? state.fxDelay : 0;

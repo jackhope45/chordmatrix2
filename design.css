@@ -1916,10 +1916,10 @@ body.no-anim #live-chord-display.is-pad {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  min-width: 80px;
+  gap: 4px;
+  min-width: 92px;
   min-height: 0;
-  padding: 6px 5px 6px;
+  padding: 6px 6px 8px;
   border-radius: 10px;
   background: linear-gradient(180deg, rgba(24, 32, 52, 0.95), rgba(8, 12, 22, 0.98));
   border: 1px solid rgba(148, 163, 184, 0.14);
@@ -2033,10 +2033,11 @@ body.no-anim #live-chord-display.is-pad {
 /* Volume-Fader + Meter */
 .mx-main {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: center;
-  gap: 5px;
-  margin-top: auto;
+  gap: 6px;
+  margin-top: 2px;
+  min-height: 100px;
 }
 
 .mix-fader-wrap.mx-fader {
@@ -2109,15 +2110,15 @@ body.no-anim #live-chord-display.is-pad {
 }
 
 .mix-meter {
-  width: 6px;
+  width: 7px;
   border-radius: 3px;
   background: #0a0e18;
   border: 1px solid #1e293b;
   position: relative;
   overflow: hidden;
   flex-shrink: 0;
-  --meter-h: 84px;
-  height: 84px;
+  --meter-h: 100px;
+  height: 100px;
 }
 
 .mix-meter-peak {
