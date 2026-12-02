@@ -21,7 +21,7 @@
  *  13.  Pads UI + Trigger + Inspector       (pads-ui.js)
  *  14.  Sequencer / Timeline / Piano Roll   (sequenzer.js)
  *  15.  Event Wiring, Layout, Import, …     (app.js)
- *  16.  Mixer / EQ / Sidechain              (mixer.js)
+ *  16.  Mixer / EQ                         (mixer.js)
  *  17.  Services facade + Bootstrap         (boot.js)
  *
  * Shared scope: legacy monolith style (no ES modules yet).

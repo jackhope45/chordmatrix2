@@ -1,4 +1,4 @@
-/* ========== MODULE: Mixer / EQ / Sidechain ========== */
+/* ========== MODULE: Mixer / EQ ========== */
 function setupMixerUi() {
 
   // Mixer presets
@@ -300,33 +300,6 @@ function setupMixerUi() {
     const end = (e) => { dragging = false; try { wrap.releasePointerCapture(e.pointerId); } catch (err) {}; };
     wrap.addEventListener('pointerup', end);
     wrap.addEventListener('pointercancel', end);
-  });
-
-  const scBind = [
-    ['mix-sc-enable', 'enable'],
-    ['mix-sc-acc', 'acc'],
-    ['mix-sc-amt', 'amt'],
-    ['mix-sc-atk', 'atk'],
-    ['mix-sc-rel', 'rel'],
-    ['mix-sc-floor', 'floor']
-  ];
-  scBind.forEach(([id, key]) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', () => {
-      if (el.type === 'checkbox') mixerState.sc[key] = !!el.checked;
-      else mixerState.sc[key] = parseInt(el.value, 10) || 0;
-      const labId = { amt: 'mix-sc-amt-val', atk: 'mix-sc-atk-val', rel: 'mix-sc-rel-val', floor: 'mix-sc-floor-val' } [key];
-      if (labId) {
-        const l = document.getElementById(labId);
-        if (l) {
-          if (key === 'amt' || key === 'floor') l.textContent = mixerState.sc[key] + '%';
-          else if (key === 'atk') l.textContent = mixerState.sc.atk + 'ms';
-          else if (key === 'rel') l.textContent = mixerState.sc.rel + 'ms';
-        }
-      }
-      if (key === 'enable' && mixerState.sc.enable) ensureMixerNodes();
-    });
   });
 
   // Solo buttons use the single delegated click handler above.

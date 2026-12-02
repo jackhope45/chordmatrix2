@@ -2350,9 +2350,6 @@ function playDrumSound(lane, velocity, kit, when) {
     if (cfg.solo && cfg.solo !== lane) return;
     try { sendDrumLaneMidi(lane, velocity, now); } catch (e) {}
     if (drumSampleBuffers[lane] && drumSampleBuffers[lane].buffer) {
-      if (lane === 'kick') {
-        try { triggerSidechainDuck(now); } catch (e) {}
-      }
       playDrumSample(lane, velocity, now);
       return;
     }
@@ -2364,8 +2361,6 @@ function playDrumSound(lane, velocity, kit, when) {
     const k = kit || cfg.kit || 'acoustic';
     const bus = drumBusGain();
     if (lane === 'kick') {
-      try { triggerSidechainDuck(when); } catch (e) {}
-
       const osc = audioCtx.createOscillator();
       const g = audioCtx.createGain();
       const f0 = k === 'electronic' ? 55 : (k === 'lofi' ? 48 : (k === 'boom' ? 42 : (k === 'tight' ? 68 : 60)));
@@ -4575,7 +4570,7 @@ function ensureWebMidi() {
 }
 try { window.__cmEnsureMidi = ensureWebMidi; } catch (e) {}
 
-/* ==== MIXER / EQ / SIDECHAIN ==== */
+/* ==== MIXER / EQ ==== */
 const mixerState = {
   inst: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, pan: 0, send: 0, dsend: 0, hpf: 0 },
   pads: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, pan: 0, send: 0, dsend: 0, hpf: 0 },
@@ -4583,7 +4578,6 @@ const mixerState = {
   bassacc: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, pan: 0, send: 0, dsend: 0, hpf: 0 },
   drums: { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0, pan: 0, send: 0, dsend: 0, hpf: 0 },
   metro: { vol: 70, mute: false, solo: false },
-  sc: { enable: false, acc: false, amt: 40, atk: 10, rel: 180, floor: 25 },
   comp: { enable: false, target: 'both', thresh: -18, ratio: 4, atk: 8, rel: 120, knee: 8, makeup: 0 }
 };
 let _mixEqDirty = true;
@@ -4602,8 +4596,8 @@ function drawMixEqCurves(force) {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  const W = 560,
-    H = 280;
+  const W = 800,
+    H = 360;
   if (canvas.width !== W || canvas.height !== H) { canvas.width = W;
     canvas.height = H; }
   const w = W,
@@ -4744,8 +4738,6 @@ function ensureMixerNodes() {
         bassEq = mkEq(),
         drumsEq = mkEq(),
         bassAccEq = mkEq();
-      const scG = audioCtx.createGain();
-      scG.gain.value = 1;
       const instA = mkAnalyser(),
         padsA = mkAnalyser(),
         bassA = mkAnalyser(),
@@ -4792,8 +4784,6 @@ function ensureMixerNodes() {
       }
       const compNodes = { drums: mkComp(), bass: mkComp(), bassacc: mkComp(), inst: mkComp(), pads: mkComp() };
       const makeupNodes = { drums: mkMakeup(), bass: mkMakeup(), bassacc: mkMakeup(), inst: mkMakeup(), pads: mkMakeup() };
-      const scGAcc = audioCtx.createGain();
-      scGAcc.gain.value = 1;
 
       function wireBus(bus, eq, analyser, dest, pan, sendGain, dsendGain, pre, comp, makeup) {
         try { bus.disconnect(); } catch (e) {}
@@ -4832,19 +4822,10 @@ function ensureMixerNodes() {
       }
       wireBus(instBus, instEq, instA, destMaster, panNodes.inst, sendNodes.inst, dsendNodes.inst, null, compNodes.inst, makeupNodes.inst);
       wireBus(padBus, padsEq, padsA, destMaster, panNodes.pads, sendNodes.pads, dsendNodes.pads, null, compNodes.pads, makeupNodes.pads);
-      wireBus(bassAccBus, bassAccEq, bassAccA, destMaster, panNodes.bassacc, sendNodes.bassacc, dsendNodes.bassacc, scGAcc, compNodes.bassacc, makeupNodes.bassacc);
+      wireBus(bassAccBus, bassAccEq, bassAccA, destMaster, panNodes.bassacc, sendNodes.bassacc, dsendNodes.bassacc, null, compNodes.bassacc, makeupNodes.bassacc);
       try { bassBus.disconnect(); } catch (e) {}
-      // Optional AudioWorklet sidechain on bass bus (fallback: GainNode scG)
-      if (scWorkletNode) {
-        try { bassBus.connect(scWorkletNode);
-          scWorkletNode.connect(bassEq.inNode); } catch (e) {
-          bassBus.connect(scG);
-          scG.connect(bassEq.inNode);
-        }
-      } else {
-        bassBus.connect(scG);
-        scG.connect(bassEq.inNode);
-      } {
+      bassBus.connect(bassEq.inNode);
+      {
         let bout = bassEq.outNode;
         try {
           if (compNodes.bass) { bout.connect(compNodes.bass);
@@ -4914,8 +4895,6 @@ function ensureMixerNodes() {
         bass: bassEq,
         bassacc: bassAccEq,
         drums: drumsEq,
-        scGain: scG,
-        scGainAcc: scGAcc,
         analysers: { inst: instA, pads: padsA, bass: bassA, bassacc: bassAccA, drums: drumsA, reverb: revA, delay: dlyA, master: masterA, metro: metroA }
       };
     }
@@ -5217,36 +5196,6 @@ function startMixSpectrum() {
   }, 18);
 }
 
-function triggerSidechainDuck(when) {
-  try {
-    const sc = (typeof mixerState !== 'undefined' && mixerState.sc) || null;
-    if (!sc || !sc.enable || !audioCtx) return;
-    const amt = Math.max(0, Math.min(1, (sc.amt != null ? sc.amt : 40) / 100));
-    const floor = Math.max(0, Math.min(0.95, (sc.floor != null ? sc.floor : 25) / 100));
-    const atk = Math.max(0.001, (sc.atk || 10) / 1000);
-    const rel = Math.max(0.02, (sc.rel || 180) / 1000);
-    let nodes = mixNodes;
-    if (!nodes || !nodes.scGain) {
-      try { if (typeof ensureMixerNodes === 'function') nodes = ensureMixerNodes(); } catch (e) {}
-    }
-    if (!nodes || !nodes.scGain) return;
-    const t = (when != null && isFinite(when)) ? Math.max(audioCtx.currentTime, when) : audioCtx.currentTime;
-    const depth = 1 - amt * (1 - floor);
-    if (window.__CM_SC_DEBUG) console.info('[Sidechain] Duck @', t.toFixed(3), 'depth', depth.toFixed(2));
-    const duck = function(node) {
-      if (!node || !node.gain) return;
-      const g = node.gain;
-      try {
-        g.cancelScheduledValues(t);
-        g.setValueAtTime(Math.max(0.0001, g.value), t);
-        g.linearRampToValueAtTime(Math.max(0.0001, depth), t + atk);
-        g.linearRampToValueAtTime(1, t + atk + rel);
-      } catch (e) {}
-    };
-    duck(nodes.scGain);               // Seq Bass (Standard-Ziel)
-    if (sc.acc) duck(nodes.scGainAcc); // zusätzlich Bass Acc
-  } catch (e) { console.warn('sidechain duck', e); }
-}
 
 function syncMixerUiFromState() {
   try {
@@ -5292,31 +5241,6 @@ function syncMixerUiFromState() {
     if (ml) ml.textContent = mv + '%';
     document.querySelectorAll('[data-mix-mute="metro"]').forEach(b => b.classList.toggle('on-mute', !!m.mute));
     document.querySelectorAll('[data-mix-solo="metro"]').forEach(b => b.classList.toggle('on-solo', !!m.solo));
-    if (mixerState.sc) {
-      const sc = mixerState.sc;
-      const map = [
-        ['mix-sc-enable', 'enable', true],
-        ['mix-sc-acc', 'acc', true],
-        ['mix-sc-amt', 'amt', false],
-        ['mix-sc-atk', 'atk', false],
-        ['mix-sc-rel', 'rel', false],
-        ['mix-sc-floor', 'floor', false]
-      ];
-      map.forEach(([id, key, isChk]) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        if (isChk) el.checked = !!sc[key];
-        else if (sc[key] != null) el.value = String(sc[key]);
-      });
-      const av = document.getElementById('mix-sc-amt-val');
-      if (av) av.textContent = (sc.amt != null ? sc.amt : 40) + '%';
-      const at = document.getElementById('mix-sc-atk-val');
-      if (at) at.textContent = (sc.atk != null ? sc.atk : 10) + 'ms';
-      const rv = document.getElementById('mix-sc-rel-val');
-      if (rv) rv.textContent = (sc.rel != null ? sc.rel : 180) + 'ms';
-      const fv = document.getElementById('mix-sc-floor-val');
-      if (fv) fv.textContent = (sc.floor != null ? sc.floor : 25) + '%';
-    }
     const c = mixerState.comp || { enable: false, target: 'both', thresh: -18, ratio: 4, atk: 8, rel: 120, knee: 8, makeup: 0 };
     const en = document.getElementById('mix-comp-enable');
     if (en) en.checked = !!c.enable;

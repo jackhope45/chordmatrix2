@@ -872,60 +872,11 @@ class CmSoftclipProcessor extends AudioWorkletProcessor {
 registerProcessor('cm-softclip-processor', CmSoftclipProcessor);
 `;
 
-const CM_WORKLET_SC = `
-class CmSidechainProcessor extends AudioWorkletProcessor {
-  static get parameterDescriptors() {
-    return [
-      { name: 'amount', defaultValue: 0.4, minValue: 0, maxValue: 1, automationRate: 'k-rate' },
-      { name: 'floor', defaultValue: 0.25, minValue: 0, maxValue: 1, automationRate: 'k-rate' },
-      { name: 'attack', defaultValue: 0.01, minValue: 0.001, maxValue: 0.2, automationRate: 'k-rate' },
-      { name: 'release', defaultValue: 0.18, minValue: 0.02, maxValue: 1.0, automationRate: 'k-rate' },
-      { name: 'trigger', defaultValue: 0, minValue: 0, maxValue: 1, automationRate: 'a-rate' }
-    ];
-  }
-  constructor() {
-    super();
-    this._env = 1;
-    this._hold = 0;
-  }
-  process(inputs, outputs, parameters) {
-    const input = inputs[0];
-    const output = outputs[0];
-    if (!output) return true;
-    const amount = parameters.amount[0];
-    const floor = parameters.floor[0];
-    const atk = Math.max(0.001, parameters.attack[0]);
-    const rel = Math.max(0.02, parameters.release[0]);
-    const trig = parameters.trigger;
-    const atkCoeff = Math.exp(-1 / (sampleRate * atk));
-    const relCoeff = Math.exp(-1 / (sampleRate * rel));
-    const depth = 1 - amount * (1 - floor);
-    const frames = output[0] ? output[0].length : 128;
-    for (let i = 0; i < frames; i++) {
-      const t = trig.length > 1 ? trig[i] : trig[0];
-      if (t > 0.5) this._hold = Math.floor(sampleRate * 0.03);
-      let target = 1;
-      if (this._hold > 0) { target = depth; this._hold--; }
-      const coeff = target < this._env ? atkCoeff : relCoeff;
-      this._env = target + (this._env - target) * coeff;
-      const g = this._env;
-      for (let c = 0; c < output.length; c++) {
-        const inp = input && (input[c] || input[0]);
-        const out = output[c];
-        if (!out) continue;
-        out[i] = inp ? inp[i] * g : 0;
-      }
-    }
-    return true;
-  }
-}
-registerProcessor('cm-sidechain-processor', CmSidechainProcessor);
-`;
+
 
 let _workletsReady = null;
 let masterMeterNode = null;
 let masterSoftclipNode = null;
-let scWorkletNode = null;
 const workletMeterPeaks = Object.create(null);
 
 function ensureAudioWorklets() {
@@ -936,7 +887,7 @@ function ensureAudioWorklets() {
   }
   _workletsReady = (async () => {
     try {
-      const parts = [CM_WORKLET_METER, CM_WORKLET_SOFTCLIP, CM_WORKLET_SC].join('\n');
+      const parts = [CM_WORKLET_METER, CM_WORKLET_SOFTCLIP].join('\n');
       const blob = new Blob([parts], { type: 'application/javascript' });
       const url = URL.createObjectURL(blob);
       await audioCtx.audioWorklet.addModule(url);
@@ -953,14 +904,12 @@ function ensureAudioWorklets() {
 async function setupRealtimeWorklets() {
   // IMPORTANT: AudioWorklets only load under http(s), never under file://.
   // Previously this rewired masterLimiter→softclip→meter and injected a
-  // sidechain worklet into the bass bus, then rebuilt the mixer graph.
-  // That produced a different signal path than file:// (HPF/Pan sounded like
-  // dry signal still layered on top). Keep the initAudio graph unchanged so
-  // localhost matches file:// exactly. Meters continue via AnalyserNode.
+  // AudioWorklets only load under http(s), never under file://.
+  // Keep the initAudio graph unchanged so localhost matches file:// exactly.
+  // Meters continue via AnalyserNode.
   //
   // Set window.__CM_ENABLE_WORKLETS = true before boot to re-enable experiment.
   if (typeof window !== 'undefined' && window.__CM_ENABLE_WORKLETS !== true) {
-    scWorkletNode = null;
     return false;
   }
   if (!audioCtx) return false;
@@ -997,9 +946,6 @@ async function setupRealtimeWorklets() {
     masterLimiter.connect(masterSoftclipNode);
     masterSoftclipNode.connect(masterMeterNode);
     masterMeterNode.connect(masterOut);
-    // Do NOT put sidechain worklet into the bass audio path — keep GainNode scG
-    // so channel HPF/EQ/Pan stay identical to file://.
-    scWorkletNode = null;
     try {
       if (mixNodes) mixNodes.ready = false;
       ensureMixerNodes();
@@ -1015,33 +961,8 @@ async function setupRealtimeWorklets() {
         masterLimiter.connect(masterOut);
       }
     } catch (e2) {}
-    scWorkletNode = null;
     return false;
   }
 }
 
-function triggerSidechainWorklet(when) {
-  if (!scWorkletNode || !audioCtx) return false;
-  try {
-    const t = (when != null && isFinite(when)) ? when : audioCtx.currentTime;
-    const p = scWorkletNode.parameters.get('trigger');
-    if (!p) return false;
-    p.cancelScheduledValues(t);
-    p.setValueAtTime(1, t);
-    p.setValueAtTime(0, t + 0.02);
-    return true;
-  } catch (e) { return false; }
-}
-/* ==== SIDECHAIN DIAG ==== */
-window.__CM_SC_DEBUG = false; // auf true setzen für Console-Log bei jedem Duck
-window.cmScDiag = function () {
-  return {
-    audio: (typeof audioCtx !== 'undefined' && audioCtx) ? audioCtx.state : 'kein Kontext',
-    sc: (typeof mixerState !== 'undefined' && mixerState.sc) || null,
-    mixNodes: typeof mixNodes !== 'undefined' && !!mixNodes,
-    scGain: typeof mixNodes !== 'undefined' && !!(mixNodes && mixNodes.scGain),
-    scGainAcc: typeof mixNodes !== 'undefined' && !!(mixNodes && mixNodes.scGainAcc),
-    worklet: typeof scWorkletNode !== 'undefined' && !!scWorkletNode,
-    bassBus: typeof bassBus !== 'undefined' && !!bassBus
-  };
-};
+

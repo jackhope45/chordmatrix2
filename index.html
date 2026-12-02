@@ -95,8 +95,8 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="flex flex-wrap items-center gap-1.5 min-w-0">
 <div class="module-move-btns" title="Modul verschieben"><button type="button" class="module-move-btn" data-move="up" title="Nach oben">▲</button><button type="button" class="module-move-btn" data-move="down" title="Nach unten">▼</button></div>
 <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.55)] shrink-0"></span>
-<h3 class="font-bold text-xs sm:text-sm uppercase tracking-wider text-emerald-300/90 shrink-0">Mixer · EQ · Sidechain</h3>
-<span class="text-[10px] font-mono text-slate-500 hidden lg:inline">Strips · EQ · Pan · Peak · Sidechain</span>
+<h3 class="font-bold text-xs sm:text-sm uppercase tracking-wider text-emerald-300/90 shrink-0">Mixer · EQ</h3>
+<span class="text-[10px] font-mono text-slate-500 hidden lg:inline">Strips · EQ · Pan · Peak</span>
 <div class="flex items-center gap-1 ml-1">
 <button type="button" data-mix-preset="flat" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-emerald-500/20 text-slate-300 border border-slate-700 font-mono text-[9px]" title="Alle EQ/Pan/Vol reset">Flat</button>
 <button type="button" data-mix-preset="soft" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-cyan-500/20 text-cyan-300 border border-slate-700 font-mono text-[9px]" title="Weiches Mix-Preset">Soft</button>
@@ -279,22 +279,6 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mix-dyn-gr" title="Gain Reduction"><span class="mix-knob-lab">GR</span><div class="mix-dyn-gr-track"><div id="mix-comp-gr" class="mix-dyn-gr-fill" style="width:0%"></div></div><span id="mix-comp-gr-val" class="mix-knob-val" style="color:#f0abfc">0.0</span></div>
 </div>
 
-<!-- SIDECHAIN -->
-<div class="mix-sc-panel" title="Sidechain: Kick → Bass Duck">
-<div class="flex items-center justify-between gap-1 mb-1.5">
-<span class="font-mono text-[9px] font-bold text-fuchsia-300 tracking-wide">SIDECHAIN</span>
-<label class="flex items-center gap-1 text-[8px] font-mono text-slate-300 cursor-pointer select-none"><input type="checkbox" id="mix-sc-enable" class="rounded border-slate-600"> Aktiv</label>
-</div>
-<label class="flex items-center gap-1 text-[8px] font-mono text-slate-400 cursor-pointer select-none mb-1" title="Kick ducked zusätzlich den Bass Acc (Begleitung)"><input type="checkbox" id="mix-sc-acc" class="rounded border-slate-600"> auch Bass Acc</label>
-<div class="flex flex-col gap-0.5">
-<div class="mx-row"><label>AMT</label><input type="range" id="mix-sc-amt" min="0" max="100" value="40" title="Amount"><span class="mix-val text-fuchsia-300" id="mix-sc-amt-val">40%</span></div>
-<div class="mx-row"><label>ATK</label><input type="range" id="mix-sc-atk" min="1" max="80" value="10" title="Attack"><span class="mix-val" id="mix-sc-atk-val">10ms</span></div>
-<div class="mx-row"><label>REL</label><input type="range" id="mix-sc-rel" min="40" max="800" value="180" title="Release"><span class="mix-val" id="mix-sc-rel-val">180ms</span></div>
-<div class="mx-row"><label>FLR</label><input type="range" id="mix-sc-floor" min="0" max="80" value="25" title="Floor"><span class="mix-val" id="mix-sc-floor-val">25%</span></div>
-</div>
-<p class="text-[7px] font-mono text-slate-600 mt-1.5 text-center">Kick → Bass Duck</p>
-</div>
-
 <!-- SYNC / LATENCY -->
 <div class="mix-strip fx" data-mix-ch="sync" style="min-width:104px;border-color:rgba(52,211,153,0.4);background:linear-gradient(180deg,rgba(12,40,36,0.95),rgba(8,14,18,0.98))" title="Internes Audio verzögern + MIDI früher senden, damit externes Gear zum Seq passt">
 <div class="mix-strip-title" style="color:#6ee7b7">Sync</div>
@@ -343,7 +327,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <span style="color:#64748b">20 Hz – 20 kHz</span>
 </div>
 </div>
-<canvas id="mix-eq-curve-canvas" width="560" height="280"></canvas>
+<canvas id="mix-eq-curve-canvas" width="800" height="360"></canvas>
 </div>
 </div>
 </div>

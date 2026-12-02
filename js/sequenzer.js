@@ -3826,9 +3826,10 @@ function applyProject(data, silent) {
         mixerState[ch].mute = !!s.mute;
         mixerState[ch].solo = !!s.solo;
       });
-      if (data.mixer.sc && typeof data.mixer.sc === 'object') {
-        mixerState.sc = Object.assign({}, mixerState.sc || {}, data.mixer.sc);
-      }
+      // Sidechain removed
+      // if (data.mixer.sc && typeof data.mixer.sc === 'object') {
+      //   mixerState.sc = Object.assign({}, mixerState.sc || {}, data.mixer.sc);
+      // }
       try { if (typeof syncMixerUiFromState === 'function') syncMixerUiFromState(); } catch (e2) {}
       try { if (typeof applyMixerState === 'function') applyMixerState(); } catch (e2) {}
       try { if (typeof drawMixEqCurves === 'function') drawMixEqCurves(); } catch (e2) {}

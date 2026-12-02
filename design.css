@@ -2415,37 +2415,6 @@ body.no-anim #live-chord-display.is-pad {
   transition: width 0.05s linear;
 }
 
-/* Sidechain Panel kompakt */
-.mix-sc-panel {
-  border-radius: 10px;
-  background: linear-gradient(160deg, rgba(36, 20, 40, 0.9), rgba(10, 12, 22, 0.98));
-  border: 1px solid rgba(244, 114, 182, 0.22);
-  padding: 6px 6px;
-  min-width: 136px;
-  max-width: 148px;
-  flex: 0 0 142px;
-}
-
-.mix-sc-panel .mx-row {
-  gap: 3px;
-  margin: 2px 0
-}
-
-.mix-sc-panel .mx-row label {
-  width: 19px;
-  font-size: 6px
-}
-
-.mix-sc-panel .mx-row .mix-val {
-  width: 27px;
-  font-size: 7px
-}
-
-.mix-sc-panel .mx-row input[type=range] {
-  height: 8px;
-  min-width: 0
-}
-
 .mix-master-tone {
   width: 100%;
   margin-top: 3px;
@@ -2517,9 +2486,9 @@ body.no-anim #live-chord-display.is-pad {
 }
 
 .mix-eq-curve-panel {
-  flex: 0 0 300px;
-  min-width: 240px;
-  max-width: 340px;
+  flex: 0 0 480px;
+  min-width: 320px;
+  max-width: 560px;
   padding: 8px 10px;
   border-radius: 10px;
   background: linear-gradient(180deg, rgba(8, 12, 22, 0.95), rgba(15, 20, 35, 0.98));
@@ -2567,9 +2536,9 @@ body.no-anim #live-chord-display.is-pad {
 
 #mix-eq-curve-canvas {
   width: 100%;
-  height: 170px;
-  min-height: 170px;
-  max-height: 170px;
+  height: 240px;
+  min-height: 240px;
+  max-height: 240px;
   flex: none;
   display: block;
   border-radius: 6px;
@@ -2589,8 +2558,8 @@ body.no-anim #live-chord-display.is-pad {
   }
 
   #mix-eq-curve-canvas {
-    height: 140px;
-    min-height: 140px;
-    max-height: 140px
+    height: 180px;
+    min-height: 180px;
+    max-height: 180px
   }
 }

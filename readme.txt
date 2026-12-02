@@ -104,7 +104,6 @@ Zentrale Audiomischung für die verschiedenen Klangquellen.
 - Master EQ
 - Reverb mit verschiedenen Raum-Presets
 - Delay
-- Sidechain-Funktionen
 - Master-Lautstärke
 - Audio-Routing und Synchronisation
 
@@ -362,7 +361,6 @@ Die einzelnen Module sind logisch getrennt, arbeiten aktuell jedoch weiterhin ü
 - Mixer
 - EQ
 - Master EQ
-- Sidechain
 - Audiokanal-Steuerung
 
 **js/boot.js**
