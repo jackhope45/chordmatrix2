@@ -1918,8 +1918,8 @@ body.no-anim #live-chord-display.is-pad {
   align-items: center;
   gap: 4px;
   min-width: 92px;
-  min-height: 280px;
-  padding: 6px 6px 8px;
+  align-self: stretch;
+  padding: 6px 6px 6px;
   border-radius: 10px;
   background: linear-gradient(180deg, rgba(24, 32, 52, 0.95), rgba(8, 12, 22, 0.98));
   border: 1px solid rgba(148, 163, 184, 0.14);
@@ -2195,11 +2195,14 @@ body.no-anim #live-chord-display.is-pad {
 }
 
 .mix-btns {
-  margin-top: auto;
+  margin-top: auto !important;
   display: flex;
   gap: 3px;
-  margin-top: 2px;
-  align-items: center
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding-top: 6px;
+  padding-bottom: 2px;
 }
 
 .mix-btn {
@@ -2236,6 +2239,7 @@ body.no-anim #live-chord-display.is-pad {
 
 /* FX / Aux / Sync / Master Strips */
 .mix-strip.fx {
+  align-self: stretch;
   min-width: 96px;
 }
 
@@ -2583,9 +2587,11 @@ body.no-anim #live-chord-display.is-pad {
 }
 
 .mix-channels-wrap #mixer-channels {
+  display: flex;
   flex-wrap: nowrap;
   justify-content: flex-start;
-  align-items: stretch
+  align-items: stretch;
+  height: 100%;
 }
 
 .mix-eq-curve-panel {
