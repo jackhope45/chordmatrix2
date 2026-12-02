@@ -1918,7 +1918,7 @@ body.no-anim #live-chord-display.is-pad {
   align-items: center;
   gap: 4px;
   min-width: 92px;
-  min-height: 0;
+  min-height: 280px;
   padding: 6px 6px 8px;
   border-radius: 10px;
   background: linear-gradient(180deg, rgba(24, 32, 52, 0.95), rgba(8, 12, 22, 0.98));
@@ -2195,6 +2195,7 @@ body.no-anim #live-chord-display.is-pad {
 }
 
 .mix-btns {
+  margin-top: auto;
   display: flex;
   gap: 3px;
   margin-top: 2px;

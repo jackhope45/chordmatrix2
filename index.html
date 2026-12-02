@@ -329,7 +329,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 </div>
 
 <!-- SYNC / LATENCY -->
-<div class="mix-strip fx" data-mix-ch="sync" style="min-width:104px;border-color:rgba(52,211,153,0.4);background:linear-gradient(180deg,rgba(12,40,36,0.95),rgba(8,14,18,0.98))" title="Internes Audio verzögern + MIDI früher senden, damit externes Gear zum Seq passt">
+<div class="mix-strip fx" data-mix-ch="sync" style="min-width:104px;border-color:rgba(52,211,153,0.4);background:linear-gradient(180deg,rgba(12,40,36,0.95),rgba(8,14,18,0.98));padding-top:14px" title="Internes Audio verzögern + MIDI früher senden, damit externes Gear zum Seq passt">
 <div class="mix-strip-title" style="color:#6ee7b7">Sync</div>
 <div class="mix-strip-sub" style="color:#34d399">Latency</div>
 <div class="rounded-md border border-emerald-500/25 bg-emerald-500/5 px-1.5 py-1 w-full">
@@ -374,8 +374,9 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <div class="mix-eq-curve-panel">
 <div class="hdr">
 <span class="t">EQ Frequenzgang</span>
-<div class="mix-eq-ch-select" id="mix-eq-ch-select" title="Kanal für Drag-Editing wählen">
-<button type="button" data-eq-ch="inst" class="eq-ch-btn on">Inst</button>
+<div class="mix-eq-ch-select" id="mix-eq-ch-select" title="Kanal für Anzeige und Drag-Editing wählen">
+<button type="button" data-eq-ch="all" class="eq-ch-btn on">Alle</button>
+<button type="button" data-eq-ch="inst" class="eq-ch-btn">Inst</button>
 <button type="button" data-eq-ch="pads" class="eq-ch-btn">Pads</button>
 <button type="button" data-eq-ch="bass" class="eq-ch-btn">Bass</button>
 <button type="button" data-eq-ch="bassacc" class="eq-ch-btn">B.Acc</button>

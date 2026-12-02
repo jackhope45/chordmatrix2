@@ -4647,7 +4647,9 @@ function drawMixEqCurves(force) {
     for (let i = 0; i < N; i++) _mixEqFreqs[i] = 20 * Math.pow(1000, i / (N - 1));
   }
   const freqs = _mixEqFreqs;
-  ['inst', 'pads', 'bass', 'bassacc', 'drums'].forEach(function(ch) {
+  const eqCh = (typeof _eqSelectedCh !== 'undefined') ? _eqSelectedCh : 'all';
+  const chansToDraw = (eqCh === 'all') ? ['inst', 'pads', 'bass', 'bassacc', 'drums'] : [eqCh];
+  chansToDraw.forEach(function(ch) {
     const s = mixerState[ch] || { low: 0, mid: 0, high: 0 };
     const lowDb = +s.low || 0,
       midDb = +s.mid || 0,
@@ -4676,7 +4678,7 @@ function drawMixEqCurves(force) {
 
 
 // Interactive EQ curve editing
-let _eqSelectedCh = 'inst';
+let _eqSelectedCh = 'all';
 function setupInteractiveEq() {
   const canvas = document.getElementById('mix-eq-curve-canvas');
   if (!canvas || canvas._eqInteractive) return;
@@ -4687,8 +4689,9 @@ function setupInteractiveEq() {
     btn.addEventListener('click', () => {
       document.querySelectorAll('#mix-eq-ch-select .eq-ch-btn').forEach(b => b.classList.remove('on'));
       btn.classList.add('on');
-      _eqSelectedCh = btn.getAttribute('data-eq-ch') || 'inst';
+      _eqSelectedCh = btn.getAttribute('data-eq-ch') || 'all';
       try { markMixEqDirty(); } catch (e) {}
+      try { drawMixEqCurves(true); } catch (e) {}
     });
   });
 
