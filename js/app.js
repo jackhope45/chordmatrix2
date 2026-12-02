@@ -4671,6 +4671,79 @@ function drawMixEqCurves(force) {
   });
 }
 
+
+// Interactive EQ curve editing
+let _eqSelectedCh = 'inst';
+function setupInteractiveEq() {
+  const canvas = document.getElementById('mix-eq-curve-canvas');
+  if (!canvas || canvas._eqInteractive) return;
+  canvas._eqInteractive = true;
+
+  // Channel selector
+  document.querySelectorAll('#mix-eq-ch-select .eq-ch-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#mix-eq-ch-select .eq-ch-btn').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      _eqSelectedCh = btn.getAttribute('data-eq-ch') || 'inst';
+      try { markMixEqDirty(); } catch (e) {}
+    });
+  });
+
+  const bands = [
+    { key: 'low', freq: 250 },
+    { key: 'mid', freq: 1200 },
+    { key: 'high', freq: 4500 }
+  ];
+
+  function freqToX(f, width) {
+    const logMin = Math.log(20), logMax = Math.log(20000);
+    return ((Math.log(Math.max(20, f)) - logMin) / (logMax - logMin)) * width;
+  }
+  function yToDb(y, height) {
+    const dbMin = -24, dbMax = 24;
+    return dbMax - (y / height) * (dbMax - dbMin);
+  }
+
+  let dragging = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+    const w = canvas.width;
+    // Find closest band
+    let closest = null, minDist = 40;
+    bands.forEach(b => {
+      const bx = freqToX(b.freq, w);
+      const dist = Math.abs(x - bx);
+      if (dist < minDist) { minDist = dist; closest = b; }
+    });
+    if (closest) {
+      dragging = closest;
+      canvas.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const rect = canvas.getBoundingClientRect();
+    const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+    const db = Math.max(-18, Math.min(18, yToDb(y, canvas.height)));
+    const ch = _eqSelectedCh;
+    if (!mixerState[ch]) mixerState[ch] = {};
+    mixerState[ch][dragging.key] = Math.round(db);
+    // Update corresponding slider
+    const slider = document.getElementById('mix-' + ch + '-' + dragging.key);
+    if (slider) {
+      slider.value = String(Math.round(db));
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    try { markMixEqDirty(); } catch (err) {}
+  });
+  const endDrag = () => { dragging = null; };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+}
+
 function markMixEqDirty() { _mixEqDirty = true; try { drawMixEqCurves(); } catch (e) {} }
 
 function ensureMixerNodes() {
@@ -5121,6 +5194,12 @@ function startMixMeters() {
         if (peakEl) _mixMeterEls[ch + '_peak'] = peakEl;
       }
       if (peakEl) peakEl.style.bottom = pk.toFixed(1) + '%';
+      // dB label (approx from % of meter)
+      const dbEl = document.getElementById('mix-' + ch + '-db');
+      if (dbEl) {
+        const db = shown < 3 ? -60 : Math.round(20 * Math.log10(shown / 100));
+        dbEl.textContent = db <= -50 ? '-∞' : db + 'dB';
+      }
     }
     // Compressor gain-reduction meter (max of active buses)
     try {

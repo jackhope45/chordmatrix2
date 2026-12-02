@@ -3517,6 +3517,7 @@ function serializeProject() {
     fxReverbDecay: state.fxReverbDecay,
     fxReverbHp: state.fxReverbHp,
     fxReverbWet: state.fxReverbWet,
+    fxReverbPredelay: state.fxReverbPredelay,
     fxDelayFb: state.fxDelayFb,
     fxDelayTone: state.fxDelayTone,
     fxDelayWet: state.fxDelayWet,
@@ -3717,6 +3718,7 @@ function applyProject(data, silent) {
   if (data.fxReverbDecay != null) state.fxReverbDecay = data.fxReverbDecay;
   if (data.fxReverbHp != null) state.fxReverbHp = data.fxReverbHp;
   if (data.fxReverbWet != null) state.fxReverbWet = data.fxReverbWet;
+  if (data.fxReverbPredelay != null) state.fxReverbPredelay = data.fxReverbPredelay;
   if (data.fxDelayFb != null) state.fxDelayFb = data.fxDelayFb;
   if (data.fxDelayTone != null) state.fxDelayTone = data.fxDelayTone;
   if (data.fxDelayWet != null) state.fxDelayWet = data.fxDelayWet;

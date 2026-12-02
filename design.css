@@ -2272,6 +2272,54 @@ body.no-anim #live-chord-display.is-pad {
   min-width: 0;
 }
 
+
+/* EQ channel selector for interactive editing */
+.mix-eq-ch-select {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 2px 0 4px;
+}
+.eq-ch-btn {
+  font-family: JetBrains Mono, monospace;
+  font-size: 8px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #1e293b;
+  color: #94a3b8;
+  border: 1px solid #334155;
+  cursor: pointer;
+}
+.eq-ch-btn.on {
+  background: #0e7490;
+  color: #ecfeff;
+  border-color: #06b6d4;
+}
+
+/* Better peak hold meters */
+.mix-meter-peak {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #f8fafc;
+  box-shadow: 0 0 4px rgba(248,250,252,0.6);
+  pointer-events: none;
+  transition: bottom 0.08s linear;
+}
+.mix-meter-db {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: JetBrains Mono, monospace;
+  font-size: 6.5px;
+  color: #cbd5e1;
+  pointer-events: none;
+  text-shadow: 0 1px 1px #000;
+  white-space: nowrap;
+}
+
 /* DYN (Compressor) */
 .mix-dyn-strip {
   min-width: 104px;

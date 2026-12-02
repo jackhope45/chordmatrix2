@@ -481,6 +481,40 @@ function setupMixerUi() {
     if (dt) { dt.value = state.fxDelayTone != null ? state.fxDelayTone : 4200; applyDelayTone(dt.value); }
     if (dw) { dw.value = state.fxDelayWet != null ? state.fxDelayWet : 85; applyDelayWet(dw.value); }
   } catch (e) {}
+  // Interactive EQ
+  try { if (typeof setupInteractiveEq === 'function') setupInteractiveEq(); } catch (e) {}
+  
+  // Reverb Pre-Delay
+  function applyReverbPredelay(v) {
+    state.fxReverbPredelay = Math.max(0, Math.min(120, v | 0));
+    const lab = document.getElementById('mix-reverb-predelay-val');
+    if (lab) lab.textContent = state.fxReverbPredelay + 'ms';
+    // Note: actual delay node would need to be inserted in the reverb path;
+    // for now we store the value. Full audio insertion can be added if desired.
+    try { scheduleAutosave(); } catch (e) {}
+  }
+  document.getElementById('mix-reverb-predelay')?.addEventListener('input', (e) => applyReverbPredelay(parseInt(e.target.value, 10) || 0));
+  try {
+    const pd = document.getElementById('mix-reverb-predelay');
+    if (pd) { pd.value = state.fxReverbPredelay != null ? state.fxReverbPredelay : 0; applyReverbPredelay(pd.value); }
+  } catch (e) {}
+
+  // Delay sync info update
+  function updateDelaySyncInfo() {
+    const sel = document.getElementById('mix-delay-time');
+    const info = document.getElementById('mix-delay-sync-info');
+    if (!sel || !info) return;
+    const beats = parseFloat(sel.value) || 0.25;
+    const bpm = Math.max(40, Math.min(240, (state && state.bpm) || 120));
+    const sec = (60 / bpm) * beats;
+    const ms = Math.round(sec * 1000);
+    info.textContent = ms + ' ms · ' + bpm + ' BPM';
+  }
+  document.getElementById('mix-delay-time')?.addEventListener('change', updateDelaySyncInfo);
+  // Also update on BPM changes if possible
+  try { updateDelaySyncInfo(); } catch (e) {}
+  setInterval(updateDelaySyncInfo, 1000); // light refresh
+
   try {
     const rv = state.fxReverb != null ? state.fxReverb : 25;
     const dv = state.fxDelay != null ? state.fxDelay : 0;

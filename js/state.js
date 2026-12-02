@@ -202,6 +202,7 @@ const state = {
   fxReverbDecay: 50,
   fxReverbHp: 180,
   fxReverbWet: 100,
+  fxReverbPredelay: 0,
   fxDelayFb: 38,
   fxDelayTone: 4200,
   fxDelayWet: 85,
