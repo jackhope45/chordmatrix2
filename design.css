@@ -2676,6 +2676,17 @@ body.no-anim #live-chord-display.is-pad {
   }
 }
 
+
+/* Non-REV/DLY channel controls: subtle yellow-gray instead of cyan */
+.mix-strip .mx-row:not(:has(input[id*="-send"])):not(:has(input[id*="-dsend"])) input[type=range]::-webkit-slider-thumb {
+  background: linear-gradient(180deg, #fde68a, #ca8a04) !important;
+  border-color: #854d0e !important;
+}
+.mix-strip .mx-row:not(:has(input[id*="-send"])):not(:has(input[id*="-dsend"])) label,
+.mix-strip .mx-row:not(:has(input[id*="-send"])):not(:has(input[id*="-dsend"])) .mix-val {
+  color: #cbd5e1 !important;
+}
+
 /* REV / DLY color coding to match module titles */
 .mx-row label[for],
 .mx-row label {
