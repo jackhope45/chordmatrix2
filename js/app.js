@@ -4965,16 +4965,11 @@ function ensureMixerNodes() {
 
   try {
     function mkEq() {
-      // Cascaded HPFs ≈ 24 dB/oct so channel HPF is clearly audible (single
-      // Biquad at Q≈0.7 was only 12 dB/oct and felt almost transparent).
+      // Single HPF (12 dB/oct) for lower CPU cost, matching LPF
       const hpf = audioCtx.createBiquadFilter();
       hpf.type = 'highpass';
       hpf.frequency.value = 20;
       hpf.Q.value = 0.707;
-      const hpf2 = audioCtx.createBiquadFilter();
-      hpf2.type = 'highpass';
-      hpf2.frequency.value = 20;
-      hpf2.Q.value = 0.707;
       const low = audioCtx.createBiquadFilter();
       low.type = 'lowshelf';
       low.frequency.value = 250;
@@ -4992,8 +4987,7 @@ function ensureMixerNodes() {
       lpf.type = 'lowpass';
       lpf.frequency.value = 20000;
       lpf.Q.value = 0.707;
-      hpf.connect(hpf2);
-      hpf2.connect(low);
+      hpf.connect(low);
       low.connect(mid);
       mid.connect(high);
       high.connect(lpf);
@@ -5013,7 +5007,7 @@ function ensureMixerNodes() {
       custom[0].connect(custom[1]);
       custom[1].connect(custom[2]);
       custom[2].connect(lpf);
-      return { hpf, hpf2, low, mid, high, lpf, custom, inNode: hpf, outNode: lpf };
+      return { hpf, low, mid, high, lpf, custom, inNode: hpf, outNode: lpf };
     }
 
     function mkAnalyser() {
@@ -5268,10 +5262,7 @@ function applyMixerState() {
           const f = hz > 5 ? hz : 20;
           try { eq.hpf.frequency.cancelScheduledValues(t); } catch (eH) {}
           eq.hpf.frequency.setTargetAtTime(f, t, 0.015);
-          if (eq.hpf2) {
-            try { eq.hpf2.frequency.cancelScheduledValues(t); } catch (eH2) {}
-            eq.hpf2.frequency.setTargetAtTime(f, t, 0.015);
-          }
+
         }
       } catch (e) {
         try {
