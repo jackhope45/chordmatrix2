@@ -6363,3 +6363,12 @@ document.getElementById('btn-clip-play-add')?.addEventListener('click', function
 
 setTimeout(function(){ ensureClipPlaySlots(); renderClipPlaySlots(); }, 100);
 setTimeout(function(){ ensureClipPlaySlots(); renderClipPlaySlots(); }, 500);
+
+function applySeqBankColor(idx) {
+  try {
+    const grid = document.getElementById('seq-grid') || document.querySelector('[data-seq-grid]');
+    if (!grid) return;
+    grid.classList.remove('seq-bank-a', 'seq-bank-b', 'seq-bank-c', 'seq-bank-d');
+    grid.classList.add('seq-bank-' + 'abcd'[idx || 0]);
+  } catch (e) {}
+}

@@ -2750,3 +2750,10 @@ body.no-anim #live-chord-display.is-pad {
   font-size: 7px !important;
   color: #94a3b8 !important;
 }
+
+
+/* Bank background colors for sequencer timeline */
+.seq-bank-a { background: rgba(34, 211, 238, 0.08); }
+.seq-bank-b { background: rgba(251, 191, 36, 0.08); }
+.seq-bank-c { background: rgba(167, 139, 250, 0.08); }
+.seq-bank-d { background: rgba(52, 211, 153, 0.08); }
