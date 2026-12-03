@@ -5573,7 +5573,7 @@ function syncMixerUiFromState() {
       const lf = s.lpf != null ? s.lpf : 0;
       let lpfSlider = 0;
       if (lf > 100 && lf < 19000) {
-        lpfSlider = Math.round((18000 - lf) / 17900 * 100);
+        lpfSlider = Math.round((18000 - lf) / 17950 * 100);
         lpfSlider = Math.max(0, Math.min(100, lpfSlider));
       }
       set('mix-' + ch + '-lpf', lpfSlider);
