@@ -1,3 +1,18 @@
+
+function reapplyHpfLpf() {
+  try {
+    ['inst', 'pads', 'bass', 'bassacc', 'drums'].forEach(function(ch) {
+      if (mixNodes && mixNodes[ch]) {
+        if (mixNodes[ch].hpf && mixerState[ch] && mixerState[ch].hpf) {
+          mixNodes[ch].hpf.frequency.value = mixerState[ch].hpf > 5 ? mixerState[ch].hpf : 20;
+        }
+        if (mixNodes[ch].lpf && mixerState[ch] && mixerState[ch].lpf) {
+          mixNodes[ch].lpf.frequency.value = mixerState[ch].lpf;
+        }
+      }
+    });
+  } catch (e) {}
+}
 /* ========== MODULE: Mixer / EQ ========== */
 function setupMixerUi() {
   // Peak reset
@@ -63,7 +78,7 @@ function setupMixerUi() {
         });
       }
       try { syncMixerUiFromState(); } catch (e) {}
-      try { applyMixerState(); } catch (e) {}
+      try { applyMixerState(); try { reapplyHpfLpf(); } catch (e) {} } catch (e) {}
       try { _mixEqDirty = true;
         drawMixEqCurves(true); } catch (e) {}
       try { scheduleAutosave(); } catch (e) {}
@@ -83,7 +98,8 @@ function setupMixerUi() {
         lab.textContent = p === 0 ? 'C' : (p < 0 ? ('L' + (-p)) : 'R' + p);
       }
       try { ensureMixerNodes();
-        applyMixerState(); } catch (e) {}
+        applyMixerState(); try { reapplyHpfLpf(); } catch (e) {} } catch (e) {}
+      try { reapplyHpfLpf(); } catch (e) {}
       // Reapply HPF/LPF frequencies so they stay active after compressor toggle
       try {
         ['inst', 'pads', 'bass', 'bassacc', 'drums'].forEach(function(ch) {
@@ -110,7 +126,8 @@ function setupMixerUi() {
       const lab = document.getElementById('mix-' + ch + '-send-val');
       if (lab) lab.textContent = (mixerState[ch].send | 0) + '%';
       try { ensureMixerNodes();
-        applyMixerState(); } catch (e) {}
+        applyMixerState(); try { reapplyHpfLpf(); } catch (e) {} } catch (e) {}
+      try { reapplyHpfLpf(); } catch (e) {}
       // Reapply HPF/LPF frequencies so they stay active after compressor toggle
       try {
         ['inst', 'pads', 'bass', 'bassacc', 'drums'].forEach(function(ch) {
@@ -157,7 +174,8 @@ function setupMixerUi() {
       setT('mix-comp-makeup-val', (c.makeup | 0) + ' dB');
       try { if (typeof refreshAllMixKnobs === 'function') refreshAllMixKnobs(); } catch (e) {}
       try { ensureMixerNodes();
-        applyMixerState(); } catch (e) {}
+        applyMixerState(); try { reapplyHpfLpf(); } catch (e) {} } catch (e) {}
+      try { reapplyHpfLpf(); } catch (e) {}
       // Reapply HPF/LPF frequencies so they stay active after compressor toggle
       try {
         ['inst', 'pads', 'bass', 'bassacc', 'drums'].forEach(function(ch) {
@@ -187,7 +205,8 @@ function setupMixerUi() {
       const lab = document.getElementById('mix-' + ch + '-dsend-val');
       if (lab) lab.textContent = (mixerState[ch].dsend | 0) + '%';
       try { ensureMixerNodes();
-        applyMixerState(); } catch (e) {}
+        applyMixerState(); try { reapplyHpfLpf(); } catch (e) {} } catch (e) {}
+      try { reapplyHpfLpf(); } catch (e) {}
       // Reapply HPF/LPF frequencies so they stay active after compressor toggle
       try {
         ['inst', 'pads', 'bass', 'bassacc', 'drums'].forEach(function(ch) {
@@ -316,7 +335,7 @@ function setupMixerUi() {
     mixerState[ch].vol = Math.max(0, Math.min(150, parseInt(raw, 10) || 0));
     syncVolLabel(ch);
     ensureAudio();
-    applyMixerState();
+    applyMixerState(); try { reapplyHpfLpf(); } catch (e) {}
     try { scheduleAutosave(); } catch (e) {}
   };
   const setBand = (ch, band, raw) => {
@@ -327,7 +346,7 @@ function setupMixerUi() {
     const l = document.getElementById('mix-' + ch + '-' + band + '-val');
     if (l) l.textContent = String(mixerState[ch][band]);
     ensureAudio();
-    applyMixerState();
+    applyMixerState(); try { reapplyHpfLpf(); } catch (e) {}
     try { if (typeof markMixEqDirty === 'function') markMixEqDirty();
       else if (typeof drawMixEqCurves === 'function') drawMixEqCurves(true); } catch (e) {}
     try { scheduleAutosave(); } catch (e) {}
@@ -338,7 +357,7 @@ function setupMixerUi() {
     if (btn) btn.classList.toggle('on-mute', !!mixerState[ch].mute);
     else document.querySelectorAll('[data-mix-mute="' + ch + '"]').forEach(b => b.classList.toggle('on-mute', !!mixerState[ch].mute));
     ensureAudio();
-    applyMixerState();
+    applyMixerState(); try { reapplyHpfLpf(); } catch (e) {}
     try { showToast((ch || '').toUpperCase() + (mixerState[ch].mute ? ' MUTE' : ' unmute'), mixerState[ch].mute ? 'info' : 'success'); } catch (e) {}
   };
   const toggleSolo = (ch) => {
@@ -351,7 +370,7 @@ function setupMixerUi() {
       b.classList.toggle('on-solo', !!(mixerState[id] && mixerState[id].solo));
     });
     ensureAudio();
-    applyMixerState();
+    applyMixerState(); try { reapplyHpfLpf(); } catch (e) {}
     const active = ['inst', 'pads', 'bass', 'bassacc', 'drums', 'metro'].filter(c => mixerState[c] && mixerState[c].solo);
     try {
       const msg = mixerState[ch].solo ?
@@ -702,7 +721,7 @@ function setupMixerUi() {
         if (!mixerState[ch]) mixerState[ch] = {};
         mixerState[ch].phase = !mixerState[ch].phase;
         btn.classList.toggle('on-mute', !!mixerState[ch].phase);
-        try { applyMixerState(); } catch (e) {}
+        try { applyMixerState(); try { reapplyHpfLpf(); } catch (e) {} } catch (e) {}
         try { scheduleAutosave(); } catch (e) {}
       });
     });
