@@ -1322,6 +1322,13 @@ function onMidiMessage(event) {
   const d2 = data.length > 2 ? data[2] : 0;
   const cmd = status >> 4;
   const channel = status & 0x0f;
+  // Clip-Play-MIDI: Anlernen hat immer Vorrang (Note / CC / Prog Change)
+  if (_clipPlayLearnIdx != null && (cmd === 9 || cmd === 11 || cmd === 12)) {
+    if (cmd === 9 && d2 === 0) { /* Note off beim Lernen ignorieren */ }
+    else {
+      try { if (captureClipPlayLearn(cmd, d1)) { flashMidiLed(); return; } } catch (e) {}
+    }
+  }
   if (typeof midiSuppressInUntil === 'number' && performance.now() < midiSuppressInUntil) {
     // Shortly after Stop/Panic: ignore MIDI-in (loopback) except Learn
     if (!(state && state.midiLearnMode)) return;
@@ -1451,6 +1458,19 @@ function onMidiMessage(event) {
       toggleDrumsFromMidi();
       return;
     }
+  }
+  // Clip-Play-Sektionen triggern (Note / CC / Prog Change)
+  if (cmd === 12 && typeof clipPlayHasMatch === 'function' && clipPlayHasMatch('prog', d1)) {
+    handleClipPlayMidi('prog', d1, 0);
+    return;
+  }
+  if (cmd === 11 && typeof clipPlayHasMatch === 'function' && clipPlayHasMatch('cc', d1)) {
+    handleClipPlayMidi('cc', d1, d2);
+    return;
+  }
+  if ((cmd === 9 || cmd === 8) && typeof clipPlayHasMatch === 'function' && clipPlayHasMatch('note', d1)) {
+    handleClipPlayMidi('note', d1, (cmd === 9) ? d2 : 0);
+    return;
   }
   if (cmd === 9 && d2 > 0) {
     flashMidiLed();
