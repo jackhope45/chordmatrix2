@@ -6366,10 +6366,11 @@ setTimeout(function(){ ensureClipPlaySlots(); renderClipPlaySlots(); }, 500);
 
 function applySeqBankColor(idx) {
   try {
-    const grid = document.querySelector('.seq-timeline') || document.querySelector('[class*="seq-"]') || document.getElementById('sequencer-body');
-    if (!grid) return;
-    grid.classList.remove('seq-bank-a', 'seq-bank-b', 'seq-bank-c', 'seq-bank-d');
-    grid.classList.add('seq-bank-' + 'abcd'[idx || 0]);
+    const mod = document.querySelector('[data-module="sequencer"]') || document.querySelector('.studio-module');
+    if (!mod) return;
+    const body = mod.querySelector('.module-body') || mod;
+    body.classList.remove('seq-bank-a', 'seq-bank-b', 'seq-bank-c', 'seq-bank-d');
+    body.classList.add('seq-bank-' + 'abcd'[idx || 0]);
   } catch (e) {}
 }
 
