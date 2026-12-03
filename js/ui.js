@@ -1460,15 +1460,19 @@ function onMidiMessage(event) {
     }
   }
   // Clip-Play-Sektionen triggern (Note / CC / Prog Change)
-  if (cmd === 12 && typeof clipPlayHasMatch === 'function' && clipPlayHasMatch('prog', d1)) {
-    handleClipPlayMidi('prog', d1, 0);
+  // Bank Select (CC 0 / CC 32) merken, damit Prog-Change-Trigger auf MSB/LSB matchen können
+  if (cmd === 11 && d1 === 0) state._cpBankMsb = d2 | 0;
+  if (cmd === 11 && d1 === 32) state._cpBankLsb = d2 | 0;
+  // Clip Play MIDI-Empfang: bei AUS triggern keine Note/CC/PC mehr (Learn bleibt aktiv)
+  if (state.clipPlayPower !== false && cmd === 12 && typeof clipPlayHasMatch === 'function' && clipPlayHasMatch('prog', d1, state._cpBankMsb, state._cpBankLsb)) {
+    handleClipPlayMidi('prog', d1, 0, state._cpBankMsb, state._cpBankLsb);
     return;
   }
-  if (cmd === 11 && typeof clipPlayHasMatch === 'function' && clipPlayHasMatch('cc', d1)) {
+  if (state.clipPlayPower !== false && cmd === 11 && typeof clipPlayHasMatch === 'function' && clipPlayHasMatch('cc', d1)) {
     handleClipPlayMidi('cc', d1, d2);
     return;
   }
-  if ((cmd === 9 || cmd === 8) && typeof clipPlayHasMatch === 'function' && clipPlayHasMatch('note', d1)) {
+  if (state.clipPlayPower !== false && (cmd === 9 || cmd === 8) && typeof clipPlayHasMatch === 'function' && clipPlayHasMatch('note', d1)) {
     handleClipPlayMidi('note', d1, (cmd === 9) ? d2 : 0);
     return;
   }

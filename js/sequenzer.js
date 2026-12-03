@@ -1759,10 +1759,13 @@ function schedulerTick() {
   try {
     while (sched.nextTime < now + SCHED_LOOKAHEAD && guard++ < SCHED_MAX_AHEAD) {
       // Clip-Play-Sektion: innerhalb des Taktbereichs loopen (vor dem Projekt-Wrap prüfen)
+      // Modus immer LIVE aus dem Slot lesen, damit Änderungen (auch nach Reload) sofort greifen
       const cpRange = state._clipPlayRange;
-      if (cpRange && cpRange.active && cpRange.mode !== 'sync' && cpRange.to > cpRange.from) {
+      const cpSlot = (cpRange && cpRange.slotIdx != null && state.clipPlaySlots) ? state.clipPlaySlots[cpRange.slotIdx] : null;
+      const cpMode = (cpSlot && cpSlot.mode) || cpRange.mode;
+      if (cpRange && cpRange.active && cpMode !== 'sync' && cpRange.to > cpRange.from) {
         if (sched.nextStep >= cpRange.to) {
-          if (cpRange.mode === 'oneshot') {
+          if (cpMode === 'oneshot') {
             // One-Shot: Sektion einmal spielen, dann stoppen und an den Anfang zurück
             cpRange.active = false;
             sched.queue.length = 0;
@@ -1773,6 +1776,11 @@ function schedulerTick() {
             try { updateClipPlayActiveLabel(); } catch (e) {}
             try { renderClipPlaySlots(); } catch (e) {}
             break;
+          } else if (cpMode === 'latch' || cpMode === 'momentary') {
+            // Circle: nahtlos zum nächsten Slot · Last: nach Sektionsende zurück zu CPM1
+            const target = (cpMode === 'momentary') ? 0 : null;
+            const nextFrom = (typeof clipPlayCircleAdvance === 'function') ? (function() { try { return clipPlayCircleAdvance(cpRange.slotIdx, target); } catch (e) { return null; } })() : null;
+            sched.nextStep = (nextFrom != null) ? nextFrom : cpRange.from;
           } else {
             sched.nextStep = cpRange.from;
           }
@@ -3560,6 +3568,7 @@ function serializeProject() {
     pads: state.pads,
     padBanks: state.padBanks,
     clipPlaySlots: state.clipPlaySlots,
+    clipPlayPower: state.clipPlayPower !== false,
     activeLiveBank: state.activeLiveBank,
     selectedTrackIdx: state.selectedTrackIdx,
     selectedPadIdx: state.selectedPadIdx,
@@ -3773,9 +3782,17 @@ function applyProject(data, silent) {
   }
   state.tracks = data.tracks;
   const remapDeadEngine = (t) => (t === 'waf-egrand' ? 'waf-ep' : t);
+  if (data.clipPlayPower != null) state.clipPlayPower = !!data.clipPlayPower;
   if (data.clipPlaySlots && Array.isArray(data.clipPlaySlots)) {
-    state.clipPlaySlots = data.clipPlaySlots;
-    try { ensureClipPlaySlots(); renderClipPlaySlots(); } catch (e) {}
+    state.clipPlaySlots = data.clipPlaySlots.map(function(s) {
+      s = s || {};
+      if (!s.mode) s.mode = 'loop';
+      if (s.ccVal == null) s.ccVal = 64;
+      if (s.progMsb == null) s.progMsb = -1;
+      if (s.progLsb == null) s.progLsb = -1;
+      return s;
+    });
+    try { ensureClipPlaySlots(); renderClipPlaySlots(); try { updateClipPlayPowerUi(); } catch (e2) {} } catch (e) {}
   }
   if (data.padBanks && data.padBanks.length === 4) {
     state.padBanks = data.padBanks;
@@ -6225,7 +6242,10 @@ function ensureClipPlaySlots() {
       triggerType: 'note', // 'note' | 'cc' | 'prog'
       note: 36 + i,        // C1, C#1, D1 ...
       cc: i,
-      prog: i
+      ccVal: 64,
+      prog: i,
+      progMsb: -1,
+      progLsb: -1
     });
   }
   if (state.clipPlaySlots.length > 12) state.clipPlaySlots.length = 12;
@@ -6233,8 +6253,17 @@ function ensureClipPlaySlots() {
 
 function clipPlayTriggerLabel(slot) {
   if (!slot) return '—';
-  if (slot.triggerType === 'cc') return 'CC ' + (slot.cc != null ? slot.cc : 0);
-  if (slot.triggerType === 'prog') return 'PC ' + ((slot.prog != null ? slot.prog : 0) + 1);
+  if (slot.triggerType === 'cc') {
+    const v = slot.ccVal != null ? slot.ccVal : 64;
+    return 'CC ' + (slot.cc != null ? slot.cc : 0) + '≥' + v;
+  }
+  if (slot.triggerType === 'prog') {
+    const msb = slot.progMsb != null && slot.progMsb >= 0 ? slot.progMsb : null;
+    const lsb = slot.progLsb != null && slot.progLsb >= 0 ? slot.progLsb : null;
+    let s = 'PC ' + ((slot.prog != null ? slot.prog : 0) + 1);
+    if (msb != null || lsb != null) s += ' (' + (msb == null ? '—' : msb) + '/' + (lsb == null ? '—' : lsb) + ')';
+    return s;
+  }
   return 'Note ' + (slot.note != null ? noteName(slot.note) : 'C1');
 }
 
@@ -6269,21 +6298,28 @@ function renderClipPlaySlots() {
       }
       valHtml = `<select data-cp="note" data-i="${i}" class="bg-studio-950 border border-slate-700 rounded px-0.5 py-0.5 text-cyan-300 w-full" title="Trigger-Note">${opts}</select><span class="text-slate-500">Note</span>`;
     } else if (tt === 'cc') {
-      let opts = '';
-      for (let c = 0; c <= 127; c++) opts += `<option value="${c}"${slot.cc === c ? ' selected' : ''}>CC ${c}</option>`;
-      valHtml = `<select data-cp="cc" data-i="${i}" class="bg-studio-950 border border-slate-700 rounded px-0.5 py-0.5 text-cyan-300 w-full" title="Trigger-CC">${opts}</select><span class="text-slate-500">CC-Nr</span>`;
+      let ccOpts = '';
+      for (let c = 0; c <= 127; c++) ccOpts += `<option value="${c}"${slot.cc === c ? ' selected' : ''}>CC ${c}</option>`;
+      let valOpts = '';
+      for (let v = 0; v <= 127; v++) valOpts += `<option value="${v}"${((slot.ccVal != null ? slot.ccVal : 64)) === v ? ' selected' : ''}>${v}</option>`;
+      valHtml = `<div class="flex gap-1"><div class="flex-1 min-w-0"><select data-cp="cc" data-i="${i}" class="bg-studio-950 border border-slate-700 rounded px-0.5 py-0.5 text-cyan-300 w-full" title="CC-Nummer">${ccOpts}</select><span class="text-slate-500">CC-Nr</span></div><div class="flex-1 min-w-0"><select data-cp="ccVal" data-i="${i}" class="bg-studio-950 border border-slate-700 rounded px-0.5 py-0.5 text-amber-200 w-full" title="CC-Wert (triggert ab diesem Wert)">${valOpts}</select><span class="text-slate-500">Wert</span></div></div>`;
     } else {
       let opts = '';
       for (let p = 0; p <= 127; p++) opts += `<option value="${p}"${slot.prog === p ? ' selected' : ''}>PC ${p + 1}</option>`;
-      valHtml = `<select data-cp="prog" data-i="${i}" class="bg-studio-950 border border-slate-700 rounded px-0.5 py-0.5 text-cyan-300 w-full" title="Program Change">${opts}</select><span class="text-slate-500">Prog</span>`;
+      const bankOpts = (v, sel) => {
+        let s = `<option value="-1"${sel == null || sel < 0 ? ' selected' : ''}>—</option>`;
+        for (let b = 0; b <= 127; b++) s += `<option value="${b}"${sel === b ? ' selected' : ''}>${b}</option>`;
+        return s;
+      };
+      valHtml = `<div class="flex gap-1"><div class="flex-1 min-w-0"><select data-cp="prog" data-i="${i}" class="bg-studio-950 border border-slate-700 rounded px-0.5 py-0.5 text-cyan-300 w-full" title="Program Change">${opts}</select><span class="text-slate-500">Prog</span></div><div class="flex-1 min-w-0"><select data-cp="progMsb" data-i="${i}" class="bg-studio-950 border border-slate-700 rounded px-0.5 py-0.5 text-purple-200 w-full" title="Bank Select MSB (CC 0), — = egal">${bankOpts(0, slot.progMsb)}</select><span class="text-slate-500">MSB</span></div><div class="flex-1 min-w-0"><select data-cp="progLsb" data-i="${i}" class="bg-studio-950 border border-slate-700 rounded px-0.5 py-0.5 text-purple-200 w-full" title="Bank Select LSB (CC 32), — = egal">${bankOpts(0, slot.progLsb)}</select><span class="text-slate-500">LSB</span></div></div>`;
     }
     let modeOpts = '';
     ['loop', 'oneshot', 'latch', 'momentary', 'sync'].forEach(m => {
-      modeOpts += `<option value="${m}"${slot.mode === m ? ' selected' : ''}>${ {loop:'Loop',oneshot:'One',latch:'Latch',momentary:'Mom',sync:'Sync'}[m] }</option>`;
+      modeOpts += `<option value="${m}"${slot.mode === m ? ' selected' : ''}>${ {loop:'Loop',oneshot:'One',latch:'Circle',momentary:'Last',sync:'Sync'}[m] }</option>`;
     });
     card.innerHTML = `
       <div class="flex items-center justify-between">
-        <span class="text-[10px] font-mono font-bold text-purple-300">Clip ${i + 1}</span>
+        <span class="text-xs font-extrabold font-mono text-purple-300">CPM${i + 1}</span>
         <span class="text-[9px] font-mono text-cyan-300" data-cp-dur="${i}" title="Sektionsdauer (Takte × BPM)">${fmtClipPlayDur(clipPlayDurSec(Math.max(1, to - from + 1)))}</span>
         <span class="text-[9px] font-mono text-slate-500">${'ABCD'[slot.bank || 0]} · ${from}–${to}</span>
       </div>
@@ -6345,7 +6381,10 @@ function renderClipPlaySlots() {
       else if (k === 'triggerType') slot.triggerType = el.value;
       else if (k === 'note') slot.note = +el.value;
       else if (k === 'cc') slot.cc = +el.value;
+      else if (k === 'ccVal') slot.ccVal = Math.max(0, Math.min(127, +el.value | 0));
       else if (k === 'prog') slot.prog = +el.value;
+      else if (k === 'progMsb') slot.progMsb = +el.value | 0;
+      else if (k === 'progLsb') slot.progLsb = +el.value | 0;
       renderClipPlaySlots();
       try { scheduleAutosave(); } catch (e) {}
     });
@@ -6377,7 +6416,8 @@ function updateClipPlayActiveLabel() {
   const spb = (typeof stepsPerBar === 'function') ? stepsPerBar() : 16;
   const r = state._clipPlayRange;
   if (r && r.active && r.mode !== 'sync' && r.to > r.from) {
-    el.textContent = 'Aktiv: Takt ' + (Math.floor(r.from / spb) + 1) + '–' + Math.ceil(r.to / spb) + ' (' + r.mode + ')';
+    const modeLabel = { latch: 'Circle', momentary: 'Last' }[r.mode] || r.mode;
+    el.textContent = 'Aktiv: Takt ' + (Math.floor(r.from / spb) + 1) + '–' + Math.ceil(r.to / spb) + ' (' + modeLabel + ')';
   } else if (r && r.active && r.mode === 'sync') {
     el.textContent = 'Sync: Bank ' + 'ABCD'[r.bank || 0];
   } else {
@@ -6434,7 +6474,7 @@ let _clipPlayLearnIdx = null;
 
 function startClipPlayLearn(i) {
   _clipPlayLearnIdx = i;
-  try { showToast('Clip Play ' + (i + 1) + ': Note, CC oder Prog Change senden…', 'warn'); } catch (e) {}
+  try { showToast('CPM' + (i + 1) + ': Note, CC oder Prog Change senden…', 'warn'); } catch (e) {}
   const btn = document.querySelector('[data-cp-learn="' + i + '"]');
   if (btn) { btn.classList.add('ring-2', 'ring-amber-400/70'); btn.textContent = '…'; }
 }
@@ -6453,32 +6493,45 @@ function captureClipPlayLearn(cmd, d1) {
   renderClipPlaySlots();
   try { scheduleAutosave(); } catch (e) {}
   const typeLabel = slot.triggerType === 'cc' ? 'CC ' + slot.cc : slot.triggerType === 'prog' ? 'PC ' + (slot.prog + 1) : 'Note ' + noteName(slot.note);
-  try { showToast('Clip Play ' + (i + 1) + ' → ' + typeLabel + ' gelernt', 'success'); } catch (e) {}
+  try { showToast('CPM' + (i + 1) + ' → ' + typeLabel + ' gelernt', 'success'); } catch (e) {}
   return true;
 }
 
-function clipPlayHasMatch(type, d1) {
+function clipPlayHasMatch(type, d1, msb, lsb) {
   if (!state.clipPlaySlots) return false;
   return state.clipPlaySlots.some(function(slot) {
     if ((slot.triggerType || 'note') !== type) return false;
+    if (type === 'prog') {
+      const sm = (slot.progMsb == null || slot.progMsb < 0) ? null : (slot.progMsb | 0);
+      const sl = (slot.progLsb == null || slot.progLsb < 0) ? null : (slot.progLsb | 0);
+      if (sm != null && msb != null && sm !== (msb | 0)) return false;
+      if (sl != null && lsb != null && sl !== (lsb | 0)) return false;
+    }
     const val = type === 'note' ? slot.note : type === 'cc' ? slot.cc : slot.prog;
     return val != null && (val | 0) === (d1 | 0);
   });
 }
 
-function handleClipPlayMidi(type, d1, vel) {
+function handleClipPlayMidi(type, d1, vel, msb, lsb) {
   if (!state.clipPlaySlots) return;
   let matched = false;
   state.clipPlaySlots.forEach(function(slot, i) {
     if ((slot.triggerType || 'note') !== type) return;
     const val = type === 'note' ? slot.note : type === 'cc' ? slot.cc : slot.prog;
     if (val == null || (val | 0) !== (d1 | 0)) return;
+    if (type === 'prog') {
+      const sm = (slot.progMsb == null || slot.progMsb < 0) ? null : (slot.progMsb | 0);
+      const sl = (slot.progLsb == null || slot.progLsb < 0) ? null : (slot.progLsb | 0);
+      if (sm != null && msb != null && sm !== (msb | 0)) return;
+      if (sl != null && lsb != null && sl !== (lsb | 0)) return;
+    }
     matched = true;
     if (type === 'note') {
       if (vel > 0) triggerClipPlaySlot(slot, i);
       else if (slot.mode === 'momentary') stopClipPlaySlot(slot, i);
     } else if (type === 'cc') {
-      if (vel >= 64) triggerClipPlaySlot(slot, i);
+      const thr = slot.ccVal != null ? slot.ccVal : 64;
+      if (vel >= thr) triggerClipPlaySlot(slot, i);
       else if (slot.mode === 'momentary') stopClipPlaySlot(slot, i);
     } else {
       triggerClipPlaySlot(slot, i);
@@ -6488,12 +6541,82 @@ function handleClipPlayMidi(type, d1, vel) {
   return matched;
 }
 
+// Nahtloser Circle-Übergang: Bank + Sektion tauschen OHNE killAllVoices() und
+// OHNE Scheduler-Clock-Resync (die Uhr läuft weiter, neue Steps werden pünktlich geplant)
+// targetIdx != null → gezielt zu diesem Slot (Last: Rückkehr zu CPM1), sonst zum nächsten
+function clipPlayCircleAdvance(prevIdx, targetIdx) {
+  const slots = state.clipPlaySlots || [];
+  if (slots.length < 2 && targetIdx == null) return null;
+  const nextIdx = (targetIdx != null) ? Math.max(0, Math.min(slots.length - 1, targetIdx | 0)) : ((prevIdx | 0) + 1) % slots.length;
+  const slot = slots[nextIdx];
+  if (!slot) return null;
+  const returning = (targetIdx != null && nextIdx === (prevIdx | 0));
+  // Bank wechseln (leichtgewichtig, kein renderAll im Playback)
+  if (slot.bank != null && slot.bank !== (state.activeSeqBank | 0)) {
+    try { syncActiveSeqBank(); } catch (e) {}
+    state.activeSeqBank = slot.bank | 0;
+    const snap = state.seqBanks && state.seqBanks[slot.bank | 0];
+    if (snap && snap.length) {
+      try { state.tracks = JSON.parse(JSON.stringify(snap)); } catch (e) {}
+    } else if (state.tracks) {
+      state.tracks.forEach(function(t) { if (t && t.clips) t.clips = []; });
+    }
+    try { applySeqBankColor(state.activeSeqBank); } catch (e) {}
+    try { updateSeqBankButtons(); } catch (e) {}
+    try { if (typeof renderTimeline === 'function') renderTimeline(); } catch (e) {}
+  }
+  const spb = (typeof stepsPerBar === 'function') ? stepsPerBar() : 16;
+  const needBars = Math.max(1, Math.min(256, slot.toBar || 16));
+  if ((state.bars | 0) < needBars) {
+    try { if (typeof setBars === 'function') setBars(needBars); } catch (e) {}
+  }
+  const fromStep = Math.max(0, ((slot.fromBar || 1) - 1) * spb);
+  const toStep = Math.max(fromStep + spb, needBars * spb);
+  // Mode: bei Circle-Kette 'latch' halten, damit die Kette weiterläuft;
+  // bei Rückkehr zu CPM1 (Last) gilt der eigene Modus des Ziel-Slots
+  const nextMode = returning ? (slot.mode || 'loop') : 'latch';
+  state._clipPlayRange = { from: fromStep, to: toStep, mode: nextMode, active: true, slotIdx: nextIdx, bank: slot.bank };
+  try { updateClipPlayActiveLabel(); } catch (e) {}
+  try { renderClipPlaySlots(); } catch (e) {}
+  return fromStep;
+}
+
+// MIDI-Empfang für Clip Play an/aus (wie Sequenzer-Schalter)
+function updateClipPlayPowerUi() {
+  const on = state.clipPlayPower !== false;
+  const btn = document.getElementById('btn-cp-power');
+  const led = document.getElementById('led-cp-power');
+  if (btn) {
+    btn.className = 'px-2 py-0.5 rounded-lg border font-mono text-[11px] font-bold transition flex items-center gap-1.5 shrink-0 ' +
+      (on ? 'bg-purple-500/25 text-purple-200 border-purple-500/50' : 'bg-slate-800 text-slate-300 border-slate-700');
+    const lab = btn.querySelector('span:last-child');
+    if (lab) lab.textContent = on ? 'CPM: AN' : 'CPM: AUS';
+  }
+  if (led) led.className = 'w-2 h-2 rounded-full ' + (on ? 'bg-purple-400 shadow-[0_0_8px_rgba(168,85,247,0.7)]' : 'bg-slate-500');
+}
+
+function toggleClipPlayPower() {
+  state.clipPlayPower = !(state.clipPlayPower !== false);
+  updateClipPlayPowerUi();
+  try { scheduleAutosave(); } catch (e) {}
+  try { showToast(state.clipPlayPower ? 'Clip Play MIDI-Empfang AN' : 'Clip Play MIDI-Empfang AUS', 'info'); } catch (e) {}
+}
+
+document.getElementById('btn-cp-power')?.addEventListener('click', function() {
+  toggleClipPlayPower();
+});
+
 function triggerClipPlaySlot(slot, idx) {
   if (!slot) return;
   const active = state._clipPlayRange;
   const isThisActive = active && active.active && active.slotIdx === idx;
-  // Latch: erneutes Triggern stoppt die Sektion
+  // Circle: erneutes Triggern stoppt die Sektion
   if (slot.mode === 'latch' && isThisActive) { stopClipPlaySlot(slot, idx); return; }
+  // Last: erneutes Triggern (zweiter Klick auf ▶ oder zweiter Trigger) stoppt ebenfalls
+  if (slot.mode === 'momentary' && isThisActive) { stopClipPlaySlot(slot, idx); return; }
+  // One-Shot: wiederholtes Triggern (z. B. andauernder CC-Wert) ignorieren,
+  // sonst startet die Sektion ständig neu und läuft "ewig" weiter
+  if (slot.mode === 'oneshot' && isThisActive) { return; }
   // Sync: nur Bank umschalten, Transport läuft weiter
   if (slot.mode === 'sync') {
     if (slot.bank != null && slot.bank !== (state.activeSeqBank | 0)) {
@@ -6533,13 +6656,13 @@ function stopClipPlaySlot(slot, idx) {
 // Add slot button
 document.getElementById('btn-clip-play-add')?.addEventListener('click', function() {
   if (!state.clipPlaySlots) state.clipPlaySlots = [];
-  if (state.clipPlaySlots.length < 12) state.clipPlaySlots.push({ bank: 0, fromBar: 1, toBar: 16, mode: 'loop', triggerType: 'note', note: 36 + state.clipPlaySlots.length, cc: state.clipPlaySlots.length, prog: state.clipPlaySlots.length });
+  if (state.clipPlaySlots.length < 12) state.clipPlaySlots.push({ bank: 0, fromBar: 1, toBar: 16, mode: 'loop', triggerType: 'note', note: 36 + state.clipPlaySlots.length, cc: state.clipPlaySlots.length, ccVal: 64, prog: state.clipPlaySlots.length, progMsb: -1, progLsb: -1 });
   renderClipPlaySlots();
   try { scheduleAutosave(); } catch (e) {}
 });
 
-setTimeout(function(){ ensureClipPlaySlots(); renderClipPlaySlots(); }, 100);
-setTimeout(function(){ ensureClipPlaySlots(); renderClipPlaySlots(); }, 500);
+setTimeout(function(){ ensureClipPlaySlots(); renderClipPlaySlots(); try { updateClipPlayPowerUi(); } catch (e) {} }, 100);
+setTimeout(function(){ ensureClipPlaySlots(); renderClipPlaySlots(); try { updateClipPlayPowerUi(); } catch (e) {} }, 500);
 
 function applySeqBankColor(idx) {
   try {
