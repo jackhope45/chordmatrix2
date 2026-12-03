@@ -6376,14 +6376,16 @@ function applySeqBankColor(idx) {
 
 setTimeout(function(){ try { applySeqBankColor(state.activeSeqBank || 0); } catch (e) {} }, 500);
 
-setTimeout(function(){
+function applyBankButtonColors() {
   try {
     ['a','b','c','d'].forEach(function(letter, i){
       const btn = document.querySelector('[data-seq-bank="' + i + '"]') || document.getElementById('seq-bank-' + letter);
       if (btn) btn.classList.add('seq-bank-btn-' + letter);
     });
   } catch (e) {}
-}, 600);
+}
+setTimeout(applyBankButtonColors, 600);
+setInterval(applyBankButtonColors, 500);
 
 // Keep bank color after grid re-renders
 setInterval(function(){
