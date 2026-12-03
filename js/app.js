@@ -4757,7 +4757,7 @@ function drawMixEqCurves(force) {
     }
     // LPF visualization
     const lpfFreq = s.lpf || 0;
-    if (lpfFreq > 100 && lpfFreq < 18000) {
+    if (lpfFreq > 20 && lpfFreq < 20000) {
       const lx = freqToX(lpfFreq, w);
       ctx.strokeStyle = 'rgba(167, 139, 250, 0.7)';
       ctx.lineWidth = 1.5;
@@ -5573,7 +5573,7 @@ function syncMixerUiFromState() {
       const lf = s.lpf != null ? s.lpf : 0;
       let lpfSlider = 0;
       if (lf > 100 && lf < 19000) {
-        lpfSlider = Math.round((18000 - lf) / 17950 * 100);
+        lpfSlider = Math.round((18000 - lf) / 17960 * 100);
         lpfSlider = Math.max(0, Math.min(100, lpfSlider));
       }
       set('mix-' + ch + '-lpf', lpfSlider);
