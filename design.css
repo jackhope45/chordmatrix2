@@ -2753,7 +2753,7 @@ body.no-anim #live-chord-display.is-pad {
 
 
 /* Bank background colors for sequencer timeline */
-.seq-bank-a { background: rgba(34, 211, 238, 0.15) !important; }
-.seq-bank-b { background: rgba(251, 191, 36, 0.15) !important; }
-.seq-bank-c { background: rgba(167, 139, 250, 0.15) !important; }
-.seq-bank-d { background: rgba(52, 211, 153, 0.15) !important; }
+.seq-bank-a { background: rgba(34, 211, 238, 0.28) !important; }
+.seq-bank-b { background: rgba(251, 191, 36, 0.28) !important; }
+.seq-bank-c { background: rgba(167, 139, 250, 0.28) !important; }
+.seq-bank-d { background: rgba(52, 211, 153, 0.28) !important; }
