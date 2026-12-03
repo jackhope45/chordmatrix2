@@ -2757,3 +2757,10 @@ body.no-anim #live-chord-display.is-pad {
 .seq-bank-b { background: rgba(251, 191, 36, 0.28) !important; }
 .seq-bank-c { background: rgba(167, 139, 250, 0.28) !important; }
 .seq-bank-d { background: rgba(52, 211, 153, 0.28) !important; }
+
+
+/* Bank button colors matching timeline */
+.seq-bank-btn-a { background: rgba(34, 211, 238, 0.35) !important; border-color: rgba(34, 211, 238, 0.6) !important; }
+.seq-bank-btn-b { background: rgba(251, 191, 36, 0.35) !important; border-color: rgba(251, 191, 36, 0.6) !important; }
+.seq-bank-btn-c { background: rgba(167, 139, 250, 0.35) !important; border-color: rgba(167, 139, 250, 0.6) !important; }
+.seq-bank-btn-d { background: rgba(52, 211, 153, 0.35) !important; border-color: rgba(52, 211, 153, 0.6) !important; }
