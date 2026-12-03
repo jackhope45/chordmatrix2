@@ -497,7 +497,28 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 </label>
 </div>
 </div>
-</section></div><div class="flex justify-center gap-2 pt-2 pb-6"><button type="button" id="btn-modules-expand-all" class="px-3 py-1.5 rounded font-mono text-xs font-bold border border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700 transition">Alles aufklappen</button><button type="button" id="btn-modules-collapse-all" class="px-3 py-1.5 rounded font-mono text-xs font-bold border border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700 transition">Alles zuklappen</button></div></main><div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+</section>
+
+<section class="studio-module glass-panel rounded-2xl shadow-2xl border border-slate-800/90 overflow-hidden" data-module="clip-play-midi">
+  <div class="module-header flex flex-wrap items-center justify-between gap-2 px-3.5 py-3">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="module-move-btns" title="Modul verschieben">
+        <button type="button" class="module-move-btn" data-move="up" title="Nach oben">▲</button>
+        <button type="button" class="module-move-btn" data-move="down" title="Nach unten">▼</button>
+      </div>
+      <span class="w-2.5 h-2.5 rounded-full bg-purple-400 shadow-[0_0_8px_rgba(168,85,247,0.6)] shrink-0"></span>
+      <h2 class="font-bold tracking-wide text-sm uppercase text-slate-100">Clip-Play-MIDI</h2>
+    </div>
+    <button type="button" class="module-collapse-btn" data-collapse title="Ein-/ausklappen">
+      <span class="module-chevron">▾</span>
+      <span class="module-collapse-label">zuklappen</span>
+    </button>
+  </div>
+  <div id="clip-play-midi-body" class="module-body px-3.5 pb-3.5">
+    <p class="text-[12px] text-slate-400 font-mono">Platzhalter Clip Play</p>
+  </div>
+</section>
+</div><div class="flex justify-center gap-2 pt-2 pb-6"><button type="button" id="btn-modules-expand-all" class="px-3 py-1.5 rounded font-mono text-xs font-bold border border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700 transition">Alles aufklappen</button><button type="button" id="btn-modules-collapse-all" class="px-3 py-1.5 rounded font-mono text-xs font-bold border border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700 transition">Alles zuklappen</button></div></main><div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
 
 <!-- Reihenfolge entspricht exakt der Original-Modulabfolge; boot.js zuletzt -->
