@@ -84,6 +84,19 @@ function setupMixerUi() {
       }
       try { ensureMixerNodes();
         applyMixerState(); } catch (e) {}
+      // Reapply HPF/LPF frequencies so they stay active after compressor toggle
+      try {
+        ['inst', 'pads', 'bass', 'bassacc', 'drums'].forEach(function(ch) {
+          if (mixNodes && mixNodes[ch]) {
+            if (mixNodes[ch].hpf && mixerState[ch] && mixerState[ch].hpf) {
+              mixNodes[ch].hpf.frequency.value = mixerState[ch].hpf > 5 ? mixerState[ch].hpf : 20;
+            }
+            if (mixNodes[ch].lpf && mixerState[ch] && mixerState[ch].lpf) {
+              mixNodes[ch].lpf.frequency.value = mixerState[ch].lpf;
+            }
+          }
+        });
+      } catch (e) {}
       try { scheduleAutosave(); } catch (e) {}
     });
   });
@@ -98,6 +111,19 @@ function setupMixerUi() {
       if (lab) lab.textContent = (mixerState[ch].send | 0) + '%';
       try { ensureMixerNodes();
         applyMixerState(); } catch (e) {}
+      // Reapply HPF/LPF frequencies so they stay active after compressor toggle
+      try {
+        ['inst', 'pads', 'bass', 'bassacc', 'drums'].forEach(function(ch) {
+          if (mixNodes && mixNodes[ch]) {
+            if (mixNodes[ch].hpf && mixerState[ch] && mixerState[ch].hpf) {
+              mixNodes[ch].hpf.frequency.value = mixerState[ch].hpf > 5 ? mixerState[ch].hpf : 20;
+            }
+            if (mixNodes[ch].lpf && mixerState[ch] && mixerState[ch].lpf) {
+              mixNodes[ch].lpf.frequency.value = mixerState[ch].lpf;
+            }
+          }
+        });
+      } catch (e) {}
       try { scheduleAutosave(); } catch (e) {}
     });
   });
@@ -132,6 +158,19 @@ function setupMixerUi() {
       try { if (typeof refreshAllMixKnobs === 'function') refreshAllMixKnobs(); } catch (e) {}
       try { ensureMixerNodes();
         applyMixerState(); } catch (e) {}
+      // Reapply HPF/LPF frequencies so they stay active after compressor toggle
+      try {
+        ['inst', 'pads', 'bass', 'bassacc', 'drums'].forEach(function(ch) {
+          if (mixNodes && mixNodes[ch]) {
+            if (mixNodes[ch].hpf && mixerState[ch] && mixerState[ch].hpf) {
+              mixNodes[ch].hpf.frequency.value = mixerState[ch].hpf > 5 ? mixerState[ch].hpf : 20;
+            }
+            if (mixNodes[ch].lpf && mixerState[ch] && mixerState[ch].lpf) {
+              mixNodes[ch].lpf.frequency.value = mixerState[ch].lpf;
+            }
+          }
+        });
+      } catch (e) {}
       try { scheduleAutosave(); } catch (e) {}
     }
     [en, th, ra, at, rl, kn, mk, tg].forEach(function(el) {
@@ -149,6 +188,19 @@ function setupMixerUi() {
       if (lab) lab.textContent = (mixerState[ch].dsend | 0) + '%';
       try { ensureMixerNodes();
         applyMixerState(); } catch (e) {}
+      // Reapply HPF/LPF frequencies so they stay active after compressor toggle
+      try {
+        ['inst', 'pads', 'bass', 'bassacc', 'drums'].forEach(function(ch) {
+          if (mixNodes && mixNodes[ch]) {
+            if (mixNodes[ch].hpf && mixerState[ch] && mixerState[ch].hpf) {
+              mixNodes[ch].hpf.frequency.value = mixerState[ch].hpf > 5 ? mixerState[ch].hpf : 20;
+            }
+            if (mixNodes[ch].lpf && mixerState[ch] && mixerState[ch].lpf) {
+              mixNodes[ch].lpf.frequency.value = mixerState[ch].lpf;
+            }
+          }
+        });
+      } catch (e) {}
       try { scheduleAutosave(); } catch (e) {}
     });
   });
