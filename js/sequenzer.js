@@ -6116,7 +6116,7 @@ function restoreSeqBank(idx) {
   if (state.seqBanks && state.activeSeqBank != null) {
     state.seqBanks[state.activeSeqBank] = snapshotSeqBank();
   }
-  state.activeSeqBank = idx;
+  state.activeSeqBank = idx; try { applySeqBankColor(idx); } catch (e) {}
   const snap = state.seqBanks && state.seqBanks[idx];
   if (snap && snap.length) {
     state.tracks = JSON.parse(JSON.stringify(snap));
@@ -6366,9 +6366,11 @@ setTimeout(function(){ ensureClipPlaySlots(); renderClipPlaySlots(); }, 500);
 
 function applySeqBankColor(idx) {
   try {
-    const grid = document.getElementById('seq-grid') || document.querySelector('[data-seq-grid]');
+    const grid = document.querySelector('.seq-timeline') || document.querySelector('[class*="seq-"]') || document.getElementById('sequencer-body');
     if (!grid) return;
     grid.classList.remove('seq-bank-a', 'seq-bank-b', 'seq-bank-c', 'seq-bank-d');
     grid.classList.add('seq-bank-' + 'abcd'[idx || 0]);
   } catch (e) {}
 }
+
+setTimeout(function(){ try { applySeqBankColor(state.activeSeqBank || 0); } catch (e) {} }, 500);
