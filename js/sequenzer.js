@@ -3660,7 +3660,7 @@ function applyProject(data, silent) {
   if (data.isLooping != null) state.isLooping = !!data.isLooping;
   if (data.sequencerPower != null) state.sequencerPower = !!data.sequencerPower;
   if (data.seqBanks) state.seqBanks = data.seqBanks;
-  if (data.activeSeqBank != null) state.activeSeqBank = data.activeSeqBank;
+  if (data.activeSeqBank != null) try { applySeqBankColor(arguments[0]); } catch (e) {} state.activeSeqBank = data.activeSeqBank;
   if (data.sequencerFollowTransport != null) state.sequencerFollowTransport = !!data.sequencerFollowTransport;
   if (data.metronome != null) state.metronome = !!data.metronome;
   if (data.selectedTrackIdx != null) state.selectedTrackIdx = data.selectedTrackIdx | 0;
@@ -6103,7 +6103,7 @@ function updatePianoRollPlayhead() {
 
 // ========== SEQ BANKS A B C D ==========
 if (!state.seqBanks) state.seqBanks = [null, null, null, null];
-if (state.activeSeqBank == null) state.activeSeqBank = 0;
+if (state.activeSeqBank == null) try { applySeqBankColor(arguments[0]); } catch (e) {} state.activeSeqBank = 0;
 
 function snapshotSeqBank() {
   try {
@@ -6116,7 +6116,7 @@ function restoreSeqBank(idx) {
   if (state.seqBanks && state.activeSeqBank != null) {
     state.seqBanks[state.activeSeqBank] = snapshotSeqBank();
   }
-  state.activeSeqBank = idx; try { applySeqBankColor(idx); } catch (e) {}
+  try { applySeqBankColor(arguments[0]); } catch (e) {} state.activeSeqBank = idx; try { applySeqBankColor(idx); } catch (e) {}
   const snap = state.seqBanks && state.seqBanks[idx];
   if (snap && snap.length) {
     state.tracks = JSON.parse(JSON.stringify(snap));
@@ -6384,3 +6384,18 @@ setTimeout(function(){
     });
   } catch (e) {}
 }, 600);
+
+// Keep bank color after grid re-renders
+setInterval(function(){
+  try {
+    const idx = state.activeSeqBank || 0;
+    const mod = document.querySelector('[data-module="sequencer"]');
+    if (!mod) return;
+    const body = mod.querySelector('.module-body') || mod;
+    const cls = 'seq-bank-' + 'abcd'[idx];
+    if (!body.classList.contains(cls)) {
+      body.classList.remove('seq-bank-a', 'seq-bank-b', 'seq-bank-c', 'seq-bank-d');
+      body.classList.add(cls);
+    }
+  } catch (e) {}
+}, 300);
