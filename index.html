@@ -52,6 +52,7 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
     <link rel="stylesheet" href="design.css?v=9">
 </head><body class="min-h-screen flex flex-col text-xs sm:text-sm antialiased">
 <div id="cm-build-badge" style="position:fixed;z-index:999999;top:6px;right:6px;padding:4px 8px;border-radius:6px;background:#022c22;color:#6ee7b7;font:11px/1.2 ui-monospace,monospace;border:1px solid #064e3b;pointer-events:none;opacity:.9">build 1.1-live-httpfix</div><header class="sticky top-0 z-40 glass-panel border-b border-slate-800/90 px-3 py-2.5"><div class="max-w-[1920px] mx-auto flex flex-wrap items-start justify-between gap-x-2 gap-y-1.5"><div class="flex items-center gap-2.5 min-w-[140px] pt-1"><div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 via-sky-500 to-violet-600 flex items-center justify-center shadow-neon-cyan shrink-0 ring-1 ring-white/10"><svg class="w-4.5 h-4.5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg></div><div><div class="flex items-center gap-1.5"><h1 class="font-extrabold tracking-[0.12em] text-sm bg-clip-text text-transparent bg-gradient-to-r from-cyan-200 via-white to-violet-300">CHORDMATRIX <span class="text-cyan-400 font-mono text-[10px] tracking-widest">PRO 1.1 LIVE</span></h1></div><a href="https://www.jens-schumann.com" target="_blank" rel="noopener noreferrer" style="margin-left:10px" class="brand-link block text-[10px] font-mono leading-tight mt-0.5">by jens-schumann.com</a></div></div><div class="flex-1 flex justify-center min-w-0"><div class="flex flex-col items-start gap-1.5"><div class="flex flex-wrap items-center gap-2 bg-studio-950 px-2.5 py-1 rounded-xl border border-slate-800 shadow-inner"><div class="flex flex-col items-center px-1"><span class="text-[8px] font-mono uppercase tracking-widest text-slate-500">POSITION</span><div id="lcd-position" class="font-mono text-sm font-bold text-cyan-400 tracking-wider leading-none">01.1.01</div></div><div class="flex flex-col items-center gap-0.5 px-1.5 border-x border-slate-800"><div class="flex gap-1" id="beat-leds"><span class="w-2 h-2 rounded-full bg-slate-800 transition-all"></span><span class="w-2 h-2 rounded-full bg-slate-800 transition-all"></span><span class="w-2 h-2 rounded-full bg-slate-800 transition-all"></span><span class="w-2 h-2 rounded-full bg-slate-800 transition-all"></span></div><div class="flex items-center gap-1"><button id="btn-metronome" class="text-[9px] font-mono text-slate-400 hover:text-cyan-300 transition" title="Metronom an/aus">CLICK</button><button id="btn-metro-cfg" class="text-[10px] font-mono text-slate-400 hover:text-cyan-300 transition leading-none" title="Metronom-Einstellungen: Klang, Unterteilung, Vorzähler, Betonung">⚙</button><div class="flex flex-col w-12" title="Metronom-Lautstärke (unabhängig vom Master)"><span id="val-metro" class="text-[8px] font-mono text-slate-500 text-center leading-none">70%</span><input id="input-metro-vol" type="range" min="0" max="100" value="70" class="w-full"></div></div></div><div class="flex flex-col px-1"><label for="input-bpm" class="text-[8px] font-mono uppercase tracking-widest text-slate-500">BPM</label><div class="flex items-center gap-1"><input id="input-bpm" type="number" min="40" max="240" value="116" class="w-12 bg-studio-900 border border-slate-700 rounded px-1 py-0.5 font-mono font-bold text-emerald-400 text-xs focus:outline-none focus:border-cyan-400"><button id="btn-tap-tempo" class="px-1 py-0.5 rounded bg-slate-800 hover:bg-lime-500/25 text-lime-300 border border-slate-700 font-mono text-[9px] font-bold" title="Tap Tempo">TAP</button></div></div><div class="flex flex-col px-1"><label for="select-timesig" class="text-[8px] font-mono uppercase tracking-widest text-slate-500">TAKT</label><select id="select-timesig" class="bg-studio-900 border border-slate-700 rounded px-1 py-0.5 font-mono font-bold text-amber-300 text-xs focus:outline-none focus:border-cyan-400 min-w-[3.25rem]" title="Taktart (global)"><option value="4/4" selected>4/4</option><option value="3/4">3/4</option><option value="2/4">2/4</option><option value="5/4">5/4</option><option value="6/4">6/4</option><option value="7/4">7/4</option><option value="5/8">5/8</option><option value="6/8">6/8</option><option value="7/8">7/8</option><option value="9/8">9/8</option><option value="12/8">12/8</option></select></div><div class="hidden sm:flex flex-col w-16 px-1"><div class="flex justify-between text-[8px] font-mono text-slate-400"><span>SWING</span><span id="val-swing">0%</span></div><input id="input-swing" type="range" min="0" max="60" value="0" class="w-full"></div><div class="flex flex-col w-14 px-1 border-l border-slate-800"><div class="flex justify-between text-[8px] font-mono text-slate-400"><span>MASTER</span><span id="val-master">85%</span></div><input id="input-master" type="range" min="0" max="100" value="85" class="w-full"></div><div class="flex flex-col w-14 px-1"><div class="flex justify-between text-[8px] font-mono text-slate-400"><span>RVRB</span><span id="val-reverb">25%</span></div><input id="input-reverb" type="range" min="0" max="100" value="25" class="w-full"></div><div class="flex flex-col px-1"><span class="text-[8px] font-mono text-slate-400">HALL</span><select id="select-reverb-preset" class="bg-studio-900 text-[10px] text-cyan-300 border border-slate-700 rounded px-0.5 py-0.5 max-w-[72px] focus:outline-none"><option value="room">Room</option><option value="club">Club</option><option value="hall" selected>Hall</option><option value="church">Kirche</option><option value="plate">Plate</option><option value="cave">Cave</option></select></div><div class="flex flex-col w-14 px-1"><div class="flex justify-between text-[8px] font-mono text-slate-400"><span>DELAY</span><span id="val-delay">0%</span></div><input id="input-delay" type="range" min="0" max="100" value="0" class="w-full"></div><div class="flex flex-col gap-0.5 px-1 border-l border-slate-800 self-center justify-center"><div class="flex items-center gap-1"><span id="led-midi-in" class="w-1.5 h-1.5 rounded-full bg-slate-700"></span><select id="select-midi-in" class="bg-studio-900 text-[10px] text-cyan-300 border border-slate-700 rounded px-1 py-0.5 max-w-[110px] focus:outline-none"><option value="none">MIDI In</option><option value="all">Alle Ins</option></select></div><div class="flex items-center gap-1"><span id="led-midi-out" class="w-1.5 h-1.5 rounded-full bg-slate-700"></span><select id="select-midi-clock-out" class="bg-studio-900 text-[10px] text-purple-300 border border-slate-700 rounded px-1 py-0.5 max-w-[110px] focus:outline-none"><option value="none">CLK Out</option></select></div></div><div class="flex items-center self-center px-1 border-l border-slate-800"><canvas id="spectrum-canvas" width="110" height="36" class="rounded-lg bg-studio-950 border border-slate-800 hidden sm:block" title="Spectrum"></canvas></div><div class="flex items-center self-center gap-1.5 px-1 border-l border-slate-800"><div id="live-chord-display" title="Aktuell gespielter Akkord (Sequenz / Pad)"><span id="live-chord-src">—</span><span id="live-chord-name">—</span></div><button type="button" id="btn-panic" class="px-2 py-1.5 rounded-md bg-rose-600/30 hover:bg-rose-600/50 text-rose-200 border border-rose-500/50 font-mono text-[10px] font-bold transition" title="Alle Sounds sofort stoppen">PANIC</button></div></div><div class="flex flex-wrap items-center gap-1 bg-studio-950/90 px-1.5 py-1 rounded-xl border border-slate-800"><button id="btn-play" class="flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-semibold text-xs transition active:scale-95"><svg id="icon-play" class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span id="label-play">START</span></button><button id="btn-stop" class="flex items-center gap-1 px-2 py-1 ml-[5px] rounded-md bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs transition"><svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg><span>STOP</span></button><button id="btn-record" class="flex items-center gap-1 px-2 py-1 ml-[5px] rounded-md bg-slate-800/80 hover:bg-rose-500/20 text-slate-300 border border-slate-700 font-semibold text-xs transition"><span class="w-2 h-2 rounded-full bg-rose-500 inline-block"></span><span>REC</span></button><button id="btn-loop" class="flex items-center gap-1 px-2 py-1 ml-[5px] rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 font-semibold text-xs transition"><span>LOOP</span></button><div class="w-px h-5 bg-slate-700 mx-0.5"></div><label class="flex items-center gap-1 text-[10px] font-mono text-slate-400 px-1">
+<<<<<<< HEAD
                         BARS
                         <input id="input-bars" type="number" min="1" max="256" value="4" class="w-10 bg-studio-900 border border-slate-700 rounded px-1 py-0.5 text-cyan-300 font-mono text-xs"></label><label class="flex items-center gap-1 text-[10px] font-mono text-slate-400 px-1">
                         SNAP
@@ -131,6 +132,102 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
     <div class="flex gap-1 items-center">
       <span id="midi-freeze-label" class="flex-1 text-[10px] font-mono text-slate-400">—</span>
       <button id="btn-midi-learn-freeze" class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px]">Learn</button>
+    </div>
+  </div>
+</div>
+<div class="glass-card rounded-xl p-3 border border-slate-800 mt-2">
+  <div class="flex items-center gap-2 mb-2.5">
+    <span class="w-2 h-2 rounded-full bg-violet-400 shadow-[0_0_8px_rgba(167,139,250,0.6)] shrink-0"></span>
+    <h3 class="font-bold text-[11px] uppercase tracking-widest text-slate-100">Velocity Curves &amp; Aftertouch</h3>
+  </div>
+  <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+    <div class="min-w-0">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-[9px] font-mono uppercase tracking-widest text-slate-400">Velocity Curve</span>
+        <select id="vel-curve" class="bg-studio-950 border border-slate-700 rounded px-1.5 py-0.5 text-[10px] font-mono text-cyan-300 focus:outline-none focus:border-cyan-400" title="Kurven-Preset">
+          <option value="linear" selected>Linear</option>
+          <option value="soft">Soft</option>
+          <option value="hard">Hard</option>
+          <option value="scurve">S-Curve</option>
+          <option value="expand">Expand</option>
+          <option value="compress">Compress</option>
+          <option value="custom">Custom</option>
+        </select>
+      </div>
+      <canvas id="vel-curve-canvas" class="w-full rounded-lg border border-slate-800 bg-studio-950 block" style="height:150px;cursor:crosshair;touch-action:none;"></canvas>
+      <p class="text-[9px] font-mono text-slate-500 mt-1">Ziehen: Punkt &middot; Doppelklick: hinzuf&uuml;gen &middot; Rechtsklick: entfernen</p>
+      <div class="flex flex-wrap items-center gap-1 mt-1.5">
+        <button type="button" class="vel-preset-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-cyan-500/20 text-slate-300 border border-slate-700 font-mono text-[10px]" data-vel-preset="linear">Linear</button>
+        <button type="button" class="vel-preset-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-cyan-500/20 text-slate-300 border border-slate-700 font-mono text-[10px]" data-vel-preset="soft">Soft</button>
+        <button type="button" class="vel-preset-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-cyan-500/20 text-slate-300 border border-slate-700 font-mono text-[10px]" data-vel-preset="hard">Hard</button>
+        <button type="button" class="vel-preset-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-cyan-500/20 text-slate-300 border border-slate-700 font-mono text-[10px]" data-vel-preset="scurve">S-Curve</button>
+        <button type="button" class="vel-preset-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-cyan-500/20 text-slate-300 border border-slate-700 font-mono text-[10px]" data-vel-preset="expand">Expand</button>
+        <button type="button" class="vel-preset-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-cyan-500/20 text-slate-300 border border-slate-700 font-mono text-[10px]" data-vel-preset="compress">Compress</button>
+        <button type="button" id="btn-vel-reset" class="ml-auto px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 font-mono text-[10px]" title="Kurve, Min/Max und Tiefe zur&uuml;cksetzen">Reset</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2 mt-2">
+        <div>
+          <label class="block text-[9px] font-mono uppercase tracking-widest text-slate-500 mb-0.5">Min Out</label>
+          <input id="vel-min" type="number" min="1" max="127" value="1" class="w-full bg-studio-950 border border-slate-700 rounded px-2 py-1 font-mono text-xs text-cyan-300 focus:outline-none focus:border-cyan-400">
+        </div>
+        <div>
+          <label class="block text-[9px] font-mono uppercase tracking-widest text-slate-500 mb-0.5">Max Out</label>
+          <input id="vel-max" type="number" min="1" max="127" value="127" class="w-full bg-studio-950 border border-slate-700 rounded px-2 py-1 font-mono text-xs text-cyan-300 focus:outline-none focus:border-cyan-400">
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 mt-2">
+        <label class="flex items-center gap-1 text-[10px] font-mono text-slate-300 cursor-pointer"><input type="checkbox" id="vel-apply-midi" checked class="rounded border-slate-600"> MIDI-In</label>
+        <label class="flex items-center gap-1 text-[10px] font-mono text-slate-300 cursor-pointer"><input type="checkbox" id="vel-apply-kb" checked class="rounded border-slate-600"> Keyboard</label>
+        <label class="flex items-center gap-1 text-[10px] font-mono text-slate-300 cursor-pointer"><input type="checkbox" id="vel-apply-pads" checked class="rounded border-slate-600"> Pads</label>
+        <span id="vel-curve-live" class="ml-auto text-[10px] font-mono text-emerald-300">in 64 &rarr; out 64</span>
+      </div>
+    </div>
+    <div class="min-w-0">
+      <span class="block text-[9px] font-mono uppercase tracking-widest text-slate-400 mb-1.5">Aftertouch / Channel Pressure</span>
+      <label class="flex items-center gap-1.5 text-[11px] font-mono text-slate-200 cursor-pointer mb-2"><input type="checkbox" id="at-enabled" checked class="rounded border-slate-600"> Enable Aftertouch</label>
+      <div class="mb-2">
+        <label class="block text-[9px] font-mono uppercase tracking-widest text-slate-500 mb-0.5">Map To</label>
+        <select id="at-target" class="w-full bg-studio-950 border border-slate-700 rounded px-2 py-1 text-xs text-cyan-300 focus:outline-none focus:border-cyan-400">
+          <option value="both" selected>Filter + Volume</option>
+          <option value="filter">Nur Filter</option>
+          <option value="volume">Nur Volume</option>
+        </select>
+      </div>
+      <div class="mb-2">
+        <div class="flex justify-between text-[9px] font-mono uppercase tracking-widest text-slate-500 mb-0.5"><span>Amount</span><span id="at-depth-val" class="text-cyan-300">70%</span></div>
+        <input id="at-depth" type="range" min="0" max="100" value="70" class="w-full">
+      </div>
+      <div class="mb-2">
+        <label class="block text-[9px] font-mono uppercase tracking-widest text-slate-500 mb-0.5">Curve</label>
+        <select id="at-curve" class="w-full bg-studio-950 border border-slate-700 rounded px-2 py-1 text-xs text-cyan-300 focus:outline-none focus:border-cyan-400">
+          <option value="linear" selected>Linear</option>
+          <option value="soft">Soft</option>
+          <option value="hard">Hard</option>
+          <option value="scurve">S-Curve</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
+        <div>
+          <label class="block text-[9px] font-mono uppercase tracking-widest text-slate-500 mb-0.5">Priority</label>
+          <select id="at-prefer" class="w-full bg-studio-950 border border-slate-700 rounded px-2 py-1 text-xs text-amber-300 focus:outline-none focus:border-cyan-400">
+            <option value="poly" selected>Poly preferred</option>
+            <option value="channel">Channel preferred</option>
+            <option value="max">Der st&auml;rkere (Max)</option>
+          </select>
+        </div>
+        <div class="flex flex-col gap-1 justify-center">
+          <label class="flex items-center gap-1.5 text-[10px] font-mono text-slate-300 cursor-pointer"><input type="checkbox" id="at-poly-on" checked class="rounded border-slate-600"> Poly AT</label>
+          <label class="flex items-center gap-1.5 text-[10px] font-mono text-slate-300 cursor-pointer"><input type="checkbox" id="at-ch-on" checked class="rounded border-slate-600"> Channel AT</label>
+          <label class="flex items-center gap-1.5 text-[10px] font-mono text-slate-300 cursor-pointer" title="Aftertouch an MIDI-Out weiterleiten"><input type="checkbox" id="at-forward" checked class="rounded border-slate-600"> MIDI-Out</label>
+        </div>
+      </div>
+      <button type="button" id="btn-at-learn" class="w-full px-2 py-2 rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white font-mono text-xs font-bold transition">MIDI Learn Aftertouch</button>
+      <div id="at-learn-status" class="mt-1.5 text-[10px] font-mono text-slate-500 text-center"></div>
+      <div class="mt-2">
+        <div class="flex justify-between items-center text-[9px] font-mono uppercase tracking-widest text-slate-500 mb-0.5"><span>Live Pressure</span><span id="at-live-val" class="font-mono text-[10px] text-slate-500">0</span></div>
+        <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div id="at-pressure-bar" class="h-full bg-gradient-to-r from-cyan-500 to-cyan-300 transition-all" style="width:0%"></div></div>
+        <div class="text-right"><span id="at-pressure-num" class="text-[9px] font-mono text-slate-500">0</span></div>
+      </div>
     </div>
   </div>
 </div>
@@ -576,3 +673,5 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
                         Quantize 1/16
                     </label><label class="flex items-center gap-1.5 text-slate-300 cursor-pointer" title="Gleichzeitige Noten als Akkord-Clips (editierbar) statt einer langen Piano-Roll"><input type="checkbox" id="midi-import-chords" class="rounded border-slate-600 bg-studio-900 text-purple-500" checked>
                         Als Akkord-Clips (Arp zusammenfassen)
+=======
+>>>>>>> 0997c31e331d4e4b2d1bd3596e74ae36e7d88a20
