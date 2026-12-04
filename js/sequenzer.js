@@ -1598,7 +1598,27 @@ function sendMidiClockStop() {
   midiLogInfo('MIDI-Clock: Stop -> ' + out.name);
 }
 
+// Audio-Unlock: Context wurde evtl. vor der ersten Nutzer-Geste erzeugt (suspended).
+// Einmalige Geste reicht, um ihn zu wecken – danach laeuft Play garantiert mit Sound.
+let _audioUnlockBound = false;
+function bindAudioUnlock() {
+  if (_audioUnlockBound) return;
+  _audioUnlockBound = true;
+  const unlock = () => {
+    try {
+      if (!audioCtx) initAudio();
+      if (audioCtx && audioCtx.state !== 'running') {
+        const p = audioCtx.resume();
+        if (p && typeof p.then === 'function') p.catch(() => {});
+      }
+    } catch (e) {}
+  };
+  ['pointerdown', 'keydown', 'touchstart'].forEach(ev =>
+    document.addEventListener(ev, unlock, { once: true, capture: true }));
+}
+
 function togglePlay() {
+  bindAudioUnlock();
   initAudio();
   state.isPlaying = !state.isPlaying;
   const btnLabel = document.getElementById('label-play');
@@ -1606,7 +1626,18 @@ function togglePlay() {
   if (state.isPlaying) {
     if (btnLabel) btnLabel.textContent = 'PAUSE';
     if (icon) icon.innerHTML = '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>';
-    startSequencerLoop();
+    // Context noch suspended? Erst im Gesture-Kontext wecken, dann starten.
+    let resumed = false;
+    try {
+      if (audioCtx && audioCtx.state !== 'running') {
+        resumed = true;
+        const p = audioCtx.resume();
+        const go = () => { try { if (state.isPlaying) startSequencerLoop(); } catch (e) {} };
+        if (p && typeof p.then === 'function') p.then(go, go);
+        else setTimeout(go, 0);
+      }
+    } catch (e) {}
+    if (!resumed) startSequencerLoop();
   } else {
     if (btnLabel) btnLabel.textContent = 'START';
     if (icon) icon.innerHTML = '<path d="M8 5v14l11-7z"/>';
@@ -1762,7 +1793,7 @@ function schedulerTick() {
       // Modus immer LIVE aus dem Slot lesen, damit Änderungen (auch nach Reload) sofort greifen
       const cpRange = state._clipPlayRange;
       const cpSlot = (cpRange && cpRange.slotIdx != null && state.clipPlaySlots) ? state.clipPlaySlots[cpRange.slotIdx] : null;
-      const cpMode = (cpSlot && cpSlot.mode) || cpRange.mode;
+      const cpMode = (cpSlot && cpSlot.mode) || (cpRange && cpRange.mode);
       if (cpRange && cpRange.active && cpMode !== 'sync' && cpRange.to > cpRange.from) {
         if (sched.nextStep >= cpRange.to) {
           if (cpMode === 'oneshot') {
