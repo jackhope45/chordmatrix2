@@ -159,14 +159,87 @@ function clearPadArp(idx) {
   }
 }
 
-function stopArpLatch() {
-  if (arpLatchState) {
-    if (arpLatchState.timerId) clearInterval(arpLatchState.timerId);
-    if (Array.isArray(arpLatchState.uiTimers)) arpLatchState.uiTimers.forEach(id => clearTimeout(id));
+
+function startArpLatch(notes, engine, arp, midiOut) {
+  stopArpLatch();
+
+  const every = arpEverySteps(arp);
+
+  if (!audioCtx) initAudio();
+  if (!audioCtx) return;
+
+  const st = {
+    notes,
+    engine,
+    arp,
+    midiOut,
+    scheduler: null,
+    uiTimers: [],
+    nextTime: 0,
+    localStep: 0
+  };
+
+  arpLatchState = st;
+
+  const fireAt = (hit, stepDur, when) => {
+    if (!arpLatchState || arpLatchState !== st) return;
+
+    const prevRoute = _audioRoute;
+    const prevDelay = schedDelaySec;
+
+    try {
+      _audioRoute = 'pad';
+      schedDelaySec = Math.max(0, when - audioCtx.currentTime);
+
+      playArpHit(hit, engine, false, stepDur, midiOut);
+    } catch (e) {
+      console.warn('arpLatch hit', e);
+    } finally {
+      _audioRoute = prevRoute;
+      schedDelaySec = prevDelay;
+    }
+
+    const uiDelay = Math.max(
+      0,
+      (when - audioCtx.currentTime) * 1000
+    );
+
+    const uid = setTimeout(() => {
+      if (!arpLatchState || arpLatchState !== st) return;
+
+      try { highlightArpStep(hit.stepIdx); } catch (e) {}
+    }, uiDelay);
+
+    st.uiTimers.push(uid);
+
+    if (st.uiTimers.length > 32) {
+      clearTimeout(st.uiTimers.shift());
+    }
+  };
+
+  st.scheduler = startAudioClockLoop(
+    () => arpStepDurationSec(arp),
+    (when, step) => {
+      if (!arpLatchState || arpLatchState !== st) return;
+
+      const stepDur = arpStepDurationSec(arp);
+
+      if (!(stepDur > 0.001) || !isFinite(stepDur)) return;
+
+      const localStep = Math.round(step * every);
+      const hit = getArpStepNote(notes, arp, localStep);
+
+      if (hit) {
+        fireAt(hit, stepDur, when);
+      }
+    }
+  );
+
+  if (st.scheduler) {
+    st.nextTime = audioCtx.currentTime + 0.05;
   }
-  arpLatchState = null;
-  try { clearArpPlayhead(); } catch (e) {}
 }
+
 const ARP_LATCH_TICK_MS = 30;
 const ARP_LATCH_LOOKAHEAD = 0.12;
 
