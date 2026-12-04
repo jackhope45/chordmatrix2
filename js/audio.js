@@ -1872,12 +1872,12 @@ async function restorePadSamplesFromProject() {
   try { updatePadInspector();
     renderPadMatrix(); } catch (e) {}
 }
-let padHoldState = null;
+let padHoldState = []; // Liste gleichzeitig gehaltener Pads (PAD HOLD)
 
-function stopPadHolds() {
-  if (!padHoldState) return;
-  const prev = padHoldState;
-  padHoldState = null;
+function stopPadHold(idx, bank) {
+  const i = padHoldState.findIndex(h => h.idx === idx && (bank == null || h.bank === bank));
+  if (i < 0) return false;
+  const prev = padHoldState.splice(i, 1)[0];
   if (prev.token) prev.token.alive = false;
   (prev.handles || []).forEach(h => { try { h.stop(); } catch (e) {} });
   try { if (prev.idx != null) stopPadSample(prev.idx); } catch (e) {}
@@ -1885,11 +1885,26 @@ function stopPadHolds() {
     const el = document.querySelector(`[data-pad="${prev.idx}"]`);
     if (el) el.classList.remove('pad-held');
   } catch (e) {}
+  return true;
+}
+
+function stopPadHolds() {
+  if (!padHoldState.length) return;
+  while (padHoldState.length) {
+    const prev = padHoldState.pop();
+    if (prev.token) prev.token.alive = false;
+    (prev.handles || []).forEach(h => { try { h.stop(); } catch (e) {} });
+    try { if (prev.idx != null) stopPadSample(prev.idx); } catch (e) {}
+    try {
+      const el = document.querySelector(`[data-pad="${prev.idx}"]`);
+      if (el) el.classList.remove('pad-held');
+    } catch (e) {}
+  }
   try { clearAllPadFills(); } catch (e) {}
 }
 
 function startPadHold(idx, notes, engine, velocity, midiOut) {
-  stopPadHolds();
+  stopPadHold(idx, state.activeLiveBank); // kein Doppel-Eintrag
   const handles = [];
   const token = { alive: true };
   (notes || []).forEach((n, i) => {
@@ -1912,7 +1927,7 @@ function startPadHold(idx, notes, engine, velocity, midiOut) {
     if (i === 0) startLater();
     else setTimeout(startLater, Math.min(48, i * 10));
   });
-  padHoldState = { idx, bank: state.activeLiveBank, handles, midiOut, token };
+  padHoldState.push({ idx, bank: state.activeLiveBank, handles, midiOut, token });
   const el = document.querySelector(`[data-pad="${idx}"]`);
   if (el && (typeof animationsEnabled === 'function' ? animationsEnabled() : true)) el.classList.add('pad-held');
   startPadFill(idx, 60000, { loop: true });

@@ -211,6 +211,8 @@ const state = {
   keyboardOctave: 0,
   kbLatch: false,
   kbHold: false,
+  padLatch: false,
+  padHold: false,
   kbPadTrigger: false,
   pcKeyboardEnabled: true,
   kbSound: 'pad',

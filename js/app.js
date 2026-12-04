@@ -140,6 +140,35 @@ function setupEventListeners() {
     }
     showToast(state.kbHold ? 'Hold AN – Keyboard & Pads halten' : 'Hold AUS', 'info');
   });
+  document.getElementById('btn-pad-latch')?.addEventListener('click', () => {
+    state.padLatch = !state.padLatch;
+    if (state.padLatch) state.padHold = false;
+    updatePadLatchHoldButtons();
+    if (!state.padLatch) {
+      try { stopPadHolds(); } catch (e) {}
+      try { stopArpLatch(); } catch (e) {}
+    }
+    showToast(state.padLatch ? 'PAD Latch AN – Pad bleibt aktiv bis zum erneuten Auslösen' : 'PAD Latch AUS', 'info');
+  });
+  document.getElementById('btn-pad-hold')?.addEventListener('click', () => {
+    state.padHold = !state.padHold;
+    if (state.padHold) state.padLatch = false;
+    else {
+      try { stopPadHolds(); } catch (e) {}
+      try { if (arpLatchState && arpLatchState.fromGlobalHold) stopArpLatch(); } catch (e) {}
+    }
+    updatePadLatchHoldButtons();
+    showToast(state.padHold ? 'PAD Hold AN – Pad-Noten bleiben gehalten' : 'PAD Hold AUS', 'info');
+  });
+
+  function updatePadLatchHoldButtons() {
+    const l = document.getElementById('btn-pad-latch');
+    const h = document.getElementById('btn-pad-hold');
+    const off = 'px-2 py-1 rounded-md bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 font-mono text-[10px] font-bold transition';
+    const on = 'px-2 py-1 rounded-md bg-cyan-500/30 text-cyan-100 border border-cyan-400/60 font-mono text-[10px] font-bold transition';
+    if (l) l.className = state.padLatch ? on : off;
+    if (h) h.className = state.padHold ? on : off;
+  }
 
   function updateKbOctLabel() {
     const start = Math.max(12, Math.min(60, 36 + (state.keyboardOctave || 0) * 12));
@@ -4325,6 +4354,56 @@ function setupStudioModules() {
     });
   });
   updateMoveButtons();
+  /* Standardlayout: speichern (Shift+Klick / Rechtsklick) und aufrufen (Klick) */
+  const LAYOUT_KEY = 'chordmatrix_module_layout_custom_v1';
+  const captureLayout = () => ({
+    order: listModules().map(m => m.dataset.module),
+    collapse: (() => { const map = {}; root.querySelectorAll('.studio-module[data-module]').forEach(m => { map[m.dataset.module] = m.classList.contains('is-collapsed'); }); return map; })()
+  });
+  const applyLayout = (order, collapse) => {
+    (order || []).forEach(id => {
+      const el = root.querySelector(`[data-module="${id}"]`);
+      if (el) root.appendChild(el);
+    });
+    root.querySelectorAll('.studio-module[data-module]').forEach(mod => {
+      const isCol = !!(collapse && collapse[mod.dataset.module]);
+      mod.classList.toggle('is-collapsed', isCol);
+      const chev = mod.querySelector('.module-chevron');
+      const lab = mod.querySelector('.module-collapse-label');
+      if (chev) chev.textContent = isCol ? '▸' : '▾';
+      if (lab) lab.textContent = isCol ? 'aufklappen' : 'zuklappen';
+    });
+    saveOrder();
+    saveCollapse();
+    updateMoveButtons();
+  };
+  const saveDefaultLayout = () => {
+    try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(captureLayout())); } catch (e) {}
+    showToast('Standardlayout gespeichert', 'success');
+  };
+  const loadDefaultLayout = () => {
+    let layout = null;
+    try { layout = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null'); } catch (e) {}
+    if (layout && Array.isArray(layout.order) && layout.order.length) {
+      applyLayout(layout.order, layout.collapse || {});
+      showToast('Standardlayout geladen', 'success');
+    } else {
+      applyLayout(DEFAULT_MODULE_ORDER.slice(), {});
+      showToast('Werkseinstellung geladen (noch kein Standardlayout gespeichert)', 'info');
+    }
+  };
+  const defBtn = document.getElementById('btn-modules-default-layout');
+  if (defBtn) {
+    defBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (e.shiftKey) saveDefaultLayout(); else loadDefaultLayout();
+    });
+    defBtn.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      saveDefaultLayout();
+    });
+  }
 }
 state.kbPitch = 0;
 state.kbMod = 0;

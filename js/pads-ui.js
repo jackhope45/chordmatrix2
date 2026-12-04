@@ -437,7 +437,7 @@ function triggerPadImpl(idx, velocity = 100) {
     if (cfg && cfg.power) {
       const padDur = (pad.duration != null ? parseFloat(pad.duration) : 1.4) || 1.4;
       let holdMs = padDur * 1000;
-      if (state.kbHold) holdMs = null;
+      if (state.kbHold || state.padHold) holdMs = null;
       startAccompany(pad.root, {
         source: 'pad',
         holdMs: holdMs,
@@ -484,11 +484,12 @@ function triggerPadImpl(idx, velocity = 100) {
   const shouldArp = !!(arpMasterOn && pad.arpOn && arp);
   const latchOn = !!(arp && arp.latch && pad.arpOn && arpMasterOn);
   const holdOn = !!(arp && arp.hold && pad.arpOn && arpMasterOn);
-  if (state.kbHold) {
-    const samePad = padHoldState && padHoldState.idx === idx && padHoldState.bank === state.activeLiveBank;
+  if (state.kbHold || state.padHold) {
+    const heldSamePad = padHoldState.some(h => h.idx === idx && h.bank === state.activeLiveBank);
+    const samePad = heldSamePad;
     const sameArp = arpLatchState && arpLatchState.padIdx === idx && arpLatchState.bank === state.activeLiveBank;
     if (samePad || sameArp) {
-      try { stopPadHolds(); } catch (e) {}
+      try { stopPadHold(idx, state.activeLiveBank); } catch (e) {}
       try { stopArpLatch(); } catch (e) {}
       try { stopAccompany(); } catch (e) {}
       const elH = document.querySelector(`[data-pad="${idx}"]`);
@@ -497,7 +498,6 @@ function triggerPadImpl(idx, velocity = 100) {
       if (state.isRecording) capturePadToTrack(idx);
       return;
     }
-    try { stopPadHolds(); } catch (e) {}
     try { stopArpLatch(); } catch (e) {}
     if (shouldArp && arp) {
       startArpLatch(notes, engine, Object.assign({}, arp, { power: true }), midiOut);
@@ -508,7 +508,7 @@ function triggerPadImpl(idx, velocity = 100) {
         const cycleTicks = Math.max(1, Math.min(16, parseInt(arp.length) || 16));
         startPadFill(idx, cycleTicks * arpStepDurationSec(arp) * 1000, { loop: true });
       }
-      padHoldState = { idx, bank: state.activeLiveBank, handles: [], token: { alive: true }, arpHold: true };
+      padHoldState.push({ idx, bank: state.activeLiveBank, handles: [], token: { alive: true }, arpHold: true });
       const elH = document.querySelector(`[data-pad="${idx}"]`);
       if (elH && (typeof animationsEnabled === 'function' ? animationsEnabled() : true)) elH.classList.add('pad-held');
       highlightKeyboardNotes(notes, 800, pad.root);
@@ -527,8 +527,28 @@ function triggerPadImpl(idx, velocity = 100) {
     if (state.isRecording) capturePadToTrack(idx);
     return;
   }
+  if (state.padLatch) {
+    const samePad = padHoldState.some(h => h.idx === idx && h.bank === state.activeLiveBank);
+    const sameArp = arpLatchState && arpLatchState.padIdx === idx && arpLatchState.bank === state.activeLiveBank;
+    if (samePad || sameArp) {
+      try { stopPadHolds(); } catch (e) {}
+      try { stopArpLatch(); } catch (e) {}
+      showToast('Pad Latch gestoppt', 'info');
+      if (state.isRecording) capturePadToTrack(idx);
+      return;
+    }
+    try { stopPadHolds(); } catch (e) {}
+    try { stopArpLatch(); } catch (e) {}
+    if (!(shouldArp && arp)) {
+      startPadHold(idx, notes, engine, velocity, midiOut);
+      highlightKeyboardNotes(notes, 800, pad.root);
+      showToast('Pad Latch: Pad ' + (idx + 1), 'info');
+      if (state.isRecording) capturePadToTrack(idx);
+      return;
+    }
+  }
   if (shouldArp && arp) {
-    if (latchOn) {
+    if (latchOn || state.padLatch) {
       if (arpLatchState && arpLatchState.padIdx === idx) {
         stopArpLatch();
         showToast('Latch gestoppt', 'info');
