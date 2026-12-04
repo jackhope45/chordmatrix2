@@ -180,10 +180,18 @@ function startArpLatch(notes, engine, arp, midiOut) {
   const fireAt = (hit, stepDur, when) => {
     const base = schedDelaySec;
     const prevRoute = _audioRoute;
+
     schedDelaySec = Math.max(0, when - audioCtx.currentTime);
-    _audioRoute = (st.padIdx != null) ? 'pad' : 'inst';
-    try { playArpHit(hit, engine, false, stepDur, midiOut); } catch (e) { console.warn('arpLatch hit', e); } finally { schedDelaySec = base;
-      _audioRoute = prevRoute; }
+    _audioRoute = 'pad';
+
+    try {
+      playArpHit(hit, engine, false, stepDur, midiOut);
+    } catch (e) {
+      console.warn('arpLatch hit', e);
+    } finally {
+      schedDelaySec = base;
+      _audioRoute = prevRoute;
+    }
     const uiDelay = Math.max(0, (when - audioCtx.currentTime) * 1000);
     const uid = setTimeout(() => {
       if (!arpLatchState || arpLatchState !== st) return;
