@@ -54,6 +54,15 @@ Freue mich auf jeden Fall über euer Feedback und über Anregungen und neue Idee
 *7-Spur-Sequenzer mit Timeline und Piano-Roll*
 
 * **7-Spur-Akkord-Sequenzer** mit visueller Timeline und Clip-Bearbeitung
+* **Modes** One-shot, loop, circle (Kreislauf)
+
+---
+
+### 🎼 CPM CLIP-PLAY-MIDI
+![CPM Ansicht](assets/screenshot-cpm.png)
+*12 Slot Pad Sequenzer Trigger*
+
+* **12 Slot Trigger für Sektionen** mit visueller Timeline und Zeitprognose
 * **Editoren:** Piano-Roll und Step-basierte Bearbeitung
 * **Clip-Handling:** Clips verschieben, verlängern, Mehrfachauswahl sowie Undo/Redo-Funktion
 * **Spur-Kontrolle:** Individuelle Instrumentenzuweisung, Lautstärke, Mute und Solo pro Spur
@@ -97,6 +106,7 @@ Die interne Audio-Engine basiert auf der **Web Audio API** und bietet:
 ---
 
 ### 📝 TEXT TO PAD / CLIP & PROJECT MANAGEMENT
+![Mixer und Effekte](assets/screenshot-texttochord.png)
 * **Text-to-Pad/Clip:** Akkordfolgen direkt aus Textformaten importieren, automatisch Pads/Clips zuordnen und mit Autoscroll-Funktion abspielen (ideal für Songtexte und Tabs)
 * **Projektverwaltung:** JSON-Export und -Import für Einstellungen, Presets und Sequenzer-Clips
 
