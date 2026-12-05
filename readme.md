@@ -2,11 +2,10 @@
   <img src="assets/logofull.jpg" alt="CHORDMATRIX PRO 1.1 LIVE" width="800">
   <p><strong>A versatile browser-based music production and performance environment.</strong></p>
 
-  ![Version](https://shields.io)
+  ![Version](https://jens-schumann.com)
   ![License](https://shields.io)
   ![Web Audio API](https://shields.io)
   ![Web MIDI](https://shields.io)
-  ![PWA](https://shields.io)
 </div>
 
 ---
