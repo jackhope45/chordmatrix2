@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/logo-banner.svg" alt="CHORDMATRIX PRO 1.1 LIVE" width="720">
+  <img src="assets/logofull.jpg" alt="CHORDMATRIX PRO 1.1 LIVE" width="800">
   <p><strong>A versatile browser-based music production and performance environment.</strong></p>
 
   ![Version](https://shields.io)
