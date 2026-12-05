@@ -55,9 +55,9 @@ Freue mich auf jeden Fall auf euer Feedback und eure Anregungen und Ideen.
 
 ### 🎼 CHORD SEQUENCER – Mehrspur-Komposition
 ![Chord Sequencer Ansicht](assets/screenshot-sequencer.png)
-*7-Spur-Sequenzer mit Timeline und Piano-Roll*
+*4 x 7-Spur-Sequenzer mit Timeline und Piano-Roll*
 
-* **7-Spur-Akkord-Sequenzer** mit visueller Timeline und Clip-Bearbeitung für schnelle Songideen
+* **4 x 7-Spur-Akkord-Sequenzer** mit visueller Timeline und Clip-Bearbeitung für schnelle Songideen
 * **Clips verschieben, kopieren oder Lücken mit "Snap" per Rechtsklick ganz einfach schließen
 
 
@@ -65,9 +65,9 @@ Freue mich auf jeden Fall auf euer Feedback und eure Anregungen und Ideen.
 
 ### 🎼 CPM CLIP-PLAY-MIDI
 ![CPM Ansicht](assets/screenshot-cpm.png)
-*12 Slot Sequenzer im Sequenzer Trigger Trick*
+*4 x 12 Slot Sequenzer im Sequenzer, der Trigger Trick!*
 
-* **12 Slot Trigger für Sektionen** mit visueller Timeline und Zeitprognose
+* **4 x 12 Slot Trigger für Sektionen** mit visueller Timeline und Zeitprognose
 * **Lege Bereiche fest wie Intro, Chorus, Verse, Bridge oder lege 4 Versionen parallel an
 * **Trigger per MIDI CC, Note, Prog Change oder einfach per Maus oder Tastatur
 * **Mit "Cirle" geht CPM am Ende automatisch zur nächsten Sektion, "Loop" wiederholt so lange bis der Arzt kommt und mit "Return" geht es nach der Sektion zum Anfang zurück
@@ -87,6 +87,7 @@ Freue mich auf jeden Fall auf euer Feedback und eure Anregungen und Ideen.
 ### 🎹 VIRTUAL KEYBOARD
 * **61-Tasten-Keyboard-Simulation** (spielbar über PC-Tastatur oder externes MIDI-Keyboard)
 * **Hold & Latchmodus
+* **Scale Modus, nie wieder "falsche" Töne spielen mit "Scale Mute" Funktion.
 * **Pitch-Wheel & Mod-Wheel Einstellbar
 * **MIDI Ausgang & Kanal Einstellbar
 * Direkte Ton- und Akkordwiedergabe sowie Nutzung als MIDI-Controller
@@ -109,6 +110,7 @@ Die interne Audio-Engine basiert auf der **Web Audio API** und bietet:
 
 ### 🔌 MIDI CONNECTIVITY
 * **I/O & Routing:** MIDI Input und Output für mehrere Geräte inkl. MIDI-Ausgang-Eingang & Kanalauswahl
+* **RTP MIDI Kompatibel
 * **Steuerung & Sync:** MIDI-Trigger (Pads, Drums, Sequenzer) und MIDI-Clock-Ausgabe
 * **MIDI Lernfunktion für diverse Steuerelemente
 * **PC-Keyboard Shortcut für diverse Funktionen
