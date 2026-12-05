@@ -1,21 +1,26 @@
 <div align="center">
   <img src="assets/logofull.jpg" alt="CHORDMATRIX PRO 1.1 LIVE" width="800">
   <p><strong>A versatile browser-based music production and performance environment.</strong></p>
+    <p><strong>Ein vielseitiges Musik Internet Skript für Programbasierte Musik & Performance.</strong></p>
 
-  ![Version](https://jens-schumann.com)
-  ![License](https://shields.io)
-  ![Web Audio API](https://shields.io)
-  ![Web MIDI](https://shields.io)
 </div>
 
 ---
 
 ![CHORDMATRIX PRO Hauptansicht](assets/screenshot-main.png)
-*Platzhalter: Gesamtansicht der Workstation (Pad Matrix, Sequencer und Mixer)*
+*Gesamtansicht der Workstation (Pad Matrix, Sequencer und Mixer)*
 
-**CHORDMATRIX PRO** ist eine browserbasierte Musik- und MIDI-Workbench für Musiker, Songwriter, Keyboarder und Live-Performer. Das Projekt verbindet Akkordgenerator, Pad-Controller, Drum-Machine, Bassbegleitung, Arpeggiator, Mehrspur-Sequenzer und Mixer in einer gemeinsamen Arbeitsumgebung.
+**CHORDMATRIX PRO** ist eine kostenlose browserbasierte Musik- und MIDI-Workbench für Musiker, Songwriter, Keyboarder und Live-Performer. Das Projekt verbindet Akkordgenerator, Pad-Controller, Drum-Machine, Bassbegleitung, Arpeggiator, Mehrspur-Sequenzer, Sequenz-Clip-Pads und Mixer in einer gemeinsamen Arbeitsumgebung.
 
-Ursprünglich als kleines Hilfswerkzeug zur Erzeugung von MIDI-Akkorden und MIDI-Hex-Daten (z. B. für Controller wie das *M-WAVE SMK37 Elite* oder *JAMJUM JP-1*) entwickelt, ist daraus eine umfangreiche Musik- und Performance-Umgebung entstanden.
+Ursprünglich als kleines Hilfswerkzeug zur Erzeugung von MIDI-Akkorden und MIDI-Hex-Daten (z. B. für Controller wie das *M-VAVE SMK37 Elite* oder *JAMJUM JP-1*) entwickelt, ist daraus eine umfangreiche Musik- und Performance-Umgebung entstanden.
+
+Das Program ist grunsätzlich sofort nach dem entpacken über die index.html verfügbar, aber um alle Funktionen reibungslos zu nutzen sollte es von einem Webserver oder von einem lokalen Testserver wie z.b Python laufen.
+
+Mit Python könnt ihr z.b einfach in das Verzeichnis wechseln in das entpackt wurde und mit "py -m http.server 8000" einen lokalen Webserver auf Port 8000 starten der dann von jedem Browser am besten jedoch Chrome, Opera oder Edge erreichbar ist.
+
+Ich hoffe ihr habt Spaß an meinem ersten offiziellen Software Projekt und schreibt mir bitte gerne eure Erfahrungen oder wenn mal etwas nicht klappt.
+
+Freue mich auf jeden Fall über euer Feedback und über Anregungen und neue Ideen.
 
 ## Inhaltsverzeichnis
 1. [Features & Funktionen](#1-features--funktionen)
@@ -33,7 +38,7 @@ Ursprünglich als kleines Hilfswerkzeug zur Erzeugung von MIDI-Akkorden und MIDI
 
 ### 🎹 PAD MATRIX – Chord & Sample Performance
 ![Pad Matrix Ansicht](assets/screenshot-pad-matrix.png)
-*Platzhalter: 4 × 4 Pad-Matrix und Akkordauswahl*
+*4 × 4 Pad-Matrix und Akkordauswahl*
 
 * **4 × 4 Pad-Matrix** mit insgesamt 16 Pads und vier umschaltbaren Pad-Bänken
 * **Umfangreiche Akkordbibliothek** mit über 30 Akkordtypen (Dur, Moll, Septimen, Nonen, Sus-, Dim-, Aug- sowie Slash-Chords)
@@ -46,7 +51,7 @@ Ursprünglich als kleines Hilfswerkzeug zur Erzeugung von MIDI-Akkorden und MIDI
 
 ### 🎼 CHORD SEQUENCER – Mehrspur-Komposition
 ![Chord Sequencer Ansicht](assets/screenshot-sequencer.png)
-*Platzhalter: 7-Spur-Sequenzer mit Timeline und Piano-Roll*
+*7-Spur-Sequenzer mit Timeline und Piano-Roll*
 
 * **7-Spur-Akkord-Sequenzer** mit visueller Timeline und Clip-Bearbeitung
 * **Editoren:** Piano-Roll und Step-basierte Bearbeitung
@@ -74,7 +79,7 @@ Ursprünglich als kleines Hilfswerkzeug zur Erzeugung von MIDI-Akkorden und MIDI
 
 ### 🔊 AUDIO ENGINE, MIXER & EFFECTS
 ![Mixer und Effekte](assets/screenshot-mixer.png)
-*Platzhalter: Mixer-Ansicht mit Kanal-EQ, Reverb und Delay*
+*Mixer-Ansicht mit Kanal-EQ, Reverb und Delay*
 
 Die interne Audio-Engine basiert auf der **Web Audio API** und bietet:
 * **Klangerzeugung:** Interne Soundwiedergabe, SoundFont-Unterstützung (`.sf2`), WebAudioFont-Instrumente und Instrumentenverwaltung
