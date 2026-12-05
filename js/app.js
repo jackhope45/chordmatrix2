@@ -1173,6 +1173,13 @@ function setupEventListeners() {
     const el = document.getElementById('accomp-swing-val');
     if (el) el.textContent = v + '%';
   });
+  document.getElementById('accomp-midi-port')?.addEventListener('change', (e) => {
+    getAccompConfig().midiPort = e.target.value;
+    showToast('Begleitung MIDI-Out: ' + (e.target.value === 'none' ? 'aus' : e.target.options[e.target.selectedIndex].text), 'info');
+  });
+  document.getElementById('accomp-midi-ch')?.addEventListener('change', (e) => {
+    getAccompConfig().midiCh = parseInt(e.target.value, 10) || 1;
+  });
   document.getElementById('accomp-engine')?.addEventListener('change', (e) => {
     const eng = e.target.value || 'waf-bass';
     getAccompConfig().engine = eng;
@@ -1282,9 +1289,13 @@ function getAccompConfig() {
       noteLen: 82,
       srcPads: true,
       srcKb: true,
-      srcMidi: true
+      srcMidi: true,
+      midiPort: 'none',
+      midiCh: 1
     };
   }
+  if (state.accompany.midiPort == null) state.accompany.midiPort = 'none';
+  if (state.accompany.midiCh == null) state.accompany.midiCh = 1;
   if (state.accompany.noteLen == null) state.accompany.noteLen = 82;
   return state.accompany;
 }
@@ -1388,6 +1399,14 @@ function startAccompany(rootPc, opts) {
     if (midi == null || isNaN(midi)) return;
     if (!accompState || accompState.gen !== gen) return;
     const n = Math.max(0, Math.min(127, midi | 0));
+    // Optionaler MIDI-Out der Begleitautomatik (eigener Anschluss + Kanal, wie beim 61-Tasten-Keyboard)
+    const accMo = (cfg.midiPort && cfg.midiPort !== 'none') ?
+      { port: cfg.midiPort, ch: Math.max(1, Math.min(16, parseInt(cfg.midiCh, 10) || 1)) } : null;
+    const accDelayMs = (when != null && audioCtx && isFinite(when)) ?
+      Math.max(0, (when - audioCtx.currentTime) * 1000) : 0;
+    if (accMo && typeof midiSendNote === 'function') {
+      try { midiSendNote(accMo, n, vel, Math.max(30, durSec * 1000), accDelayMs); } catch (e) {}
+    }
     try {
       if (engine !== 'midi-only') {
         const accPrev = window._accBassActive;

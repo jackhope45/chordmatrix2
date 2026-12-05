@@ -1596,6 +1596,18 @@ function playHeldNote(engine, midiNote, velocity = 100) {
   };
 }
 
+function refreshAccompMidiSelect() {
+  const c = (typeof getAccompConfig === 'function') ? getAccompConfig() : null;
+  if (!c) return;
+  const sel = document.getElementById('accomp-midi-port');
+  if (sel) sel.innerHTML = midiPortOptionsHtml(c.midiPort, 'MIDI-Out: aus');
+  const ch = document.getElementById('accomp-midi-ch');
+  if (ch) {
+    if (!ch.options.length) ch.innerHTML = midiChOptionsHtml(c.midiCh);
+    ch.value = String(c.midiCh || 1);
+  }
+}
+
 function refreshKbMidiSelect() {
   const sel = document.getElementById('select-kb-midi-port');
   if (!sel) return;
@@ -1605,6 +1617,7 @@ function refreshKbMidiSelect() {
     if (!ch.options.length) ch.innerHTML = midiChOptionsHtml(state.kbMidiCh);
     ch.value = String(state.kbMidiCh || 1);
   }
+  try { refreshAccompMidiSelect(); } catch (e) {}
 }
 
 function stopKbHold(midi) {

@@ -1805,7 +1805,7 @@ function schedulerTick() {
             try { pauseSequencerLoop(); } catch (e) {}
             try { updatePlayheadPosition(); } catch (e) {}
             try { updateClipPlayActiveLabel(); } catch (e) {}
-            try { renderClipPlaySlots(); } catch (e) {}
+            try { updateClipPlayHighlight(); } catch (e) {}
             break;
           } else if (cpMode === 'latch' || cpMode === 'momentary') {
             // Circle: nahtlos zum nächsten Slot · Last: nach Sektionsende zurück zu CPM1
@@ -3693,6 +3693,7 @@ function syncAccompUi() {
   cb('accomp-src-pads', c.srcPads);
   cb('accomp-src-kb', c.srcKb);
   cb('accomp-src-midi', c.srcMidi);
+  try { refreshAccompMidiSelect(); } catch (e) {}
   try { populateAccompEngineSelect(); } catch (e) {}
   try { syncDrumUi(); } catch (e) {}
   try { updateAccompPowerUi(); } catch (e) {}
@@ -6358,7 +6359,7 @@ function renderClipPlaySlots() {
         <div class="clip-play-bar absolute inset-y-0 left-0 bg-purple-400/70" style="width:0%" data-cp-bar="${i}"></div>
       </div>
       <div class="flex items-center justify-center py-0.5">
-        <button type="button" data-cp-play="${i}" class="text-[16px] text-cyan-300 hover:text-cyan-100 leading-none" title="Sektion starten">▶</button>
+        <button type="button" data-cp-play="${i}" class="text-[16px] text-cyan-300 hover:text-cyan-100 leading-none" title="Sektion starten / stoppen (2. Klick = Stop)">▶</button>
       </div>
       <div class="flex items-end gap-1 text-[8px] font-mono">
         <div class="flex flex-col items-center w-9">
@@ -6439,6 +6440,25 @@ function renderClipPlaySlots() {
     });
   });
   updateClipPlayActiveLabel();
+}
+
+// Leichtgewichtiges Highlight-Update: schaltet nur die Active-Klassen der vorhandenen
+// Karten um, statt alle 12 Karten (inkl. Noten-Dropdowns) per innerHTML neu zu bauen.
+// Fix für nachhängendes Highlight beim schnellen Umschalten der Clip Play Karten.
+function updateClipPlayHighlight() {
+  const box = document.getElementById('clip-play-slots');
+  if (!box) return;
+  const r = state._clipPlayRange;
+  const kids = box.children;
+  for (let i = 0; i < kids.length; i++) {
+    const card = kids[i];
+    const active = !!(r && r.active && r.slotIdx === i);
+    card.classList.toggle('border-purple-400', active);
+    card.classList.toggle('bg-purple-500/10', active);
+    card.classList.toggle('shadow-[0_0_12px_rgba(168,85,247,0.35)]', active);
+    card.classList.toggle('border-purple-500/40', !active);
+    card.classList.toggle('bg-studio-900', !active);
+  }
 }
 
 function updateClipPlayActiveLabel() {
@@ -6608,7 +6628,7 @@ function clipPlayCircleAdvance(prevIdx, targetIdx) {
   const nextMode = returning ? (slot.mode || 'loop') : 'latch';
   state._clipPlayRange = { from: fromStep, to: toStep, mode: nextMode, active: true, slotIdx: nextIdx, bank: slot.bank };
   try { updateClipPlayActiveLabel(); } catch (e) {}
-  try { renderClipPlaySlots(); } catch (e) {}
+  try { updateClipPlayHighlight(); } catch (e) {}
   return fromStep;
 }
 
@@ -6641,13 +6661,8 @@ function triggerClipPlaySlot(slot, idx) {
   if (!slot) return;
   const active = state._clipPlayRange;
   const isThisActive = active && active.active && active.slotIdx === idx;
-  // Circle: erneutes Triggern stoppt die Sektion
-  if (slot.mode === 'latch' && isThisActive) { stopClipPlaySlot(slot, idx); return; }
-  // Last: erneutes Triggern (zweiter Klick auf ▶ oder zweiter Trigger) stoppt ebenfalls
-  if (slot.mode === 'momentary' && isThisActive) { stopClipPlaySlot(slot, idx); return; }
-  // One-Shot: wiederholtes Triggern (z. B. andauernder CC-Wert) ignorieren,
-  // sonst startet die Sektion ständig neu und läuft "ewig" weiter
-  if (slot.mode === 'oneshot' && isThisActive) { return; }
+  // Zweiter Klick auf ▶ (oder erneuter Trigger) einer laufenden Sektion = Stop
+  if (isThisActive) { stopClipPlaySlot(slot, idx); return; }
   // Sync: nur Bank umschalten, Transport läuft weiter
   if (slot.mode === 'sync') {
     if (slot.bank != null && slot.bank !== (state.activeSeqBank | 0)) {
@@ -6655,7 +6670,7 @@ function triggerClipPlaySlot(slot, idx) {
     }
     state._clipPlayRange = { mode: 'sync', active: true, bank: slot.bank, slotIdx: idx };
     try { showToast('Clip Play Sync · Bank ' + 'ABCD'[slot.bank || 0], 'info'); } catch (e) {}
-    renderClipPlaySlots();
+    updateClipPlayHighlight();
     return;
   }
   // Bank wechseln, falls nötig
@@ -6675,13 +6690,29 @@ function triggerClipPlaySlot(slot, idx) {
   if (!state.isPlaying) togglePlay();
   try { seekToStep(fromStep, { snap: false }); } catch (e) {}
   try { showToast('Clip Play · Bank ' + 'ABCD'[slot.bank || 0] + ' · Takt ' + (slot.fromBar || 1) + '-' + (slot.toBar || 16), 'info'); } catch (e) {}
-  renderClipPlaySlots();
+  updateClipPlayHighlight();
 }
 
 function stopClipPlaySlot(slot, idx) {
-  if (state._clipPlayRange) state._clipPlayRange.active = false;
+  const r = state._clipPlayRange;
+  if (r) r.active = false;
+  const wasSync = !!(r && r.mode === 'sync');
+  if (!wasSync) {
+    // Sektion wirklich stoppen: Transport anhalten, Noten killen, Playhead zurück zum Sektionsanfang
+    // (wie im One-Shot-Modus – sonst lief der Sequenzer nach dem Deaktivieren einfach projektweit weiter)
+    const fromStep = r ? r.from : 0;
+    state._clipPlayRange = null;
+    if (state.isPlaying) {
+      try { togglePlay(); } catch (e) { try { pauseSequencerLoop(); } catch (e2) {} }
+    }
+    try { state.currentStep = fromStep; } catch (e) {}
+    try { killAllVoices(); } catch (e) {}
+    try { midiPanic(); } catch (e) {}
+    try { updatePlayheadPosition(); } catch (e) {}
+  }
   try { showToast('Clip Play gestoppt', 'info'); } catch (e) {}
-  renderClipPlaySlots();
+  try { updateClipPlayActiveLabel(); } catch (e) {}
+  updateClipPlayHighlight();
 }
 
 // Add slot button
