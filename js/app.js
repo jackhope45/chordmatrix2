@@ -1191,10 +1191,16 @@ function setupEventListeners() {
     const el = document.getElementById('accomp-notelen-val');
     if (el) el.textContent = v + '%';
   });
-  document.getElementById('accomp-volume')?.addEventListener('input', (e) => {
+  document.getElementById('accomp-volume-hdr')?.addEventListener('input', (e) => {
     const v = parseInt(e.target.value, 10) || 0;
     getAccompConfig().volume = v;
-    const el = document.getElementById('accomp-vol-val');
+    const el = document.getElementById('accomp-vol-hdr-val');
+    if (el) el.textContent = v + '%';
+  });
+  document.getElementById('accomp-humanize')?.addEventListener('input', (e) => {
+    const v = parseInt(e.target.value, 10) || 0;
+    getAccompConfig().humanize = v;
+    const el = document.getElementById('accomp-humanize-val');
     if (el) el.textContent = v + '%';
   });
   document.getElementById('accomp-src-pads')?.addEventListener('change', (e) => { getAccompConfig().srcPads = !!e.target.checked; if (!e.target.checked) { try { stopAccompany(); } catch (err) {} } });
@@ -1291,11 +1297,13 @@ function getAccompConfig() {
       srcKb: true,
       srcMidi: true,
       midiPort: 'none',
-      midiCh: 1
+      midiCh: 1,
+      humanize: 0
     };
   }
   if (state.accompany.midiPort == null) state.accompany.midiPort = 'none';
   if (state.accompany.midiCh == null) state.accompany.midiCh = 1;
+  if (state.accompany.humanize == null) state.accompany.humanize = 0;
   if (state.accompany.noteLen == null) state.accompany.noteLen = 82;
   return state.accompany;
 }
@@ -1390,20 +1398,38 @@ function startAccompany(rootPc, opts) {
   const swingPct = Math.max(0, Math.min(60, parseInt(cfg.swing, 10) || 0)) / 100;
   const mode = cfg.mode || 'rootbeat';
   const engine = cfg.engine || 'waf-bass';
-  const vel = Math.max(1, Math.min(127, Math.round((cfg.volume != null ? cfg.volume : 85) * 1.27)));
   const rootNote = rootMidiFromPc(rootPc, cfg.octave);
   const timers = [];
   const intervals = [];
   const gen = (startAccompany._gen = (startAccompany._gen || 0) + 1);
-  const playBassNote = (midi, durSec, when) => {
+  const playBassNote = (midi, durSec, when, accent) => {
     if (midi == null || isNaN(midi)) return;
     if (!accompState || accompState.gen !== gen) return;
-    const n = Math.max(0, Math.min(127, midi | 0));
+    const n0 = Math.max(0, Math.min(127, midi | 0));
+    // Volume LIVE je Note lesen, damit der Regler auch bei laufender Begleitung sofort greift
+    const volNow = Math.max(0, Math.min(100, parseInt((cfg.volume != null ? cfg.volume : 85), 10) || 85));
+    let vel = Math.max(1, Math.min(127, Math.round(volNow * 1.27)));
+    // Akzent: betonte Zählzeiten (Musteranfang / zweite Viertel) lauter
+    if (accent) vel = Math.min(127, Math.round(vel * 1.25));
+    // Humanize: Velo ±120, Timing bis +200ms, Pitch nur dezent (max ±1.2 Halbtöne = 10% des alten Bereichs)
+    const hz = Math.max(0, Math.min(100, parseInt(cfg.humanize, 10) || 0));
+    let n = n0;
+    let humDelayMs = 0;
+    let humWhen = when;
+    if (hz > 0) {
+      vel = Math.max(1, Math.min(127, Math.round(vel + (Math.random() * 2 - 1) * (hz * 1.2))));
+      const maxPitch = (hz / 100) * 1.2;
+      if (Math.random() >= 0.35) {
+        n = Math.max(0, Math.min(127, n0 + Math.round((Math.random() * 2 - 1) * maxPitch)));
+      }
+      humDelayMs = Math.round(Math.random() * hz * 2);
+      if (humWhen != null && audioCtx && isFinite(humWhen)) humWhen = humWhen + humDelayMs / 1000;
+    }
     // Optionaler MIDI-Out der Begleitautomatik (eigener Anschluss + Kanal, wie beim 61-Tasten-Keyboard)
     const accMo = (cfg.midiPort && cfg.midiPort !== 'none') ?
       { port: cfg.midiPort, ch: Math.max(1, Math.min(16, parseInt(cfg.midiCh, 10) || 1)) } : null;
-    const accDelayMs = (when != null && audioCtx && isFinite(when)) ?
-      Math.max(0, (when - audioCtx.currentTime) * 1000) : 0;
+    const accDelayMs = ((humWhen != null && audioCtx && isFinite(humWhen)) ?
+      Math.max(0, (humWhen - audioCtx.currentTime) * 1000) : 0) + (humWhen == null ? humDelayMs : 0);
     if (accMo && typeof midiSendNote === 'function') {
       try { midiSendNote(accMo, n, vel, Math.max(30, durSec * 1000), accDelayMs); } catch (e) {}
     }
@@ -1412,7 +1438,7 @@ function startAccompany(rootPc, opts) {
         const accPrev = window._accBassActive;
         const delayPrev = schedDelaySec;
         let h = null;
-        try { window._accBassActive = true; if (when != null && audioCtx) schedDelaySec = Math.max(0, when - audioCtx.currentTime);
+        try { window._accBassActive = true; if (humWhen != null && audioCtx) schedDelaySec = Math.max(0, humWhen - audioCtx.currentTime);
           h = playNoteByEngine(engine, n, durSec, vel, true); } finally { window._accBassActive = accPrev;
           schedDelaySec = delayPrev; }
         if (h) { accompHandles.push(h); if (accompHandles.length > 24) accompHandles.shift(); }
@@ -1431,7 +1457,7 @@ function startAccompany(rootPc, opts) {
   const noteDur = Math.max(0.08, (beatMs / 1000) * noteLenPct);
   accompState = { timers, intervals, rootPc, source: src, gen, rootNote, scheduler: null };
   if (mode === 'root') {
-    playBassNote(rootNote, Math.max(0.2, noteDur));
+    playBassNote(rootNote, Math.max(0.2, noteDur), null, true);
     const st = document.getElementById('accomp-status');
     if (st) st.textContent = 'Root ' + (NOTE_NAMES[((rootPc % 12) + 12) % 12]);
     if (!continuous) {
@@ -1448,16 +1474,16 @@ function startAccompany(rootPc, opts) {
   };
   if (mode === 'rootbeat') {
     if (continuous) {
-      accompState.scheduler = startAudioClockLoop(stepN => swingDelay(stepN), (when) => playBassNote(rootNote, noteDur, when));
+      accompState.scheduler = startAudioClockLoop(stepN => swingDelay(stepN), (when, stepIdx) => playBassNote(rootNote, noteDur, when, (stepIdx % beatsBar) === 0));
     } else {
       const beats = Math.max(1, Math.round(totalMs / beatMs));
       const events = [];
       let elapsed = 0;
       for (let b = 0; b < beats; b++) {
         if (b > 0) elapsed += swingDelay(b);
-        events.push({ at: elapsed / 1000, note: rootNote });
+        events.push({ at: elapsed / 1000, note: rootNote, accent: (b % beatsBar) === 0 });
       }
-      accompState.scheduler = scheduleAudioClockSequence(events, (ev, when) => playBassNote(ev.note, noteDur, when), (lastWhen) => {
+      accompState.scheduler = scheduleAudioClockSequence(events, (ev, when) => playBassNote(ev.note, noteDur, when, ev.accent), (lastWhen) => {
         if (accompState && accompState.gen === gen) { const wait = Math.max(0, (lastWhen + noteDur + 0.04 - audioCtx.currentTime) * 1000); const tid = setTimeout(() => { if (accompState && accompState.gen === gen) stopAccompany(); }, wait);
           accompState.timers.push(tid); }
       });
@@ -1468,7 +1494,8 @@ function startAccompany(rootPc, opts) {
     if (continuous) {
       accompState.scheduler = startAudioClockLoop(step => swingDelay(step), (when, step) => {
         const iv = pat[step % cycleBeats];
-        if (iv != null) playBassNote(rootNote + iv, noteDur, when);
+        const acc = (step % cycleBeats) === 0 || (cycleBeats >= 4 && (step % cycleBeats) === 2);
+        if (iv != null) playBassNote(rootNote + iv, noteDur, when, acc);
       });
     } else {
       let t = 0;
@@ -1479,12 +1506,13 @@ function startAccompany(rootPc, opts) {
         for (let i = 0; i < cycleBeats; i++) {
           if (t >= totalMs - 1) break;
           const ivl = pat[i];
-          if (ivl != null) events.push({ at: t / 1000, note: rootNote + ivl });
+          const acc = i === 0 || (cycleBeats >= 4 && i === 2);
+          if (ivl != null) events.push({ at: t / 1000, note: rootNote + ivl, accent: acc });
           stepN++;
           t += swingDelay(stepN);
         }
       }
-      accompState.scheduler = scheduleAudioClockSequence(events, (ev, when) => playBassNote(ev.note, noteDur, when), (lastWhen) => {
+      accompState.scheduler = scheduleAudioClockSequence(events, (ev, when) => playBassNote(ev.note, noteDur, when, ev.accent), (lastWhen) => {
         if (accompState && accompState.gen === gen) { const wait = Math.max(0, (lastWhen + noteDur + 0.04 - audioCtx.currentTime) * 1000); const tid = setTimeout(() => { if (accompState && accompState.gen === gen) stopAccompany(); }, wait);
           accompState.timers.push(tid); }
       });

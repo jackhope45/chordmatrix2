@@ -3685,6 +3685,12 @@ function syncAccompUi() {
   set('accomp-swing', c.swing);
   set('accomp-notelen', c.noteLen);
   set('accomp-volume', c.volume);
+  const hdrVol = document.getElementById('accomp-volume-hdr');
+  if (hdrVol && c.volume != null) hdrVol.value = String(c.volume);
+  const hdrVolVal = document.getElementById('accomp-vol-hdr-val');
+  if (hdrVolVal && c.volume != null) hdrVolVal.textContent = c.volume + '%';
+  set('accomp-humanize', c.humanize);
+  txt('accomp-humanize-val', (c.humanize != null ? c.humanize : 0) + '%');
   const txt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
   txt('accomp-swing-val', (c.swing || 0) + '%');
   txt('accomp-notelen-val', (c.noteLen != null ? c.noteLen : 82) + '%');
@@ -6350,9 +6356,9 @@ function renderClipPlaySlots() {
       modeOpts += `<option value="${m}"${slot.mode === m ? ' selected' : ''}>${ {loop:'Loop',oneshot:'One',latch:'Circle',momentary:'Last',sync:'Sync'}[m] }</option>`;
     });
     card.innerHTML = `
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-extrabold font-mono text-purple-300">CPM${i + 1}</span>
-        <span class="text-[9px] font-mono text-cyan-300" data-cp-dur="${i}" title="Sektionsdauer (Takte × BPM)">${fmtClipPlayDur(clipPlayDurSec(Math.max(1, to - from + 1)))}</span>
+      <div class="flex items-center justify-between gap-1">
+        <span class="text-base font-extrabold font-mono text-purple-300 leading-none">CPM${i + 1}</span>
+        <span class="text-sm font-bold font-mono text-cyan-300 leading-none" data-cp-dur="${i}" title="Sektionsdauer (Takte × BPM)">${fmtClipPlayDur(clipPlayDurSec(Math.max(1, to - from + 1)))}</span>
         <span class="text-[9px] font-mono text-slate-500">${'ABCD'[slot.bank || 0]} · ${from}–${to}</span>
       </div>
       <div class="relative h-1.5 bg-slate-800 rounded overflow-hidden">
@@ -6614,6 +6620,9 @@ function clipPlayCircleAdvance(prevIdx, targetIdx) {
     }
     try { applySeqBankColor(state.activeSeqBank); } catch (e) {}
     try { updateSeqBankButtons(); } catch (e) {}
+    // Spureinstellungen (MIDI-Ausgang, Kanal, Sound …) im Clip-Sequenzer mit aktualisieren,
+    // sonst zeigten die Spurköpfe weiter die Werte der vorherigen Bank
+    try { if (typeof renderTrackHeaders === 'function') renderTrackHeaders(); } catch (e) {}
     try { if (typeof renderTimeline === 'function') renderTimeline(); } catch (e) {}
   }
   const spb = (typeof stepsPerBar === 'function') ? stepsPerBar() : 16;
