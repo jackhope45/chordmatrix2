@@ -808,12 +808,72 @@ function setupMixerUi() {
     if (masterGain) masterGain.gain.setTargetAtTime(state.masterVolume, audioCtx.currentTime, 0.03);
     if (typeof drumOut !== 'undefined' && drumOut) drumOut.gain.setTargetAtTime(state.masterVolume, audioCtx.currentTime, 0.03);
     try { ensureMixerNodes(); } catch (err) {}
+    syncMasterVolUi();
+  });
+  // Master-Regler 1 + 2: gekoppelt (LINK) oder einzeln (Regler 2 = Ausgangs-Lautstärke hinter dem Limiter)
+  function masterLinked() { return state.masterLink !== false; }
+  function applyMasterVol2() {
+    try {
+      if (!audioCtx) initAudio();
+      const g = (state.masterVolume2 != null ? state.masterVolume2 : 1);
+      const muteBtn = document.getElementById('mix-master-mute');
+      if (masterOut && !(muteBtn && muteBtn.classList.contains('on-mute'))) {
+        masterOut.gain.setTargetAtTime(g, audioCtx.currentTime, 0.03);
+      }
+    } catch (e) {}
+  }
+  function syncMasterVolUi() {
+    const v1 = Math.round((state.masterVolume != null ? state.masterVolume : 0.85) * 100);
+    const v2 = masterLinked() ? v1 : Math.round((state.masterVolume2 != null ? state.masterVolume2 : 1) * 100);
+    const a = document.getElementById('mix-master-vol');
+    const b = document.getElementById('mix-master-vol2');
+    if (a && document.activeElement !== a) a.value = String(v1);
+    if (b && document.activeElement !== b) b.value = String(v2);
+    const l1 = document.getElementById('mix-master-vol-val');
+    const l2 = document.getElementById('mix-master-vol2-val');
+    if (l1) l1.textContent = v1 + '%';
+    if (l2) l2.textContent = v2 + '%';
+  }
+  document.getElementById('mix-master-vol2')?.addEventListener('input', (e) => {
+    const v = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
+    if (masterLinked()) {
+      state.masterVolume = v / 100;
+      try { if (!audioCtx) initAudio(); } catch (err) {}
+      if (masterGain) masterGain.gain.setTargetAtTime(state.masterVolume, audioCtx.currentTime, 0.03);
+      if (typeof drumOut !== 'undefined' && drumOut) drumOut.gain.setTargetAtTime(state.masterVolume, audioCtx.currentTime, 0.03);
+      const hdr = document.getElementById('input-master');
+      const hv = document.getElementById('val-master');
+      if (hdr && document.activeElement !== hdr) hdr.value = String(v);
+      if (hv) hv.textContent = v + '%';
+    } else {
+      state.masterVolume2 = v / 100;
+      applyMasterVol2();
+    }
+    syncMasterVolUi();
+    try { scheduleAutosave(); } catch (err) {}
+  });
+  document.getElementById('mix-master-link')?.addEventListener('click', () => {
+    const btn = document.getElementById('mix-master-link');
+    const linked = !masterLinked();
+    state.masterLink = linked;
+    if (btn) btn.classList.toggle('on-solo', linked);
+    if (linked) {
+      // Koppeln: Regler 2 folgt Regler 1, Ausgangs-Gain neutral
+      state.masterVolume2 = 1;
+    } else {
+      // Entkoppeln: Regler 2 startet neutral (100%), kein Lautstärke-Sprung
+      state.masterVolume2 = 1;
+    }
+    applyMasterVol2();
+    syncMasterVolUi();
+    try { scheduleAutosave(); } catch (err) {}
+    try { showToast(linked ? 'Master: Regler gekoppelt (LINK)' : 'Master: Regler entkoppelt', linked ? 'success' : 'info'); } catch (e) {}
   });
   document.getElementById('mix-master-mute')?.addEventListener('click', () => {
     const btn = document.getElementById('mix-master-mute');
     const muted = btn && btn.classList.toggle('on-mute');
     try { if (!audioCtx) initAudio(); } catch (err) {}
-    const g = muted ? 0 : (state.masterVolume != null ? state.masterVolume : 0.85);
+    const g = muted ? 0 : (state.masterVolume2 != null ? state.masterVolume2 : 1);
     if (masterOut) masterOut.gain.setTargetAtTime(g, audioCtx.currentTime, 0.02);
   });
   try {
@@ -822,6 +882,9 @@ function setupMixerUi() {
     const lab = document.getElementById('mix-master-vol-val');
     if (el) el.value = String(mv);
     if (lab) lab.textContent = mv + '%';
+    const lbtn = document.getElementById('mix-master-link');
+    if (lbtn) lbtn.classList.toggle('on-solo', state.masterLink !== false);
+    syncMasterVolUi();
   } catch (e) {}
   // Master header/strip synchronization is handled by the single input-master listener above.
   document.getElementById('drum-reverb')?.addEventListener('input', (e) => {

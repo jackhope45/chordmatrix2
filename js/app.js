@@ -84,6 +84,12 @@ function setupEventListeners() {
     const stripLabel = document.getElementById('mix-master-vol-val');
     if (strip && document.activeElement !== strip) strip.value = String(v);
     if (stripLabel) stripLabel.textContent = v + '%';
+    const strip2 = document.getElementById('mix-master-vol2');
+    const linked = state.masterLink !== false;
+    const v2 = linked ? v : Math.round((state.masterVolume2 != null ? state.masterVolume2 : 1) * 100);
+    if (strip2 && document.activeElement !== strip2) strip2.value = String(v2);
+    const lbl2 = document.getElementById('mix-master-vol2-val');
+    if (lbl2) lbl2.textContent = v2 + '%';
   });
   // Reverb/Delay controls are wired once in setupMixerUi().
   document.getElementById('select-reverb-preset')?.addEventListener('change', (e) => {
@@ -1407,7 +1413,10 @@ function startAccompany(rootPc, opts) {
     if (!accompState || accompState.gen !== gen) return;
     const n0 = Math.max(0, Math.min(127, midi | 0));
     // Volume LIVE je Note lesen, damit der Regler auch bei laufender Begleitung sofort greift
-    const volNow = Math.max(0, Math.min(100, parseInt((cfg.volume != null ? cfg.volume : 85), 10) || 85));
+    // Fix: 0 = Mute (kein || 85-Fallback bei 0!)
+    const volRaw = (cfg.volume != null && !isNaN(parseInt(cfg.volume, 10))) ? parseInt(cfg.volume, 10) : 85;
+    const volNow = Math.max(0, Math.min(100, volRaw));
+    if (volNow <= 0) return; // 0 = stumm
     let vel = Math.max(1, Math.min(127, Math.round(volNow * 1.27)));
     // Akzent: betonte Zählzeiten (Musteranfang / zweite Viertel) lauter
     if (accent) vel = Math.min(127, Math.round(vel * 1.25));
@@ -4712,6 +4721,7 @@ const _mixMeterEls = {};
 const _mixMeterLast = {};
 
 let mixNodes = null;
+let mixNodesStereo = null; // L/R Analysatoren für Master-VU-Meter
 
 let _mixEqFreqs = null;
 
@@ -5306,6 +5316,20 @@ function ensureMixerNodes() {
       try { if (fxReverbSend) fxReverbSend.connect(revA); } catch (e) {}
       try { if (fxDelaySend) fxDelaySend.connect(dlyA); } catch (e) {}
       try { if (masterLimiter) masterLimiter.connect(masterA); } catch (e) {}
+      try {
+        // Stereo Splitter für Master L/R VU-Meter
+        if (masterLimiter && !mixNodesStereo) {
+          const sp = audioCtx.createChannelSplitter(2);
+          masterLimiter.connect(sp);
+          const aL = audioCtx.createAnalyser();
+          const aR = audioCtx.createAnalyser();
+          aL.fftSize = 256;
+          aR.fftSize = 256;
+          try { sp.connect(aL, 0); } catch (e) {}
+          try { sp.connect(aR, 1); } catch (e) {}
+          mixNodesStereo = { splitter: sp, L: aL, R: aR };
+        }
+      } catch (e) { mixNodesStereo = null; }
       try { if (typeof metroGain !== 'undefined' && metroGain) metroGain.connect(metroA); } catch (e) {}
 
       mixNodes = { phase: phaseNodes,
@@ -5321,7 +5345,8 @@ function ensureMixerNodes() {
         bass: bassEq,
         bassacc: bassAccEq,
         drums: drumsEq,
-        analysers: { inst: instA, pads: padsA, bass: bassA, bassacc: bassAccA, drums: drumsA, reverb: revA, delay: dlyA, master: masterA, metro: metroA }
+        analysers: { inst: instA, pads: padsA, bass: bassA, bassacc: bassAccA, drums: drumsA, reverb: revA, delay: dlyA, master: masterA, metro: metroA },
+        stereoMeters: mixNodesStereo
       };
     }
     try { startMixMeters(); } catch (e) {}
@@ -5553,13 +5578,15 @@ function startMixMeters() {
         holdT[ch] = tnow; } else if (tnow - (holdT[ch] || 0) > 800) holds[ch] = Math.max(peaks[ch], holds[ch] * 0.92);
       const shown = Math.max(2, Math.min(100, peaks[ch]));
       const el = elFor(ch);
-      if (!el) continue;
+      if (!el && ch !== 'master') continue;
       // Skip DOM write if change < 0.8%
-      if (_mixMeterLast[ch] != null && Math.abs(_mixMeterLast[ch] - shown) < 0.8) continue;
+      if (ch !== 'master' && _mixMeterLast[ch] != null && Math.abs(_mixMeterLast[ch] - shown) < 0.8) continue;
       _mixMeterLast[ch] = shown;
-      el.style.height = shown.toFixed(1) + '%';
+      if (el) {
+        el.style.height = shown.toFixed(1) + '%';
+      }
       const pk = Math.max(2, Math.min(100, holds[ch]));
-      el.dataset.peak = pk.toFixed(0);
+      if (el) el.dataset.peak = pk.toFixed(0);
       let peakEl = _mixMeterEls[ch + '_peak'];
       if (!peakEl) {
         peakEl = document.getElementById('mix-' + ch + '-peak');
@@ -5587,6 +5614,34 @@ function startMixMeters() {
             clipEl.classList.remove('on');
           }
         }
+        // Stereo L/R VU-Meter im Master-Panel
+        try {
+          const sm = mixNodes.stereoMeters;
+          if (sm) {
+            [['l', sm.L], ['r', sm.R]].forEach(function(pair) {
+              const sfx = pair[0], an = pair[1];
+              let lv = mixMeterLevel(an);
+              lv = Math.min(100, lv * 1.32);
+              lv = lv * (1 + 0.12 * Math.min(1, lv / 70));
+              const pk = 'master' + sfx;
+              peaks[pk] = Math.max(lv, (peaks[pk] || 0) * 0.76);
+              if (peaks[pk] >= (holds[pk] || 0) - 0.5) { holds[pk] = peaks[pk]; holdT[pk] = tnow; } else if (tnow - (holdT[pk] || 0) > 800) holds[pk] = Math.max(peaks[pk], (holds[pk] || 0) * 0.92);
+              const shownLR = Math.max(2, Math.min(100, peaks[pk]));
+              if (_mixMeterLast[pk] == null || Math.abs(_mixMeterLast[pk] - shownLR) >= 0.8) {
+                _mixMeterLast[pk] = shownLR;
+                const mEl = document.getElementById('mix-master-' + sfx + '-meter');
+                if (mEl) mEl.style.height = shownLR.toFixed(1) + '%';
+                const pEl = document.getElementById('mix-master-' + sfx + '-peak');
+                if (pEl) pEl.style.bottom = Math.max(2, Math.min(100, holds[pk])).toFixed(1) + '%';
+                const dEl = document.getElementById('mix-master-' + sfx + '-db');
+                if (dEl) {
+                  const db = shownLR < 3 ? -60 : Math.round(20 * Math.log10(shownLR / 100));
+                  dEl.textContent = db <= -50 ? '-∞' : db + 'dB';
+                }
+              }
+            });
+          }
+        } catch (e) {}
       }
     }
     // Compressor gain-reduction meter (max of active buses)

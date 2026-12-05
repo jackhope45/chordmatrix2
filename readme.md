@@ -226,3 +226,65 @@ Da die Anwendung noch nicht auf nativen ES-Modulen (`import`/`export`) basiert, 
 5. Neue Event-Handler auf doppelte Registrierung prüfen und Änderungen modulübergreifend testen.
 
 ### Audio, Timing & Cache
+Audio-Timing ist ein zentraler Bestandteil des Projekts.
+
+Neue Wiedergabe- und Sequencer-Funktionen sollten möglichst auf der AudioClock basieren.
+
+Unkontrollierte setTimeout-basierte Wiedergabe kann insbesondere bei hoher CPU-Auslastung zu hörbaren Timing-Abweichungen führen.
+
+Audio-Routing, Note-Off-Verhalten, MIDI-Latenz und Synchronisation müssen bei Änderungen berücksichtigt werden.
+
+### Versioning & Cache
+
+Bei Änderungen an JavaScript- oder CSS-Dateien bitte auch die Versionsstände und den Service-Worker-Cache prüfen.
+
+Insbesondere:
+
+- Script-Versionen in index.html
+- CSS-Versionierung
+- CACHE_NAME in service-worker.js
+- Vollständigkeit der CORE_ASSETS
+
+So wird verhindert, dass nach Updates versehentlich alte Dateien aus dem Browser-Cache geladen werden.
+
+---
+
+## 7. PROJECT PHILOSOPHY
+
+CHORDMATRIX soll ein möglichst flexibles Werkzeug für musikalische Ideen und Live-Performance sein.
+
+Der Schwerpunkt liegt auf der Verbindung von:
+
+- Kreativität
+- schneller Akkordbearbeitung
+- intuitiver Bedienung
+- MIDI-Konnektivität
+- flexibler Klanggestaltung
+- musikalischer Performance
+- modularer Erweiterbarkeit
+
+Die Anwendung soll nicht nur Akkorde erzeugen, sondern einen kreativen Workflow vom ersten musikalischen Gedanken bis zum fertigen Arrangement ermöglichen.
+
+Dabei steht die praktische Nutzbarkeit im Vordergrund: schnell ausprobieren, kombinieren, verändern, aufnehmen und weiterspielen.
+
+---
+
+## 8. LICENSE
+
+CHORDMATRIX PRO wird unter der GNU General Public License Version 3 (GPL-3.0) veröffentlicht.
+
+Details siehe LICENSE im Root-Verzeichnis.
+
+---
+
+## PROJECT
+
+**CHORDMATRIX PRO 1.1 LIVE**
+
+Repository:
+https://github.com/jackhope45/chordmatrix2
+
+Developer:
+jens-schumann.com
+
+**A creative MIDI workstation for chords, sequencing and live performance.**

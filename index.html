@@ -493,32 +493,9 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 <p class="text-[6px] font-mono text-slate-600 leading-snug text-center mt-0.5">Audio später · MIDI früher</p>
 </div>
 
-<!-- MASTER -->
-<div class="mix-strip" data-mix-ch="master" style="min-width:138px;width:138px;flex:0 0 138px;border-color:rgba(165,180,252,0.35);background:linear-gradient(180deg,rgba(30,32,60,0.95),rgba(8,10,22,0.98))">
-<div class="mix-strip-title master">Master</div>
-<div class="mix-strip-sub">Out · LIVE EQ</div>
-<div class="mx-main">
-<div class="mix-meter" title="Master Level" style="height:100px;--meter-h:100px;position:relative">
-<div class="mix-meter-fill" id="mix-master-meter" style="height:30%"></div>
-<div class="mix-meter-peak" id="mix-master-peak" style="bottom:30%"></div>
-<span class="mix-meter-db" id="mix-master-db">-∞</span>
-<div id="mix-master-clip" class="mix-clip-led" title="Clip"></div>
-</div>
-<button type="button" id="mix-peak-reset" class="mix-btn" style="width:auto;font-size:7px;padding:1px 4px;margin-top:2px" title="Peak-Hold zurücksetzen">PEAK RST</button>
-<div class="mix-fader-wrap mx-fader" style="height:104px"><div class="mx-fader-scale"></div><input type="range" id="mix-master-vol" min="0" max="100" value="85" title="Master Volume" style="filter:hue-rotate(200deg)"></div>
-</div>
-<span class="mix-val text-indigo-300" id="mix-master-vol-val">85%</span>
-<button type="button" class="mix-btn" id="mix-master-mute" title="Master Mute" style="width:auto;padding:0 7px">MUTE</button>
-<div class="mix-master-tone" title="Globaler 3-Band Live Master EQ vor dem Limiter">
-<div class="mix-tone-head">LIVE MASTER EQ</div>
-<div class="mx-row"><label>LOW</label><input id="live-tone-low" type="range" min="-6" max="6" step="0.5" value="0" title="Low Shelf · 160 Hz"><span id="live-tone-low-val" class="mix-val">0.0 dB</span></div>
-<div class="mx-row"><label>MID</label><input id="live-tone-mid" type="range" min="-6" max="6" step="0.5" value="0" title="Mid Peak · 950 Hz"><span id="live-tone-mid-val" class="mix-val">0.0 dB</span></div>
-<div class="mx-row"><label>AIR</label><input id="live-tone-high" type="range" min="-6" max="6" step="0.5" value="0" title="High Shelf · 7.2 kHz"><span id="live-tone-high-val" class="mix-val">0.0 dB</span></div>
-<button type="button" id="live-tone-reset" class="mix-btn" style="width:auto" title="Master EQ neutral stellen">FLAT</button>
 </div>
 </div>
-</div>
-</div>
+<div class="mix-right-col">
 <div class="mix-eq-curve-panel">
 <div class="hdr">
 <span class="t">EQ Frequenzgang</span>
@@ -539,6 +516,29 @@ window.__wafReady=(async()=>{try{await new Promise((res,rej)=>{const s=document.
 </div>
 </div>
 <canvas id="mix-eq-curve-canvas" width="800" height="360" title="Bänder per Drag anfassen (vertikal = Gain)"></canvas>
+</div>
+<div class="mix-master-panel" data-mix-ch="master">
+<div class="mix-master-head">MASTER</div>
+<div class="mix-master-body">
+<div class="vu-col"><div class="mix-meter" title="Master Level L" style="height:112px;--meter-h:112px"><div class="mix-meter-fill" id="mix-master-l-meter" style="height:2%"></div><div class="mix-meter-peak" id="mix-master-l-peak" style="bottom:2%"></div><span class="mix-meter-db" id="mix-master-l-db">-∞</span></div><span class="vu-lab">L</span></div>
+<div class="vu-col"><div class="mix-meter" title="Master Level R" style="height:112px;--meter-h:112px"><div class="mix-meter-fill" id="mix-master-r-meter" style="height:2%"></div><div class="mix-meter-peak" id="mix-master-r-peak" style="bottom:2%"></div><span class="mix-meter-db" id="mix-master-r-db">-∞</span><div id="mix-master-clip" class="mix-clip-led" title="Clip"></div></div><span class="vu-lab">R</span></div>
+<div class="vu-col"><div class="mix-fader-wrap mx-fader" style="height:112px"><div class="mx-fader-scale"></div><input type="range" id="mix-master-vol" min="0" max="100" value="85" title="Master Volume" style="filter:hue-rotate(200deg)"></div><span class="mix-val text-indigo-300" id="mix-master-vol-val">85%</span></div>
+<div class="vu-col"><div class="mix-fader-wrap mx-fader" style="height:112px"><div class="mx-fader-scale"></div><input type="range" id="mix-master-vol2" min="0" max="100" value="85" title="Master Volume 2" style="filter:hue-rotate(200deg)"></div><span class="mix-val text-indigo-300" id="mix-master-vol2-val">85%</span></div>
+<div class="mix-master-side">
+<div class="mix-master-tone" title="Globaler 3-Band Live Master EQ vor dem Limiter">
+<div class="mix-tone-head">LIVE MASTER EQ</div>
+<div class="mx-row"><label>LOW</label><input id="live-tone-low" type="range" min="-6" max="6" step="0.5" value="0" title="Low Shelf · 160 Hz"><span id="live-tone-low-val" class="mix-val">0.0 dB</span></div>
+<div class="mx-row"><label>MID</label><input id="live-tone-mid" type="range" min="-6" max="6" step="0.5" value="0" title="Mid Peak · 950 Hz"><span id="live-tone-mid-val" class="mix-val">0.0 dB</span></div>
+<div class="mx-row"><label>AIR</label><input id="live-tone-high" type="range" min="-6" max="6" step="0.5" value="0" title="High Shelf · 7.2 kHz"><span id="live-tone-high-val" class="mix-val">0.0 dB</span></div>
+</div>
+<div class="mix-master-btnrow">
+<button type="button" class="mix-btn" id="mix-master-mute" title="Master Mute" style="width:auto;padding:0 7px">MUTE</button>
+<button type="button" id="mix-peak-reset" class="mix-btn" style="width:auto;font-size:7px;padding:1px 5px" title="Peak-Hold zurücksetzen">PEAK RST</button>
+<button type="button" id="live-tone-reset" class="mix-btn" style="width:auto" title="Master EQ neutral stellen">FLAT</button>
+<button type="button" id="mix-master-link" class="mix-btn on-solo" style="width:auto;padding:0 7px" title="Beide Master-Regler koppeln / entkoppeln">LINK</button>
+</div>
+</div>
+</div>
 </div>
 </div>
 </div>

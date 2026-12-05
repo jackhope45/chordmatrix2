@@ -452,7 +452,7 @@ function initAudio() {
     masterToneMidNode.connect(masterToneHighNode);
     masterToneHighNode.connect(masterLimiter);
     masterOut = audioCtx.createGain();
-    masterOut.gain.value = 1.0;
+    masterOut.gain.value = (state.masterVolume2 != null) ? state.masterVolume2 : 1.0;
     masterLimiter.connect(masterOut);
     // Sync delay: shifts ALL internal audio later to match external MIDI latency
     syncDelayNode = audioCtx.createDelay(0.2);

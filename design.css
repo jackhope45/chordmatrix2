@@ -1917,7 +1917,7 @@ body.no-anim #live-chord-display.is-pad {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  min-width: 92px;
+  min-width: 112px;
   align-self: stretch;
   padding: 6px 6px 6px;
   border-radius: 10px;
@@ -2611,6 +2611,107 @@ body.no-anim #live-chord-display.is-pad {
   overflow: hidden
 }
 
+/* Rechte Spalte: EQ-Frequenzgang + Master-Panel darunter */
+.mix-right-col {
+  flex: 0 0 480px;
+  min-width: 320px;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-self: stretch;
+  min-height: 0
+}
+
+.mix-right-col .mix-eq-curve-panel {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none
+}
+
+.mix-master-panel {
+  flex: none;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(30, 32, 60, 0.95), rgba(8, 10, 22, 0.98));
+  border: 1px solid rgba(165, 180, 252, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 6px
+}
+
+.mix-master-head {
+  font-family: JetBrains Mono, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-align: center;
+  color: #a5b4fc;
+  background: rgba(99, 102, 241, 0.14);
+  border: 1px solid rgba(129, 140, 248, 0.3);
+  border-radius: 6px;
+  padding: 2px 0
+}
+
+.mix-master-body {
+  display: flex;
+  align-items: stretch;
+  gap: 10px
+}
+
+.vu-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px
+}
+
+.vu-lab {
+  font-family: JetBrains Mono, monospace;
+  font-size: 8px;
+  font-weight: 700;
+  color: #818cf8
+}
+
+.mix-master-side {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px
+}
+
+.mix-master-side .mix-master-tone {
+  width: 100%;
+  margin-top: 2px
+}
+
+.mix-master-btnrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: 100%;
+  justify-content: center
+}
+
+/* Master-EQ-Fader: halbe Breite + eingerückt für symmetrisches Bild */
+.mix-master-tone .mx-row input[type=range] {
+  flex: 0 0 50%;
+  width: 50%;
+  margin-left: 30px
+}
+
+/* Abstand (eine Leerzeile) unter der LIVE MASTER EQ Überschrift und nach den 3 EQ-Reglern */
+.mix-master-tone .mix-tone-head {
+  margin-bottom: 10px
+}
+
+.mix-master-side .mix-master-tone {
+  margin-bottom: 10px
+}
+
 .mix-eq-curve-panel .hdr {
   display: flex;
   flex-wrap: wrap;
@@ -2664,6 +2765,12 @@ body.no-anim #live-chord-display.is-pad {
   }
 
   .mix-eq-curve-panel {
+    flex: 1 1 100%;
+    max-width: 100%;
+    min-width: 0
+  }
+
+  .mix-right-col {
     flex: 1 1 100%;
     max-width: 100%;
     min-width: 0
