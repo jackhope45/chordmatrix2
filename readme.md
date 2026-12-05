@@ -1,7 +1,5 @@
 <div align="center">
-  <img src="assets/logo.png" alt="CHORDMATRIX PRO Logo" width="120">
-  <h1>CHORDMATRIX PRO 1.1 LIVE</h1>
-  <h3>MIDI Chord Sequencer · Pad Matrix · Music Production & Live Performance Workstation</h3>
+  <img src="assets/logo-banner.svg" alt="CHORDMATRIX PRO 1.1 LIVE" width="720">
   <p><strong>A versatile browser-based music production and performance environment.</strong></p>
 
   ![Version](https://shields.io)
