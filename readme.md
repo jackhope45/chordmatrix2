@@ -18,9 +18,13 @@ Das Program ist grunsätzlich sofort nach dem entpacken über die index.html ver
 
 Mit Python könnt ihr z.b einfach in das Verzeichnis wechseln in das entpackt wurde und mit "py -m http.server 8000" einen lokalen Webserver auf Port 8000 starten der dann von jedem Browser am besten jedoch Chrome, Opera oder Edge erreichbar ist.
 
+Die Adresse lautet dann zum Beispiel:
+
+http://localhost:8000/
+
 Ich hoffe ihr habt Spaß an meinem ersten offiziellen Software Projekt und schreibt mir bitte gerne eure Erfahrungen oder wenn mal etwas nicht klappt.
 
-Freue mich auf jeden Fall über euer Feedback und über Anregungen und neue Ideen.
+Freue mich auf jeden Fall auf euer Feedback und eure Anregungen und Ideen.
 
 ## Inhaltsverzeichnis
 1. [Features & Funktionen](#1-features--funktionen)
