@@ -57,20 +57,20 @@ Freue mich auf jeden Fall auf euer Feedback und eure Anregungen und Ideen.
 ![Chord Sequencer Ansicht](assets/screenshot-sequencer.png)
 *7-Spur-Sequenzer mit Timeline und Piano-Roll*
 
-* **7-Spur-Akkord-Sequenzer** mit visueller Timeline und Clip-Bearbeitung
-* **Modes** One-shot, loop, circle (Kreislauf)
+* **7-Spur-Akkord-Sequenzer** mit visueller Timeline und Clip-Bearbeitung für schnelle Songideen
+* **Clips verschieben, kopieren oder Lücken mit "Snap" per Rechtsklick ganz einfach schließen
+
 
 ---
 
 ### 🎼 CPM CLIP-PLAY-MIDI
 ![CPM Ansicht](assets/screenshot-cpm.png)
-*12 Slot Pad Sequenzer Trigger*
+*12 Slot Sequenzer im Sequenzer Trigger Trick*
 
 * **12 Slot Trigger für Sektionen** mit visueller Timeline und Zeitprognose
-* **Editoren:** Piano-Roll und Step-basierte Bearbeitung
-* **Clip-Handling:** Clips verschieben, verlängern, Mehrfachauswahl sowie Undo/Redo-Funktion
-* **Spur-Kontrolle:** Individuelle Instrumentenzuweisung, Lautstärke, Mute und Solo pro Spur
-* **MIDI-Integration:** MIDI-Ausgang und MIDI-Kanal pro Spur sowie MIDI-Import und MIDI-Export
+* **Lege Bereiche fest wie Intro, Chorus, Verse, Bridge oder lege 4 Versionen parallel an
+* **Trigger per MIDI CC, Note, Prog Change oder einfach per Maus oder Tastatur
+* **Mit "Cirle" geht CPM am Ende automatisch zur nächsten Sektion, "Loop" wiederholt so lange bis der Arzt kommt und mit "Return" geht es nach der Sektion zum Anfang zurück
 
 ---
 
@@ -86,6 +86,9 @@ Freue mich auf jeden Fall auf euer Feedback und eure Anregungen und Ideen.
 
 ### 🎹 VIRTUAL KEYBOARD
 * **61-Tasten-Keyboard-Simulation** (spielbar über PC-Tastatur oder externes MIDI-Keyboard)
+* **Hold & Latchmodus
+* **Pitch-Wheel & Mod-Wheel Einstellbar
+* **MIDI Ausgang & Kanal Einstellbar
 * Direkte Ton- und Akkordwiedergabe sowie Nutzung als MIDI-Controller
 
 ---
@@ -95,23 +98,28 @@ Freue mich auf jeden Fall auf euer Feedback und eure Anregungen und Ideen.
 *Mixer-Ansicht mit Kanal-EQ, Reverb und Delay*
 
 Die interne Audio-Engine basiert auf der **Web Audio API** und bietet:
+* **3-Band EQ pro Kanal plus HPF LPF Filter und Master EQ
 * **Klangerzeugung:** Interne Soundwiedergabe, SoundFont-Unterstützung (`.sf2`), WebAudioFont-Instrumente und Instrumentenverwaltung
 * **Mixer & Routing:** Getrennte Kanäle für Instrumente, Pads, Bass und Drums mit Kanal-Lautstärken, Kanal-EQ und Master-EQ
-* **Effekte:** Reverb (inkl. Raum-Presets) und Delay
-* **System:** Audio-Synchronisationskorrektur, Latenzanzeige/-einstellungen und **Panic-Funktion** zum sofortigen Stoppen aller Sounds
+* **Effekte:** Reverb (inkl. Raum-Presets) Delay und Kompressor
+* **System:** Audio-Synchronisationskorrektur, Latenzanzeige/-einstellungen
+* **Panic-Funktion** zum sofortigen Stoppen aller Sounds!
 
 ---
 
 ### 🔌 MIDI CONNECTIVITY
-* **I/O & Routing:** MIDI Input und Output für mehrere Geräte inkl. MIDI-Kanalauswahl
+* **I/O & Routing:** MIDI Input und Output für mehrere Geräte inkl. MIDI-Ausgang-Eingang & Kanalauswahl
 * **Steuerung & Sync:** MIDI-Trigger (Pads, Drums, Sequenzer) und MIDI-Clock-Ausgabe
+* **MIDI Lernfunktion für diverse Steuerelemente
+* **PC-Keyboard Shortcut für diverse Funktionen
 * **Stabilität:** MIDI-Latenzkompensation sowie Erkennung und Behandlung von MIDI-Echo und Loopback
 
 ---
 
 ### 📝 TEXT TO PAD / CLIP & PROJECT MANAGEMENT
 ![Mixer und Effekte](assets/screenshot-texttochord.png)
-* **Text-to-Pad/Clip:** Akkordfolgen direkt aus Textformaten importieren, automatisch Pads/Clips zuordnen und mit Autoscroll-Funktion abspielen (ideal für Songtexte und Tabs)
+* **Text-to-Pad/Clip:** Akkordfolgen direkt aus Textformaten importieren, 
+* **automatisch Pads/Clips zuordnen und mit Autoscroll-Funktion abspielen (ideal für Songtexte und Tabs)
 * **Projektverwaltung:** JSON-Export und -Import für Einstellungen, Presets und Sequenzer-Clips
 
 ---
@@ -121,7 +129,8 @@ Die interne Audio-Engine basiert auf der **Web Audio API** und bietet:
 Die zentrale Transportsteuerung bündelt alle Performance-Werkzeuge:
 * **Wiedergabe:** Start, Stop, Aufnahme, Loop-Funktion, Vorzähler und Betonung
 * **Tempo & Takt:** BPM-Einstellung, Tap Tempo, verschiedene Taktarten, Swing und konfigurierbares Metronom
-* **Visualisierung & Master:** Live-Akkordanzeige, Positions-/Beat-Anzeige, Spektrum-Visualisierung, Master-Lautstärke sowie globaler Reverb-/Delay-Zugriff
+* **Spektrum Visualisierung & Master EQ:** 
+* **Live-Akkordanzeige, Positions-/Beat-Anzeige, globaler Reverb-/Delay
 
 ---
 
