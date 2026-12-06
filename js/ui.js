@@ -1596,6 +1596,14 @@ function startMidiLearn(target, toastMsg) {
 
 function toggleKbHoldFromMidi() {
   state.kbHold = !state.kbHold;
+  if (state.kbHold) {
+    state.kbLatch = false;
+    state.kbGlide = false;
+    try { if (typeof stopKbGlide === 'function') stopKbGlide(); } catch (e) {}
+    try { if (typeof stopAllKbLatches === 'function') stopAllKbLatches(); } catch (e) {}
+    const gb = document.getElementById('btn-kb-glide');
+    if (gb) gb.className = 'px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-mono border border-slate-700 transition';
+  }
   const b = document.getElementById('btn-kb-hold');
   if (b) {
     b.className = state.kbHold ?

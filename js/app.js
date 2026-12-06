@@ -120,19 +120,33 @@ function setupEventListeners() {
   });
   document.getElementById('btn-kb-latch')?.addEventListener('click', () => {
     state.kbLatch = !state.kbLatch;
-    if (state.kbLatch) state.kbHold = false;
+    if (state.kbLatch) {
+      state.kbHold = false;
+      state.kbGlide = false;
+      try { if (typeof stopAllKbHolds === 'function') stopAllKbHolds(); } catch (e) {}
+      try { if (typeof stopKbGlide === 'function') stopKbGlide(); } catch (e) {}
+      const gb = document.getElementById('btn-kb-glide');
+      if (gb) gb.className = 'px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-mono border border-slate-700 transition';
+    }
     const b = document.getElementById('btn-kb-latch');
     const h = document.getElementById('btn-kb-hold');
     if (b) b.className = state.kbLatch ?
       'px-2 py-1 rounded bg-purple-500/30 text-purple-100 text-[11px] font-mono border border-purple-400/60 transition' :
       'px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-mono border border-slate-700 transition';
     if (h && !state.kbHold) h.className = 'px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-mono border border-slate-700 transition';
+    try { if (typeof stopAllKbLatches === 'function') stopAllKbLatches(); } catch (e) {}
     if (!state.kbLatch) document.querySelectorAll('.piano-key-latched').forEach(el => el.classList.remove('piano-key-latched', 'piano-key-pressed'));
     showToast(state.kbLatch ? 'KB Latch AN' : 'KB Latch AUS', 'info');
   });
   document.getElementById('btn-kb-hold')?.addEventListener('click', () => {
     state.kbHold = !state.kbHold;
-    if (state.kbHold) state.kbLatch = false;
+    if (state.kbHold) { state.kbLatch = false; state.kbGlide = false; }
+    if (state.kbHold) {
+      try { if (typeof stopKbGlide === 'function') stopKbGlide(); } catch (e) {}
+      try { if (typeof stopAllKbLatches === 'function') stopAllKbLatches(); } catch (e) {}
+      const gb = document.getElementById('btn-kb-glide');
+      if (gb) gb.className = 'px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-mono border border-slate-700 transition';
+    }
     else stopAllKbHolds();
     const b = document.getElementById('btn-kb-hold');
     const l = document.getElementById('btn-kb-latch');
@@ -145,6 +159,28 @@ function setupEventListeners() {
       try { if (arpLatchState && arpLatchState.fromGlobalHold) stopArpLatch(); } catch (e) {}
     }
     showToast(state.kbHold ? 'Hold AN – Keyboard & Pads halten' : 'Hold AUS', 'info');
+  });
+  document.getElementById('btn-kb-glide')?.addEventListener('click', () => {
+    state.kbGlide = !state.kbGlide;
+    if (state.kbGlide) {
+      state.kbLatch = false;
+      state.kbHold = false;
+      try { if (typeof stopAllKbHolds === 'function') stopAllKbHolds(); } catch (e) {}
+      try { if (typeof stopAllKbLatches === 'function') stopAllKbLatches(); } catch (e) {}
+      try { stopPadHolds(); } catch (e) {}
+    } else {
+      try { if (typeof stopKbGlide === 'function') stopKbGlide(); } catch (e) {}
+    }
+    const g = document.getElementById('btn-kb-glide');
+    if (g) g.className = state.kbGlide ?
+      'px-2 py-1 rounded bg-amber-500/30 text-amber-100 text-[11px] font-mono border border-amber-400/60 transition' :
+      'px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-mono border border-slate-700 transition';
+    const b = document.getElementById('btn-kb-latch');
+    const h = document.getElementById('btn-kb-hold');
+    if (b && !state.kbLatch) b.className = 'px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-mono border border-slate-700 transition';
+    if (h && !state.kbHold) h.className = 'px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-mono border border-slate-700 transition';
+    if (!state.kbLatch) document.querySelectorAll('.piano-key-latched').forEach(el => el.classList.remove('piano-key-latched', 'piano-key-pressed'));
+    showToast(state.kbGlide ? 'KB Glide AN – Taste drücken und über die Tasten fahren' : 'KB Glide AUS', 'info');
   });
   document.getElementById('btn-pad-latch')?.addEventListener('click', () => {
     state.padLatch = !state.padLatch;

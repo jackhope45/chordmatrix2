@@ -765,6 +765,60 @@ function updateClipInspector() {
   if (sv) sv.textContent = (src.swing != null ? src.swing : 0) + '%';
 }
 
+// ---- Keyboard Latch (Note hält, bis die nächste sie ablöst) ----
+const kbActiveLatches = new Map();
+
+function stopAllKbLatches() {
+  kbActiveLatches.forEach((h) => { try { h.stop(); } catch (e) {} });
+  kbActiveLatches.clear();
+  document.querySelectorAll('.piano-key-latched').forEach(el => el.classList.remove('piano-key-latched', 'piano-key-pressed'));
+}
+
+// ---- Keyboard Glide (Maus gedrückt halten und über die Tasten fahren) ----
+let kbGlideActive = false;
+let kbGlideHandle = null;
+let kbGlideMidi = null;
+let kbGlideKeyDiv = null;
+let kbGlideEngine = null;
+let kbGlideMo = null;
+
+function stopKbGlide() {
+  if (kbGlideHandle) {
+    try { kbGlideHandle.stop(); } catch (e) {}
+  }
+  kbGlideHandle = null;
+  kbGlideActive = false;
+  if (kbGlideKeyDiv) {
+    try { kbGlideKeyDiv.classList.remove('piano-key-pressed', 'piano-key-held'); } catch (e) {}
+  }
+  kbGlideKeyDiv = null;
+  kbGlideMidi = null;
+}
+
+function playKbGlideNote(ev, midi, keyDiv) {
+  if (kbGlideHandle) { try { kbGlideHandle.stop(); } catch (e) {} kbGlideHandle = null; }
+  if (kbGlideKeyDiv && kbGlideKeyDiv !== keyDiv) {
+    try { kbGlideKeyDiv.classList.remove('piano-key-pressed', 'piano-key-held'); } catch (e) {}
+  }
+  kbGlideActive = true;
+  kbGlideMidi = midi;
+  kbGlideKeyDiv = keyDiv;
+  const velRaw = (typeof velocityFromPointerEvent === 'function') ? velocityFromPointerEvent(ev, keyDiv) : 100;
+  const vel = (typeof mapVelocity === 'function') ? mapVelocity(velRaw, 'kb') : velRaw;
+  const engine = kbGlideEngine || 'internal-synth';
+  const kbMo = kbGlideMo;
+  const audioHandle = (engine === 'midi-only') ? null : playHeldNote(engine, midi, vel);
+  let moOn = false;
+  if (kbMo) moOn = midiSendRaw(kbMo.port, [0x90 | ((kbMo.ch - 1) & 0x0f), midi, Math.max(1, Math.min(127, vel | 0))]);
+  kbGlideHandle = {
+    stop() {
+      if (audioHandle && audioHandle.stop) audioHandle.stop();
+      if (moOn && kbMo) midiSendRaw(kbMo.port, [0x80 | ((kbMo.ch - 1) & 0x0f), midi, 0]);
+    }
+  };
+  keyDiv.classList.add('piano-key-pressed', 'piano-key-held');
+}
+
 function renderStudioKeyboard() {
   const container = document.getElementById('studio-keyboard-container');
   if (!container) return;
@@ -842,6 +896,34 @@ function renderStudioKeyboard() {
       engine = state.kbSound;
     }
     const kbMo = resolveMidiOut(state.kbMidiPort, state.kbMidiCh);
+    if (state.kbGlide) {
+      try {
+        if (typeof markUiKbNote === 'function') markUiKbNote(midi);
+        const ch = kbMo ? ((kbMo.ch - 1) & 0x0f) : 0;
+        if (typeof midiEchoNoteSent === 'function') {
+          for (let c = 0; c < 16; c++) midiEchoNoteSent(c, midi, true);
+        }
+      } catch (e) {}
+      kbGlideEngine = engine;
+      kbGlideMo = kbMo;
+      playKbGlideNote(ev, midi, keyDiv);
+      const upHandler = () => {
+        stopKbGlide();
+        kbGlideEngine = null;
+        kbGlideMo = null;
+        window.removeEventListener('mouseup', upHandler);
+        window.removeEventListener('blur', upHandler);
+      };
+      window.addEventListener('mouseup', upHandler);
+      window.addEventListener('blur', upHandler);
+      try {
+        const cfg = typeof getAccompConfig === 'function' ? getAccompConfig() : null;
+        if (cfg && cfg.power && cfg.srcKb) {
+          startAccompany(midi % 12, { source: 'keyboard', holdMs: null });
+        }
+      } catch (e) {}
+      return;
+    }
     try {
       if (typeof markUiKbNote === 'function') markUiKbNote(midi);
       const ch = kbMo ? ((kbMo.ch - 1) & 0x0f) : 0;
@@ -876,11 +958,23 @@ function renderStudioKeyboard() {
         } catch (e) {}
       }
     } else if (state.kbLatch) {
-      const dur = 2.5;
       const velRawL = (typeof velocityFromPointerEvent === 'function') ? velocityFromPointerEvent(ev, keyDiv) : 100;
       const velL = (typeof mapVelocity === 'function') ? mapVelocity(velRawL, 'kb') : velRawL;
-      playNoteByEngine(engine, midi, dur, velL, false);
-      if (kbMo) midiSendNote(kbMo, midi, velL, dur * 1000, 0);
+      // Vorherige Latch-Note sauber stoppen und visuell freigeben, dann neue halten
+      if (kbActiveLatches.size) {
+        kbActiveLatches.forEach((h) => { try { h.stop(); } catch (e) {} });
+        kbActiveLatches.clear();
+        document.querySelectorAll('.piano-key-latched').forEach(el => el.classList.remove('piano-key-latched', 'piano-key-pressed'));
+      }
+      const audioHandleL = (engine === 'midi-only') ? null : playHeldNote(engine, midi, velL);
+      let moOnL = false;
+      if (kbMo) moOnL = midiSendRaw(kbMo.port, [0x90 | ((kbMo.ch - 1) & 0x0f), midi, Math.max(1, Math.min(127, velL | 0))]);
+      kbActiveLatches.set(midi, {
+        stop() {
+          if (audioHandleL && audioHandleL.stop) audioHandleL.stop();
+          if (moOnL && kbMo) midiSendRaw(kbMo.port, [0x80 | ((kbMo.ch - 1) & 0x0f), midi, 0]);
+        }
+      });
       keyDiv.classList.add('piano-key-pressed', 'piano-key-latched');
     } else {
       const velRawN = (typeof velocityFromPointerEvent === 'function') ? velocityFromPointerEvent(ev, keyDiv) : 100;
@@ -897,6 +991,28 @@ function renderStudioKeyboard() {
           source: 'keyboard',
           holdMs: state.kbHold ? null : 900
         });
+      }
+    } catch (e) {}
+  };
+  container.onmouseover = (ev) => {
+    if (!kbGlideActive || !state.kbGlide) return;
+    const keyDiv = ev.target.closest('[data-midi]');
+    if (!keyDiv || !container.contains(keyDiv) || keyDiv === kbGlideKeyDiv) return;
+    const midi = parseInt(keyDiv.dataset.midi, 10);
+    if (isNaN(midi)) return;
+    try {
+      if (typeof markUiKbNote === 'function') markUiKbNote(midi);
+      const kbMo = kbGlideMo;
+      const ch = kbMo ? ((kbMo.ch - 1) & 0x0f) : 0;
+      if (typeof midiEchoNoteSent === 'function') {
+        for (let c = 0; c < 16; c++) midiEchoNoteSent(c, midi, true);
+      }
+    } catch (e) {}
+    playKbGlideNote(ev, midi, keyDiv);
+    try {
+      const cfg = typeof getAccompConfig === 'function' ? getAccompConfig() : null;
+      if (cfg && cfg.power && cfg.srcKb) {
+        startAccompany(midi % 12, { source: 'keyboard', holdMs: null });
       }
     } catch (e) {}
   };
