@@ -1930,7 +1930,7 @@ function stopPadHolds() {
 }
 
 function startPadHold(idx, notes, engine, velocity, midiOut) {
-  stopPadHold(idx, state.activeLiveBank); // kein Doppel-Eintrag
+  stopPadHold(idx, null); // kein Doppel-Eintrag (auch über Bank-Wechsel hinweg)
   const handles = [];
   const token = { alive: true };
   (notes || []).forEach((n, i) => {

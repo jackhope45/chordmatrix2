@@ -1661,8 +1661,8 @@ function silenceAll(opts) {
         padArpTimers[k] = [];
       });
     }
-    stopArpLatch();
-    killAllVoices();
+    try { stopArpLatch(); } catch (e) { console.warn('silenceAll stopArpLatch', e); }
+    try { killAllVoices(); } catch (e) { console.warn('silenceAll killAllVoices', e); }
     try { stopAllPadSamples(); } catch (e) {}
     if (typeof stopAllKbHolds === 'function') stopAllKbHolds();
     if (typeof stopAllMidiInHolds === 'function') stopAllMidiInHolds();

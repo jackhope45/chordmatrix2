@@ -606,6 +606,22 @@ function midiPanic() {
   midiSuppressInUntil = performance.now() + 350;
   midiOutTimers.forEach(id => clearTimeout(id));
   midiOutTimers.clear();
+  // Fix: Panik stoppt auch intern hängende Stimmen (Pad-Holds, Keyboard-Holds,
+  // MIDI-In-Holds, Latch/Glide) – sonst schaukelten sich Pad-Holds zum Nachhall auf,
+  // obwohl Delay/Reverb aus waren, und nur Hold an/aus half.
+  try { if (typeof stopPadHolds === 'function') stopPadHolds(); } catch (e) {}
+  try { if (typeof stopAllKbHolds === 'function') stopAllKbHolds(); } catch (e) {}
+  try { if (typeof stopAllMidiInHolds === 'function') stopAllMidiInHolds(); } catch (e) {}
+  try { if (typeof stopArpLatch === 'function') stopArpLatch(); } catch (e) {}
+  try { if (typeof stopKbGlide === 'function') stopKbGlide(); } catch (e) {}
+  try {
+    if (typeof kbActiveLatches !== 'undefined' && kbActiveLatches && kbActiveLatches.size) {
+      kbActiveLatches.forEach(h => { try { h.stop(); } catch (e2) {} });
+      kbActiveLatches.clear();
+      document.querySelectorAll('.piano-key-latched').forEach(el => el.classList.remove('piano-key-latched', 'piano-key-pressed'));
+    }
+  } catch (e) {}
+  try { if (typeof stopAllPadSamples === 'function') stopAllPadSamples(); } catch (e) {}
   const graceUntil = performance.now() + Math.max(MIDI_ECHO_GRACE_MS || 400, 450);
   if (typeof midiEchoMap !== 'undefined') {
     midiEchoMap.forEach(e => { e.count = 0;

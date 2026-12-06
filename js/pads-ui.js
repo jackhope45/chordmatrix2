@@ -160,86 +160,6 @@ function clearPadArp(idx) {
 }
 
 
-function startArpLatch(notes, engine, arp, midiOut) {
-  stopArpLatch();
-
-  const every = arpEverySteps(arp);
-
-  if (!audioCtx) initAudio();
-  if (!audioCtx) return;
-
-  const st = {
-    notes,
-    engine,
-    arp,
-    midiOut,
-    scheduler: null,
-    uiTimers: [],
-    nextTime: 0,
-    localStep: 0
-  };
-
-  arpLatchState = st;
-
-  const fireAt = (hit, stepDur, when) => {
-    if (!arpLatchState || arpLatchState !== st) return;
-
-    const prevRoute = _audioRoute;
-    const prevDelay = schedDelaySec;
-
-    try {
-      _audioRoute = 'pad';
-      schedDelaySec = Math.max(0, when - audioCtx.currentTime);
-
-      playArpHit(hit, engine, false, stepDur, midiOut);
-    } catch (e) {
-      console.warn('arpLatch hit', e);
-    } finally {
-      _audioRoute = prevRoute;
-      schedDelaySec = prevDelay;
-    }
-
-    const uiDelay = Math.max(
-      0,
-      (when - audioCtx.currentTime) * 1000
-    );
-
-    const uid = setTimeout(() => {
-      if (!arpLatchState || arpLatchState !== st) return;
-
-      try { highlightArpStep(hit.stepIdx); } catch (e) {}
-    }, uiDelay);
-
-    st.uiTimers.push(uid);
-
-    if (st.uiTimers.length > 32) {
-      clearTimeout(st.uiTimers.shift());
-    }
-  };
-
-  st.scheduler = startAudioClockLoop(
-    () => arpStepDurationSec(arp),
-    (when, step) => {
-      if (!arpLatchState || arpLatchState !== st) return;
-
-      const stepDur = arpStepDurationSec(arp);
-
-      if (!(stepDur > 0.001) || !isFinite(stepDur)) return;
-
-      const localStep = Math.round(step * every);
-      const hit = getArpStepNote(notes, arp, localStep);
-
-      if (hit) {
-        fireAt(hit, stepDur, when);
-      }
-    }
-  );
-
-  if (st.scheduler) {
-    st.nextTime = audioCtx.currentTime + 0.05;
-  }
-}
-
 const ARP_LATCH_TICK_MS = 30;
 const ARP_LATCH_LOOKAHEAD = 0.12;
 
@@ -293,6 +213,18 @@ function startArpLatch(notes, engine, arp, midiOut) {
   st.nextTime = audioCtx.currentTime + 0.05;
   schedulePass();
   st.timerId = setInterval(schedulePass, ARP_LATCH_TICK_MS);
+}
+
+function stopArpLatch() {
+  const st = arpLatchState;
+  if (!st) return;
+  arpLatchState = null; // zuerst: laufende Callbacks erkennen den Stop sofort
+  if (st.timerId) { clearInterval(st.timerId);
+    st.timerId = null; }
+  if (st.scheduler && typeof st.scheduler.cancel === 'function') { try { st.scheduler.cancel(); } catch (e) {} }
+  (st.uiTimers || []).forEach(id => { try { clearTimeout(id); } catch (e) {} });
+  st.uiTimers = [];
+  // Loop-Füllanimation räumt padFillFrame selbst ab (arpLatchState ist jetzt null)
 }
 
 function flashMidiLed() {
@@ -364,6 +296,77 @@ function firePadArpHit(hit, engine, durationSec, midiOut, when) {
     schedDelaySec = prevDelay; }
   const wait = Math.max(0, (when - audioCtx.currentTime) * 1000);
   setTimeout(() => { try { highlightArpStep(hit.stepIdx); } catch (e) {} }, wait);
+}
+
+/* Arp eines Pads: läuft für die Pad-Dauer, wiederholt das Muster bei Bedarf und
+   läuft bei gedrückter Maus (holdUntilRelease) bis zum Loslassen weiter. Pausen (inaktive Steps) bleiben als Pausen. */
+function startPadArpTimed(idx, notes, engine, arpCfg, midiOut, durationSec, holdUntilRelease, durFactor) {
+  if (!audioCtx) { try { initAudio(); } catch (e) {} }
+  if (!audioCtx) return null;
+  const every = arpEverySteps(arpCfg);
+  const ctl = {
+    released: !holdUntilRelease,
+    done: false,
+    scheduler: null,
+    endAt: audioCtx.currentTime + 0.05 + Math.max(0.05, durationSec),
+    release() { this.released = true; }
+  };
+  const finish = () => {
+    ctl.done = true;
+    if (ctl.scheduler) { try { ctl.scheduler.cancel(); } catch (e) {} }
+  };
+  ctl.scheduler = startAudioClockLoop(
+    () => arpStepDurationSec(arpCfg),
+    (when, step) => {
+      if (ctl.done) return;
+      if (when >= ctl.endAt && ctl.released) { finish(); return; }
+      const stepDur = arpStepDurationSec(arpCfg);
+      if (!(stepDur > 0.001) || !isFinite(stepDur)) return;
+      const hit = getArpStepNote(notes, arpCfg, Math.round(step * every));
+      if (!hit) return;
+      const sc = arpCfg.steps && arpCfg.steps[hit.stepIdx];
+      if (sc) { hit.vel = sc.vel;
+        hit.accent = !!sc.accent; }
+      firePadArpHit(hit, engine, stepDur * (durFactor || 1), midiOut, when);
+    }
+  );
+  if (ctl.done && ctl.scheduler) { try { ctl.scheduler.cancel(); } catch (e) {} }
+  padArpTimers[idx] = ctl.scheduler ? [ctl.scheduler] : [];
+  return ctl;
+}
+
+/* Wartet auf das Loslassen der Maus (frühestens fullMs nach dem Drücken) und ruft onStop genau einmal auf.
+   Watchdog: ging das mouseup verloren (Fokuswechsel, Menü, Drag aus dem Fenster), endet es,
+   sobald keine Maustaste mehr gedrückt ist. */
+function bindMomentaryRelease(fullMs, onStop) {
+  const t0 = performance.now();
+  let stopped = false;
+  let watchdog = null;
+  const stopNow = () => {
+    if (stopped) return; // mouseup + pointerup lösen beide aus
+    stopped = true;
+    if (watchdog) { clearInterval(watchdog);
+      watchdog = null; }
+    window.removeEventListener('mouseup', upHandler);
+    window.removeEventListener('pointerup', upHandler);
+    window.removeEventListener('pointercancel', blurHandler);
+    window.removeEventListener('blur', blurHandler);
+    try { onStop(); } catch (e) {}
+  };
+  const upHandler = () => {
+    const heldMs = performance.now() - t0;
+    if (heldMs < fullMs) setTimeout(stopNow, fullMs - heldMs);
+    else stopNow();
+  };
+  const blurHandler = () => stopNow();
+  window.addEventListener('mouseup', upHandler);
+  window.addEventListener('pointerup', upHandler);
+  window.addEventListener('pointercancel', blurHandler);
+  window.addEventListener('blur', blurHandler);
+  watchdog = setInterval(() => {
+    if (!_padMouseDown && performance.now() - t0 > fullMs + 500) stopNow();
+  }, 2000);
+  return stopNow;
 }
 
 /* ========== MODULE: Pad Trigger Engine ========== */
@@ -562,50 +565,21 @@ function triggerPadImpl(idx, velocity = 100, opts = null) {
         }
         showToast('Latch: Pad ' + (idx + 1), 'info');
       }
-    } else if (holdOn) {
-      const arpHold = Object.assign({}, arp, { gate: Math.max(arp.gate || 75, 95) });
-      const every = arpEverySteps(arpHold);
-      const stepMs = Math.max(12, arpStepDurationSec(arpHold) * 1000);
-      const patternLen = Math.max(1, Math.min(16, parseInt(arpHold.length) || 16)) * 2;
-      const events = [];
-      let eventTick = 0;
-      for (let s = 0; s < patternLen; s++) {
-        const stepCfg = (arpHold.steps && arpHold.steps[s % 16]) ? arpHold.steps[s % 16] : { active: true, vel: 100 };
-        if (!stepCfg.active || (stepCfg.vel | 0) < 5) continue;
-        const localStepForHit = (s % 16) * every;
-        events.push({ at: eventTick * stepMs / 1000, step: s % 16, localStep: localStepForHit, vel: stepCfg.vel, accent: !!stepCfg.accent });
-        eventTick++;
-      }
-      const scheduled = scheduleAudioClockSequence(events, (ev, when) => {
-        const hit = getArpStepNote(notes, arpHold, ev.localStep);
-        if (hit) { hit.stepIdx = ev.step;
-          hit.vel = ev.vel;
-          hit.accent = ev.accent;
-          firePadArpHit(hit, engine, stepMs / 1000 * 1.1, midiOut, when); }
-      });
-      padArpTimers[idx] = scheduled ? [scheduled] : [];
-      startPadFill(idx, eventTick * stepMs);
     } else {
-      const every = arpEverySteps(arp);
-      const stepMs = Math.max(12, arpStepDurationSec(arp) * 1000);
-      const patternLen = Math.max(1, Math.min(16, parseInt(arp.length) || 16));
-      const events = [];
-      let eventTick = 0;
-      for (let s = 0; s < patternLen; s++) {
-        const stepCfg = (arp.steps && arp.steps[s]) ? arp.steps[s] : { active: true, vel: 100 };
-        if (!stepCfg.active || (stepCfg.vel | 0) < 5) continue;
-        events.push({ at: eventTick * stepMs / 1000, step: s, localStep: s * every, vel: stepCfg.vel, accent: !!stepCfg.accent });
-        eventTick++;
+      // Normaler und Hold-Arp: laufen jetzt für die Pad-Dauer; bei gedrückter Maus bis zum Loslassen.
+      const arpDur = Math.max(0.12, (pad.duration != null ? parseFloat(pad.duration) : 1.4) || 1.4);
+      const arpCfg = holdOn ? Object.assign({}, arp, { gate: Math.max(arp.gate || 75, 95) }) : arp;
+      const wantRelease = !!(opts && opts.momentary);
+      const ctl = startPadArpTimed(idx, notes, engine, arpCfg, midiOut, arpDur, wantRelease, holdOn ? 1.1 : 1);
+      startPadFill(idx, arpDur * 1000);
+      if (ctl && wantRelease) {
+        const token = {};
+        _padMomentary = { idx, bank: state.activeLiveBank, token };
+        bindMomentaryRelease(arpDur * 1000, () => {
+          ctl.release();
+          if (_padMomentary && _padMomentary.token === token) _padMomentary = null;
+        });
       }
-      const scheduled = scheduleAudioClockSequence(events, (ev, when) => {
-        const hit = getArpStepNote(notes, arp, ev.localStep);
-        if (hit) { hit.stepIdx = ev.step;
-          hit.vel = ev.vel;
-          hit.accent = ev.accent;
-          firePadArpHit(hit, engine, stepMs / 1000, midiOut, when); }
-      });
-      padArpTimers[idx] = scheduled ? [scheduled] : [];
-      startPadFill(idx, eventTick * stepMs);
     }
   } else {
     const padDur = pad.duration != null ? pad.duration : 1.4;
@@ -617,6 +591,9 @@ function triggerPadImpl(idx, velocity = 100, opts = null) {
       const t0 = performance.now();
       const token = {};
       startPadHold(idx, notes, engine, velocity, midiOut);
+      // Eigenen Hold-Eintrag merken: stopNow beendet immer genau diesen Hold,
+      // auch wenn inzwischen ein anderes Pad gedrückt wurde (sonst hängen Noten).
+      const holdEntry = padHoldState.length ? padHoldState[padHoldState.length - 1] : null;
       // Sanduhr-Animation über die eingestellte Dauer (wie beim kurzen Klick früher)
       startPadFill(idx, fullMs);
       try { highlightKeyboardNotes(notes, Math.max(500, fullMs + 300), pad.root); } catch (e) {}
@@ -631,24 +608,16 @@ function triggerPadImpl(idx, velocity = 100, opts = null) {
           });
         } catch (e) {}
       };
-      const stopNow = () => {
-        window.removeEventListener('mouseup', upHandler);
-        window.removeEventListener('blur', blurHandler);
-        const m = _padMomentary;
-        if (!m || m.token !== token) return; // Pad wurde schon neu gedrückt
-        _padMomentary = null;
-        try { stopPadHold(idx, m.bank); } catch (e) {}
+      bindMomentaryRelease(fullMs, () => {
+        if (_padMomentary && _padMomentary.token === token) _padMomentary = null;
+        // Immer den EIGENEN Hold beenden (nicht nur, wenn dies noch das letzte Pad ist).
+        // Ein neuerer Hold desselben Pads ist ein anderer Eintrag und bleibt unberührt.
+        try {
+          if (holdEntry && padHoldState.indexOf(holdEntry) >= 0) stopPadHold(idx, holdEntry.bank);
+        } catch (e) {}
         // Fill läuft bis zum Ende der eingestellten Dauer weiter und blendet dann sanft aus
         try { clearHi(); } catch (e3) {}
-      };
-      const upHandler = () => {
-        const heldMs = performance.now() - t0;
-        if (heldMs < fullMs) setTimeout(stopNow, fullMs - heldMs);
-        else stopNow();
-      };
-      const blurHandler = () => stopNow();
-      window.addEventListener('mouseup', upHandler);
-      window.addEventListener('blur', blurHandler);
+      });
     } else {
       playChordNotes(notes, padDur, velocity, engine, false, padStrum, pad.root, midiOut);
       startPadFill(idx, padDur * 1000);
@@ -660,6 +629,12 @@ function triggerPadImpl(idx, velocity = 100, opts = null) {
 }
 
 let _padMomentary = null; // aktuell per Mausdruck momentan gehaltenes Pad
+let _padMouseDown = false; // läuft eine Maustaste gerade? (Watchdog gegen hängende Momentary-Holds)
+try {
+  window.addEventListener('mousedown', () => { _padMouseDown = true; }, true);
+  window.addEventListener('mouseup', () => { _padMouseDown = false; }, true);
+  window.addEventListener('blur', () => { _padMouseDown = false; });
+} catch (e) {}
 
 function triggerPad(idx, velocity = 100, opts = null) {
   const previousRoute = _audioRoute;

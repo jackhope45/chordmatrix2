@@ -761,6 +761,9 @@ function setDelayFreeze(on) {
 
 function panicAudio() {
   try {
+    // Hängende Pad-Holds (inkl. 5,6-s-Retrigger der Held-Noten) und Begleitung zuerst beenden
+    try { if (typeof stopPadHolds === 'function') stopPadHolds(); } catch (e) {}
+    try { if (typeof stopAccompany === 'function') stopAccompany(); } catch (e) {}
     silenceAll({ hard: true, clearLatchUi: true });
     if (masterGain && audioCtx) {
       const now = audioCtx.currentTime;
