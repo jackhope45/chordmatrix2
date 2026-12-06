@@ -2558,6 +2558,77 @@ body.no-anim #live-chord-display.is-pad {
   accent-color: #a5b4fc
 }
 
+/* Drum-Hall: grüner Regler in Drum-Modul + Mixer-Drums-Kanal (gehört zusammen) */
+#drum-reverb::-webkit-slider-thumb,
+#mix-drums-reverb::-webkit-slider-thumb {
+  background: linear-gradient(145deg, #86efac, #16a34a);
+  box-shadow: 0 0 0 2px rgba(5, 7, 12, 0.9), 0 0 12px rgba(74, 222, 128, 0.55)
+}
+
+#drum-reverb::-moz-range-thumb,
+#mix-drums-reverb::-moz-range-thumb {
+  background: linear-gradient(145deg, #86efac, #16a34a)
+}
+
+#drum-reverb,
+#mix-drums-reverb {
+  accent-color: #4ade80
+}
+
+/* Master-EQ: gleiche Band-Farben wie im Inst-EQ (Low orange, Mid cyan, Air magenta) */
+.mix-master-tone .mx-row input#live-tone-low {
+  accent-color: #f59e0b
+}
+
+.mix-master-tone .mx-row input#live-tone-mid {
+  accent-color: #22d3ee
+}
+
+.mix-master-tone .mx-row input#live-tone-high {
+  accent-color: #e879f9
+}
+
+/* Thumb-Farben (überschreiben den globalen cyan Thumb) */
+.mix-master-tone .mx-row input#live-tone-low::-webkit-slider-thumb {
+  background: linear-gradient(145deg, #fbbf24, #d97706);
+  box-shadow: 0 0 0 2px rgba(5, 7, 12, 0.9), 0 0 12px rgba(245, 158, 11, 0.55)
+}
+
+.mix-master-tone .mx-row input#live-tone-mid::-webkit-slider-thumb {
+  background: linear-gradient(145deg, #67e8f9, #0891b2);
+  box-shadow: 0 0 0 2px rgba(5, 7, 12, 0.9), 0 0 12px rgba(34, 211, 238, 0.55)
+}
+
+.mix-master-tone .mx-row input#live-tone-high::-webkit-slider-thumb {
+  background: linear-gradient(145deg, #f0abfc, #c026d3);
+  box-shadow: 0 0 0 2px rgba(5, 7, 12, 0.9), 0 0 12px rgba(232, 121, 249, 0.55)
+}
+
+.mix-master-tone .mx-row input#live-tone-low::-moz-range-thumb {
+  background: linear-gradient(145deg, #fbbf24, #d97706)
+}
+
+.mix-master-tone .mx-row input#live-tone-mid::-moz-range-thumb {
+  background: linear-gradient(145deg, #67e8f9, #0891b2)
+}
+
+.mix-master-tone .mx-row input#live-tone-high::-moz-range-thumb {
+  background: linear-gradient(145deg, #f0abfc, #c026d3)
+}
+
+.mix-master-tone .mx-row label[for=live-tone-low],
+.mix-master-tone .mx-row:has(#live-tone-low) label {
+  color: #fbbf24
+}
+
+.mix-master-tone .mx-row:has(#live-tone-mid) label {
+  color: #67e8f9
+}
+
+.mix-master-tone .mx-row:has(#live-tone-high) label {
+  color: #f0abfc
+}
+
 .mix-master-tone .mix-tone-head {
   font: 700 8px JetBrains Mono, monospace;
   letter-spacing: .06em;
@@ -2911,4 +2982,20 @@ body.no-anim #live-chord-display.is-pad {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Drum-HALL im Mixer-Drums-Kanal: gruen (ueberschreibt die gelben Standard-Thumbs) */
+.mix-strip .mx-row input#mix-drums-reverb::-webkit-slider-thumb {
+  background: linear-gradient(145deg, #86efac, #16a34a) !important;
+  border-color: #14532d !important;
+  box-shadow: 0 0 0 2px rgba(5, 7, 12, 0.9), 0 0 12px rgba(74, 222, 128, 0.55) !important
+}
+
+.mix-strip .mx-row input#mix-drums-reverb::-moz-range-thumb {
+  background: linear-gradient(145deg, #86efac, #16a34a) !important
+}
+
+.mix-strip .mx-row:has(input#mix-drums-reverb) label,
+.mix-strip .mx-row:has(input#mix-drums-reverb) .mix-val {
+  color: #4ade80 !important
 }

@@ -1923,11 +1923,22 @@ function schedulerTick() {
             try { updateClipPlayActiveLabel(); } catch (e) {}
             try { updateClipPlayHighlight(); } catch (e) {}
             break;
-          } else if (cpMode === 'latch' || cpMode === 'momentary') {
-            // Circle: nahtlos zum nächsten Slot · Last: nach Sektionsende zurück zu CPM1
-            const target = (cpMode === 'momentary') ? 0 : null;
+          } else if (cpMode === 'latch' || cpMode === 'return') {
+            // Circle: nahtlos zum nächsten Slot · Return: nach Sektionsende zurück zu CPM1 und weiter spielen
+            const target = (cpMode === 'return') ? 0 : null;
             const nextFrom = (typeof clipPlayCircleAdvance === 'function') ? (function() { try { return clipPlayCircleAdvance(cpRange.slotIdx, target); } catch (e) { return null; } })() : null;
             sched.nextStep = (nextFrom != null) ? nextFrom : cpRange.from;
+          } else if (cpMode === 'momentary') {
+            // Last: Sektion einmal spielen, dann Stop (an den Sektionsanfang zurück)
+            cpRange.active = false;
+            sched.queue.length = 0;
+            sched.nextStep = cpRange.from;
+            state.currentStep = cpRange.from;
+            try { pauseSequencerLoop(); } catch (e) {}
+            try { updatePlayheadPosition(); } catch (e) {}
+            try { updateClipPlayActiveLabel(); } catch (e) {}
+            try { updateClipPlayHighlight(); } catch (e) {}
+            break;
           } else {
             sched.nextStep = cpRange.from;
           }
@@ -3779,6 +3790,15 @@ function runAutosave(force) {
       _autosaveProjectAt = now;
     }
     _autosaveLast = json;
+    // "Last saved"-Anzeige unten rechts aktualisieren
+    try {
+      const el = document.getElementById('autosave-status');
+      if (el) {
+        const t = new Date();
+        const p = (n) => String(n).padStart(2, '0');
+        el.textContent = 'Last saved: ' + p(t.getHours()) + ':' + p(t.getMinutes()) + ':' + p(t.getSeconds());
+      }
+    } catch (e2) {}
   } catch (e) {
     console.warn('autosave', e);
   }
@@ -6468,8 +6488,8 @@ function renderClipPlaySlots() {
       valHtml = `<div class="flex gap-1"><div class="flex-1 min-w-0"><select data-cp="prog" data-i="${i}" class="bg-studio-950 border border-slate-700 rounded px-0.5 py-0.5 text-cyan-300 w-full" title="Program Change">${opts}</select><span class="text-slate-500">Prog</span></div><div class="flex-1 min-w-0"><select data-cp="progMsb" data-i="${i}" class="bg-studio-950 border border-slate-700 rounded px-0.5 py-0.5 text-purple-200 w-full" title="Bank Select MSB (CC 0), — = egal">${bankOpts(0, slot.progMsb)}</select><span class="text-slate-500">MSB</span></div><div class="flex-1 min-w-0"><select data-cp="progLsb" data-i="${i}" class="bg-studio-950 border border-slate-700 rounded px-0.5 py-0.5 text-purple-200 w-full" title="Bank Select LSB (CC 32), — = egal">${bankOpts(0, slot.progLsb)}</select><span class="text-slate-500">LSB</span></div></div>`;
     }
     let modeOpts = '';
-    ['loop', 'oneshot', 'latch', 'momentary', 'sync'].forEach(m => {
-      modeOpts += `<option value="${m}"${slot.mode === m ? ' selected' : ''}>${ {loop:'Loop',oneshot:'One',latch:'Circle',momentary:'Last',sync:'Sync'}[m] }</option>`;
+    ['loop', 'oneshot', 'latch', 'momentary', 'return', 'sync'].forEach(m => {
+      modeOpts += `<option value="${m}"${slot.mode === m ? ' selected' : ''}>${ {loop:'Loop',oneshot:'One',latch:'Circle',momentary:'Last',return:'Return',sync:'Sync'}[m] }</option>`;
     });
     card.innerHTML = `
       <div class="flex items-center justify-between gap-1">
@@ -6589,7 +6609,7 @@ function updateClipPlayActiveLabel() {
   const spb = (typeof stepsPerBar === 'function') ? stepsPerBar() : 16;
   const r = state._clipPlayRange;
   if (r && r.active && r.mode !== 'sync' && r.to > r.from) {
-    const modeLabel = { latch: 'Circle', momentary: 'Last' }[r.mode] || r.mode;
+    const modeLabel = { latch: 'Circle', momentary: 'Last', return: 'Return' }[r.mode] || r.mode;
     el.textContent = 'Aktiv: Takt ' + (Math.floor(r.from / spb) + 1) + '–' + Math.ceil(r.to / spb) + ' (' + modeLabel + ')';
   } else if (r && r.active && r.mode === 'sync') {
     el.textContent = 'Sync: Bank ' + 'ABCD'[r.bank || 0];

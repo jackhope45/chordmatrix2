@@ -329,6 +329,22 @@ function setupMixerUi() {
     const s = mixerState[ch];
     const l = document.getElementById('mix-' + ch + '-vol-val');
     if (l && s) l.textContent = (s.vol != null ? s.vol : 100) + '%';
+    // Keyboard-Volume im Keyboard-Head mit dem Mixer-Inst-Fader synchron halten
+    if (ch === 'inst') {
+      const hv = document.getElementById('head-inst-vol');
+      const hl = document.getElementById('head-inst-vol-val');
+      const v = (s && s.vol != null ? s.vol : 100);
+      if (hv && document.activeElement !== hv) hv.value = String(v);
+      if (hl) hl.textContent = v + '%';
+    }
+    // Drum-Volume im Drum-Head mit dem Mixer-Drums-Fader synchron halten
+    if (ch === 'drums') {
+      const hv = document.getElementById('head-drums-vol');
+      const hl = document.getElementById('head-drums-vol-val');
+      const v = (s && s.vol != null ? s.vol : 100);
+      if (hv && document.activeElement !== hv) hv.value = String(v);
+      if (hl) hl.textContent = v + '%';
+    }
   };
   const setVol = (ch, raw) => {
     if (!mixerState[ch]) mixerState[ch] = { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0 };
@@ -338,6 +354,36 @@ function setupMixerUi() {
     applyMixerState(); try { reapplyHpfLpf(); } catch (e) {}
     try { scheduleAutosave(); } catch (e) {}
   };
+  // Drum-Volume-Regler im Drum-Head: steuert denselben Mixer-Drums-Kanal
+  document.getElementById('head-drums-vol')?.addEventListener('input', (e) => {
+    const v = Math.max(0, Math.min(150, parseInt(e.target.value, 10) || 0));
+    const f = document.getElementById('mix-drums-vol');
+    if (f) f.value = String(v);
+    setVol('drums', v);
+  });
+  // Keyboard-Volume-Regler im Keyboard-Head: steuert denselben Mixer-Inst-Kanal
+  document.getElementById('head-inst-vol')?.addEventListener('input', (e) => {
+    const v = Math.max(0, Math.min(150, parseInt(e.target.value, 10) || 0));
+    const f = document.getElementById('mix-inst-vol');
+    if (f) f.value = String(v);
+    setVol('inst', v);
+  });
+  const _initHeadInstVol = () => {
+    const hv = document.getElementById('head-inst-vol');
+    if (hv && mixerState.inst && mixerState.inst.vol != null) hv.value = String(mixerState.inst.vol);
+    syncVolLabel('inst');
+  };
+  try { _initHeadInstVol(); } catch (e) {}
+  document.addEventListener('DOMContentLoaded', _initHeadInstVol);
+
+  const _initHeadDrumsVol = () => {
+    const hv = document.getElementById('head-drums-vol');
+    if (hv && mixerState.drums && mixerState.drums.vol != null) hv.value = String(mixerState.drums.vol);
+    syncVolLabel('drums');
+  };
+  try { _initHeadDrumsVol(); } catch (e) {}
+  document.addEventListener('DOMContentLoaded', _initHeadDrumsVol);
+
   const setBand = (ch, band, raw) => {
     if (!mixerState[ch]) mixerState[ch] = { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0 };
     let n = parseInt(raw, 10);
