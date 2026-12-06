@@ -3805,9 +3805,9 @@ function syncAccompUi() {
   if (hdrVol && c.volume != null) hdrVol.value = String(c.volume);
   const hdrVolVal = document.getElementById('accomp-vol-hdr-val');
   if (hdrVolVal && c.volume != null) hdrVolVal.textContent = c.volume + '%';
+  const txt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
   set('accomp-humanize', c.humanize);
   txt('accomp-humanize-val', (c.humanize != null ? c.humanize : 0) + '%');
-  const txt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
   txt('accomp-swing-val', (c.swing || 0) + '%');
   txt('accomp-notelen-val', (c.noteLen != null ? c.noteLen : 82) + '%');
   txt('accomp-vol-val', (c.volume != null ? c.volume : 85) + '%');
