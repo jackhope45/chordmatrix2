@@ -189,6 +189,8 @@ const state = {
   bpm: 116,
   swing: 0,
   masterVolume: 0.85,
+  masterVolumeL: 1,
+  masterVolumeR: 1,
   masterToneLow: 0,
   masterToneMid: 0,
   masterToneHigh: 0,

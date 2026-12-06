@@ -602,6 +602,10 @@ function clearArpPlayhead() {
 }
 let audioCtx = null;
 let masterGain = null;
+let masterGainL = null;
+let masterGainR = null;
+let masterSplit = null;
+let masterMerge = null;
 let instBus = null;
 let padBus = null;
 let drumBus = null;

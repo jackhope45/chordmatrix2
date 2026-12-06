@@ -452,13 +452,26 @@ function initAudio() {
     masterToneMidNode.connect(masterToneHighNode);
     masterToneHighNode.connect(masterLimiter);
     masterOut = audioCtx.createGain();
-    masterOut.gain.value = (state.masterVolume2 != null) ? state.masterVolume2 : 1.0;
+    // masterOut dient nur noch als Mute/Enable-Gain; L/R-Regler liegen dahinter
+    masterOut.gain.value = 1.0;
     masterLimiter.connect(masterOut);
     // Sync delay: shifts ALL internal audio later to match external MIDI latency
     syncDelayNode = audioCtx.createDelay(0.2);
     syncDelayNode.delayTime.value = Math.max(0, Math.min(0.15, (state.audioSyncDelayMs || 0) / 1000));
     masterOut.connect(syncDelayNode);
-    syncDelayNode.connect(audioCtx.destination);
+    // Echte L/R-Regelung: Splitter → Gain L / Gain R → Merger → Destination
+    masterSplit = audioCtx.createChannelSplitter(2);
+    masterMerge = audioCtx.createChannelMerger(2);
+    masterGainL = audioCtx.createGain();
+    masterGainL.gain.value = (state.masterVolumeL != null) ? state.masterVolumeL : 1.0;
+    masterGainR = audioCtx.createGain();
+    masterGainR.gain.value = (state.masterVolumeR != null) ? state.masterVolumeR : 1.0;
+    syncDelayNode.connect(masterSplit);
+    masterSplit.connect(masterGainL, 0);
+    masterSplit.connect(masterGainR, 1);
+    masterGainL.connect(masterMerge, 0, 0);
+    masterGainR.connect(masterMerge, 0, 1);
+    masterMerge.connect(audioCtx.destination);
     metroGain = audioCtx.createGain();
     metroGain.gain.value = state.metronomeVolume != null ? state.metronomeVolume : 0.7;
     metroGain.connect(masterOut);

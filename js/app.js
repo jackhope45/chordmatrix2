@@ -80,16 +80,7 @@ function setupEventListeners() {
     if (drumOut) drumOut.gain.value = state.masterVolume;
     const label = document.getElementById('val-master');
     if (label) label.textContent = v + '%';
-    const strip = document.getElementById('mix-master-vol');
-    const stripLabel = document.getElementById('mix-master-vol-val');
-    if (strip && document.activeElement !== strip) strip.value = String(v);
-    if (stripLabel) stripLabel.textContent = v + '%';
-    const strip2 = document.getElementById('mix-master-vol2');
-    const linked = state.masterLink !== false;
-    const v2 = linked ? v : Math.round((state.masterVolume2 != null ? state.masterVolume2 : 1) * 100);
-    if (strip2 && document.activeElement !== strip2) strip2.value = String(v2);
-    const lbl2 = document.getElementById('mix-master-vol2-val');
-    if (lbl2) lbl2.textContent = v2 + '%';
+    // Mix-Master-Fader 1/2 sind jetzt L/R-Regler und werden hier nicht mehr mitverschoben.
   });
   // Reverb/Delay controls are wired once in setupMixerUi().
   document.getElementById('select-reverb-preset')?.addEventListener('change', (e) => {
