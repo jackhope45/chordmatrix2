@@ -1973,11 +1973,11 @@ function highlightKeyboardNotes(midiNotes, durationMs = 400, colorRoot = null) {
     kbHiLastT = nowT;
     const notes = midiNotes.map(n => Math.round(Number(n)));
     const set = new Set(notes);
-    // Perf: Key-Elemente cachen (Cache invalidiert sich, wenn die Tastatur neu gebaut wurde)
-    if (!kbHiKeyEls || kbHiKeyKidCount !== container.childElementCount) {
-      kbHiKeyEls = container.querySelectorAll('[data-midi]');
-      kbHiKeyKidCount = container.childElementCount;
-    }
+    // Fix: bewusst kein Cache mehr – ein veralteter Cache (Neuaufbau der Tastatur mit
+    // gleicher Kinderanzahl) hat sonst tote Elemente behalten und das Highlight war weg.
+    // 61 Knoten pro Aufruf sind billig; das Throttling oben schützt die Performance.
+    kbHiKeyEls = container.querySelectorAll('[data-midi]');
+    kbHiKeyKidCount = container.childElementCount;
     const rootPc = (colorRoot != null) ?
       ((colorRoot % 12) + 12) % 12 :
       ((notes[0] % 12) + 12) % 12;

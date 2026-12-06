@@ -979,10 +979,21 @@ function renderStudioKeyboard() {
     } else {
       const velRawN = (typeof velocityFromPointerEvent === 'function') ? velocityFromPointerEvent(ev, keyDiv) : 100;
       const velN = (typeof mapVelocity === 'function') ? mapVelocity(velRawN, 'kb') : velRawN;
-      playNoteByEngine(engine, midi, 0.9, velN, false);
-      if (kbMo) midiSendNote(kbMo, midi, velN, 900, 0);
-      keyDiv.classList.add('piano-key-pressed');
-      setTimeout(() => keyDiv.classList.remove('piano-key-pressed'), 180);
+      // Wie ein normales Keyboard: Note-On beim Drücken, Note-Off beim Loslassen
+      const chN = kbMo ? ((kbMo.ch - 1) & 0x0f) : 0;
+      const audioHandleN = (engine === 'midi-only') ? null : playHeldNote(engine, midi, velN);
+      let moOnN = false;
+      if (kbMo) moOnN = midiSendRaw(kbMo.port, [0x90 | chN, midi, Math.max(1, Math.min(127, velN | 0))]);
+      keyDiv.classList.add('piano-key-pressed', 'piano-key-held');
+      const upHandlerN = () => {
+        window.removeEventListener('mouseup', upHandlerN);
+        window.removeEventListener('blur', upHandlerN);
+        try { if (audioHandleN && audioHandleN.stop) audioHandleN.stop(); } catch (e) {}
+        if (moOnN && kbMo) midiSendRaw(kbMo.port, [0x80 | chN, midi, 0]);
+        keyDiv.classList.remove('piano-key-pressed', 'piano-key-held');
+      };
+      window.addEventListener('mouseup', upHandlerN);
+      window.addEventListener('blur', upHandlerN);
     }
     try {
       const cfg = typeof getAccompConfig === 'function' ? getAccompConfig() : null;
@@ -1918,6 +1929,7 @@ function schedulerTick() {
             sched.queue.length = 0;
             sched.nextStep = cpRange.from;
             state.currentStep = cpRange.from;
+            try { if (cpSlot && cpSlot.drumOn) applyClipPlayDrumSetting(false); } catch (e) {}
             try { pauseSequencerLoop(); } catch (e) {}
             try { updatePlayheadPosition(); } catch (e) {}
             try { updateClipPlayActiveLabel(); } catch (e) {}
@@ -1934,6 +1946,7 @@ function schedulerTick() {
             sched.queue.length = 0;
             sched.nextStep = cpRange.from;
             state.currentStep = cpRange.from;
+            try { if (cpSlot && cpSlot.drumOn) applyClipPlayDrumSetting(false); } catch (e) {}
             try { pauseSequencerLoop(); } catch (e) {}
             try { updatePlayheadPosition(); } catch (e) {}
             try { updateClipPlayActiveLabel(); } catch (e) {}
@@ -6535,6 +6548,10 @@ function renderClipPlaySlots() {
       </div>
       <div class="flex items-center gap-1">
         <button type="button" data-cp-learn="${i}" class="px-1 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/40 text-[9px] font-mono" title="MIDI anlernen: Note, CC oder Prog Change senden">Learn</button>
+        <label class="flex items-center gap-1 px-1 py-0.5 rounded bg-pink-500/10 border border-pink-500/30 text-[9px] font-mono text-pink-200 cursor-pointer" title="Drum-Modul automatisch mit dieser Karte ein-/ausschalten (wie der DRUMS-Schalter)">
+          <input type="checkbox" data-cp-drum="${i}" class="rounded border-slate-600 accent-pink-500 w-3 h-3"${slot.drumOn ? ' checked' : ''}>
+          <span>Drum on</span>
+        </label>
         <span class="px-1 py-0.5 rounded bg-cyan-500/15 text-cyan-300 text-[9px] font-bold truncate">${clipPlayTriggerLabel(slot)}</span>
         <button type="button" data-cp-del="${i}" class="ml-auto px-1 py-0.5 rounded text-rose-400 hover:text-rose-300 text-[10px]" title="Karte löschen">×</button>
       </div>
@@ -6560,6 +6577,14 @@ function renderClipPlaySlots() {
       else if (k === 'progMsb') slot.progMsb = +el.value | 0;
       else if (k === 'progLsb') slot.progLsb = +el.value | 0;
       renderClipPlaySlots();
+      try { scheduleAutosave(); } catch (e) {}
+    });
+  });
+  box.querySelectorAll('[data-cp-drum]').forEach(el => {
+    el.addEventListener('change', function() {
+      const slot = (state.clipPlaySlots || [])[+el.dataset.cpDrum];
+      if (!slot) return;
+      slot.drumOn = el.checked;
       try { scheduleAutosave(); } catch (e) {}
     });
   });
@@ -6772,6 +6797,8 @@ function clipPlayCircleAdvance(prevIdx, targetIdx) {
   // bei Rückkehr zu CPM1 (Last) gilt der eigene Modus des Ziel-Slots
   const nextMode = returning ? (slot.mode || 'loop') : 'latch';
   state._clipPlayRange = { from: fromStep, to: toStep, mode: nextMode, active: true, slotIdx: nextIdx, bank: slot.bank };
+  // Drum-Modul je nach neuer Karte umschalten (Circle-Kette)
+  try { applyClipPlayDrumSetting(slot.drumOn); } catch (e) {}
   try { updateClipPlayActiveLabel(); } catch (e) {}
   try { updateClipPlayHighlight(); } catch (e) {}
   return fromStep;
@@ -6802,12 +6829,28 @@ document.getElementById('btn-cp-power')?.addEventListener('click', function() {
   toggleClipPlayPower();
 });
 
+// Drum-Modul per CPM-Karte schalten (wie der DRUMS-Schalter)
+function applyClipPlayDrumSetting(on) {
+  try {
+    const c = (typeof getDrumConfig === 'function') ? getDrumConfig() : null;
+    if (!c) return;
+    const want = !!on;
+    if (c.power === want) { if (typeof updateDrumPowerUi === 'function') updateDrumPowerUi(); return; }
+    c.power = want;
+    if (want && typeof startDrumMachine === 'function') startDrumMachine();
+    else if (!want && typeof stopDrumMachine === 'function') stopDrumMachine();
+    if (typeof updateDrumPowerUi === 'function') updateDrumPowerUi();
+  } catch (e) {}
+}
+
 function triggerClipPlaySlot(slot, idx) {
   if (!slot) return;
   const active = state._clipPlayRange;
   const isThisActive = active && active.active && active.slotIdx === idx;
   // Zweiter Klick auf ▶ (oder erneuter Trigger) einer laufenden Sektion = Stop
   if (isThisActive) { stopClipPlaySlot(slot, idx); return; }
+  // Drum-Modul je nach Karte ein-/ausschalten (wie der Schalter)
+  try { applyClipPlayDrumSetting(slot.drumOn); } catch (e) {}
   // Sync: nur Bank umschalten, Transport läuft weiter
   if (slot.mode === 'sync') {
     if (slot.bank != null && slot.bank !== (state.activeSeqBank | 0)) {
@@ -6842,6 +6885,8 @@ function stopClipPlaySlot(slot, idx) {
   const r = state._clipPlayRange;
   if (r) r.active = false;
   const wasSync = !!(r && r.mode === 'sync');
+  // Drum-Modul wieder ausschalten, wenn die Karte ihn eingeschaltet hat
+  try { if (slot && slot.drumOn) applyClipPlayDrumSetting(false); } catch (e) {}
   if (!wasSync) {
     // Sektion wirklich stoppen: Transport anhalten, Noten killen, Playhead zurück zum Sektionsanfang
     // (wie im One-Shot-Modus – sonst lief der Sequenzer nach dem Deaktivieren einfach projektweit weiter)

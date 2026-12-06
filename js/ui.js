@@ -1697,7 +1697,8 @@ function bindPadCellEvents(div, idx) {
     if (e.button !== 0) return;
     const velRaw = velocityFromPointerEvent(e, div);
     const vel = (typeof mapVelocity === 'function') ? mapVelocity(velRaw, 'pads') : velRaw;
-    triggerPad(idx, vel);
+    // Momentary: Note-On beim Drücken, Note-Off beim Loslassen (wie echtes Pad)
+    triggerPad(idx, vel, { momentary: true });
   });
   div.addEventListener('contextmenu', (e) => {
     e.preventDefault();

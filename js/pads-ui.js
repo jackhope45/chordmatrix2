@@ -380,7 +380,7 @@ function triggerPadKill(idx) {
   showToast('Reset/Kill gesendet: ' + hexByte(0xB0 | ((midiOut.ch - 1) & 0x0f)) + ' 7B 00', 'info');
 }
 
-function triggerPadImpl(idx, velocity = 100) {
+function triggerPadImpl(idx, velocity = 100, opts = null) {
   const pad = state.pads[idx];
   if (pad && pad.kill) { triggerPadKill(idx); return; }
   // Prevent MIDI thru/loopback from re-triggering pads (self or others) while this pad is sounding
@@ -610,18 +610,61 @@ function triggerPadImpl(idx, velocity = 100) {
   } else {
     const padDur = pad.duration != null ? pad.duration : 1.4;
     const padStrum = pad.strum != null ? pad.strum : 12;
-    playChordNotes(notes, padDur, velocity, engine, false, padStrum, pad.root, midiOut);
-    startPadFill(idx, padDur * 1000);
+    if (opts && opts.momentary) {
+      // Wie ein echtes Pad: Note-On bei Druck, Note-Off beim Loslassen.
+      // Kurzer Klick (< eingestellte Dauer) klingt trotzdem genau die eingestellte Dauer.
+      const fullMs = Math.max(120, padDur * 1000);
+      const t0 = performance.now();
+      const token = {};
+      startPadHold(idx, notes, engine, velocity, midiOut);
+      // Sanduhr-Animation über die eingestellte Dauer (wie beim kurzen Klick früher)
+      startPadFill(idx, fullMs);
+      try { highlightKeyboardNotes(notes, Math.max(500, fullMs + 300), pad.root); } catch (e) {}
+      _padMomentary = { idx, bank: state.activeLiveBank, token };
+      const clearHi = () => {
+        try {
+          const cont = document.getElementById('studio-keyboard-container');
+          if (!cont) return;
+          const set = new Set((notes || []).map(n => Math.round(Number(n))));
+          cont.querySelectorAll('[data-midi]').forEach(k => {
+            if (set.has(parseInt(k.dataset.midi, 10))) k.classList.remove('chord-degree', 'chord-root', 'piano-key-pressed');
+          });
+        } catch (e) {}
+      };
+      const stopNow = () => {
+        window.removeEventListener('mouseup', upHandler);
+        window.removeEventListener('blur', blurHandler);
+        const m = _padMomentary;
+        if (!m || m.token !== token) return; // Pad wurde schon neu gedrückt
+        _padMomentary = null;
+        try { stopPadHold(idx, m.bank); } catch (e) {}
+        // Fill läuft bis zum Ende der eingestellten Dauer weiter und blendet dann sanft aus
+        try { clearHi(); } catch (e3) {}
+      };
+      const upHandler = () => {
+        const heldMs = performance.now() - t0;
+        if (heldMs < fullMs) setTimeout(stopNow, fullMs - heldMs);
+        else stopNow();
+      };
+      const blurHandler = () => stopNow();
+      window.addEventListener('mouseup', upHandler);
+      window.addEventListener('blur', blurHandler);
+    } else {
+      playChordNotes(notes, padDur, velocity, engine, false, padStrum, pad.root, midiOut);
+      startPadFill(idx, padDur * 1000);
+    }
   }
   if (state.isRecording) {
     capturePadToTrack(idx);
   }
 }
 
-function triggerPad(idx, velocity = 100) {
+let _padMomentary = null; // aktuell per Mausdruck momentan gehaltenes Pad
+
+function triggerPad(idx, velocity = 100, opts = null) {
   const previousRoute = _audioRoute;
   _audioRoute = 'pad';
-  try { return triggerPadImpl(idx, velocity); } finally { _audioRoute = previousRoute; }
+  try { return triggerPadImpl(idx, velocity, opts); } finally { _audioRoute = previousRoute; }
 }
 
 /* ========== MODULE: Pad Inspector ========== */
