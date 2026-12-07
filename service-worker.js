@@ -2,7 +2,7 @@
  * network-first for app shell/JS so local dev updates are not stuck behind cache.
  * Cache is used as offline fallback.
  */
-const CACHE_NAME = 'chordmatrix-pro-v8';
+const CACHE_NAME = 'chordmatrix-pro-v10';
 const CORE_ASSETS = [
   './',
   './index.html',

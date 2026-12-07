@@ -544,17 +544,39 @@ function getArpStepNote(chordNotes, arp, localStep) {
 
 function playArpHit(noteInfo, engine, isBass, durationSec, midiOut) {
   if (!noteInfo) return;
+  // REL = Sustain + Ausklang: die Note klingt ueber das Gate hinaus um die Release-Zeit weiter
+  // und blendet dann im letzten Teil der Release-Zeit sanft aus (kein harter Cut am Gate-Ende).
+  let relSec = 0.25;
+  try {
+    relSec = (typeof padRelFadeSec === 'function')
+      ? padRelFadeSec()
+      : Math.max(0.01, ((state.kbReleaseMs || 250) / 1000));
+  } catch (e) {}
+  const arpStartDelaySec = Math.max(0, (typeof schedDelaySec === 'number') ? schedDelaySec : 0);
   if (noteInfo.chordPulse) {
-    const vel = noteInfo.accent ? Math.min(127, (noteInfo.vel || 100) + 15) : (noteInfo.vel || 100);
-    playChordNotes(noteInfo.notes, durationSec, vel, engine, isBass, 6, null, midiOut);
-    return;
+    const velC = noteInfo.accent ? Math.min(127, (noteInfo.vel || 100) + 15) : (noteInfo.vel || 100);
+    const chordHandle = playChordNotes(noteInfo.notes, durationSec + relSec, velC, engine, isBass, 6, null, midiOut);
+    if (chordHandle && typeof chordHandle.stop === 'function') {
+      const cpStopAt = arpStartDelaySec + durationSec + relSec * 0.55;
+      const cpFade = Math.max(0.08, relSec * 0.45);
+      setTimeout(() => { try { chordHandle.stop(cpFade); } catch (e) {} }, Math.max(0, cpStopAt * 1000));
+    }
+    return { handle: chordHandle || null, note: null, endAt: durationSec };
   }
   const vel = noteInfo.accent ? Math.min(127, noteInfo.vel + 18) : noteInfo.vel;
   const gateFrac = Math.max(0.12, Math.min(1.25, (noteInfo.gate || 75) / 100));
   const dur = durationSec * gateFrac * (noteInfo.tie ? 1.15 : 1);
   highlightKeyboardNotes([noteInfo.note], Math.min(500, dur * 1000));
-  const handle = playNoteByEngine(engine, noteInfo.note, dur, vel, isBass);
-  if (midiOut) midiSendNote(midiOut, noteInfo.note, vel, dur * 1000, 0);
+  const sustainDur = dur + relSec;
+  const handle = playNoteByEngine(engine, noteInfo.note, sustainDur, vel, isBass);
+  if (handle && typeof handle.stop === 'function') {
+    // Ausklang auf der Audio-Uhr (inkl. schedDelaySec-Vorlauf): nach Gate + etwas Sustain
+    // beginnt der weiche Fade, total klingt die Note ca. dur + relSec.
+    const stopAt = arpStartDelaySec + dur + relSec * 0.55;
+    const fade = Math.max(0.08, relSec * 0.45);
+    setTimeout(() => { try { handle.stop(fade); } catch (e) {} }, Math.max(0, stopAt * 1000));
+  }
+  if (midiOut) midiSendNote(midiOut, noteInfo.note, vel, Math.max(30, sustainDur * 1000), 0);
   return { handle, note: noteInfo.note, endAt: dur };
 }
 let _arpHiIdx = -1;

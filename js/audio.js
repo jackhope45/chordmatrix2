@@ -991,13 +991,25 @@ function playWafNote(presetKey, midiNote, durationSec = 1.0, velocity = 100, for
   }
   const when = audioCtx.currentTime + schedDelaySec;
   const vol = (velocity / 127) * state.masterVolume * 0.55;
-  const env = wafPlayer.queueWaveTable(audioCtx, destBus(isBass), preset, when, midiNote, durationSec, vol);
+  // Ausklang-Handle: eigene Gain-Stufe, damit stop(fadeSec) sanft über REL ausklingen kann
+  const outGain = audioCtx.createGain();
+  outGain.gain.value = 1;
+  outGain.connect(destBus(isBass));
+  const env = wafPlayer.queueWaveTable(audioCtx, outGain, preset, when, midiNote, durationSec, vol);
   return {
-    stop() {
+    stop(fadeSec) {
+      // Release (REL): über die übergebene Rampenzeit ausklingen statt hart abzuschneiden
+      const fd = Math.max(0.01, fadeSec != null ? fadeSec : 0.12);
       try {
-        if (env && typeof env.cancel === 'function') env.cancel();
-        else if (wafPlayer && typeof wafPlayer.cancelQueue === 'function') {}
+        const t = audioCtx.currentTime;
+        outGain.gain.cancelScheduledValues(t);
+        outGain.gain.setValueAtTime(Math.max(outGain.gain.value, 0.0001), t);
+        outGain.gain.exponentialRampToValueAtTime(0.0001, t + fd);
       } catch (e) {}
+      setTimeout(() => {
+        try { if (env && typeof env.cancel === 'function') env.cancel(); } catch (e) {}
+        try { outGain.disconnect(); } catch (e) {}
+      }, fd * 1000 + 60);
     }
   };
 }
@@ -2100,10 +2112,24 @@ function playChordNotes(notes, durationSec = 1.2, velocity = 100, engine = 'inte
   // No internal audio work when track is pure MIDI-out
   if (engine === 'midi-only') return;
   const audioDur = durationSec + CHORD_AUDIO_OVERLAP;
+  const chordHandles = [];
   notes.forEach((n, idx) => {
     schedDelaySec = base + (idx * strumMs) / 1000;
-    try { playNoteByEngine(engine, n, audioDur, velocity, isBass); } finally { schedDelaySec = base; }
+    try {
+      const h = playNoteByEngine(engine, n, audioDur, velocity, isBass);
+      if (h) chordHandles.push(h);
+    } finally { schedDelaySec = base; }
   });
+  if (!chordHandles.length) return;
+  // Sammel-Handle: erlaubt padArp/Chord-Pulse, den ganzen Akkord weich über REL ausklingen zu lassen
+  return {
+    handles: chordHandles,
+    endAt: durationSec,
+    stop(fadeSec) {
+      const fd = Math.max(0.01, fadeSec != null ? fadeSec : 0.12);
+      chordHandles.forEach(h => { try { h.stop(fd); } catch (e) {} });
+    }
+  };
 }
 
 /* ========== MODULE: Spectrum Analyzer ========== */
