@@ -943,8 +943,9 @@ function renderStudioKeyboard() {
         let moOn = false;
         if (kbMo) moOn = midiSendRaw(kbMo.port, [0x90 | ((kbMo.ch - 1) & 0x0f), midi, Math.max(1, Math.min(127, velH | 0))]);
         const handle = {
-          stop() {
-            if (audioHandle && audioHandle.stop) audioHandle.stop();
+          stop(fadeSec) {
+            const fd = Math.max(0.01, ((state.kbReleaseMs || 250) / 1000));
+            if (audioHandle && audioHandle.stop) audioHandle.stop(fadeSec != null ? fadeSec : fd);
             if (moOn && kbMo) midiSendRaw(kbMo.port, [0x80 | ((kbMo.ch - 1) & 0x0f), midi, 0]);
           }
         };
@@ -970,8 +971,9 @@ function renderStudioKeyboard() {
       let moOnL = false;
       if (kbMo) moOnL = midiSendRaw(kbMo.port, [0x90 | ((kbMo.ch - 1) & 0x0f), midi, Math.max(1, Math.min(127, velL | 0))]);
       kbActiveLatches.set(midi, {
-        stop() {
-          if (audioHandleL && audioHandleL.stop) audioHandleL.stop();
+        stop(fadeSec) {
+          const fdL = Math.max(0.01, ((state.kbReleaseMs || 250) / 1000));
+          if (audioHandleL && audioHandleL.stop) audioHandleL.stop(fadeSec != null ? fadeSec : fdL);
           if (moOnL && kbMo) midiSendRaw(kbMo.port, [0x80 | ((kbMo.ch - 1) & 0x0f), midi, 0]);
         }
       });
@@ -988,9 +990,36 @@ function renderStudioKeyboard() {
       const upHandlerN = () => {
         window.removeEventListener('mouseup', upHandlerN);
         window.removeEventListener('blur', upHandlerN);
-        try { if (audioHandleN && audioHandleN.stop) audioHandleN.stop(); } catch (e) {}
-        if (moOnN && kbMo) midiSendRaw(kbMo.port, [0x80 | chN, midi, 0]);
         keyDiv.classList.remove('piano-key-pressed', 'piano-key-held');
+        const handleN = {
+          stop(fadeSec) {
+            try { if (audioHandleN && audioHandleN.stop) audioHandleN.stop(fadeSec); } catch (e) {}
+            if (moOnN && kbMo) midiSendRaw(kbMo.port, [0x80 | chN, midi, 0]);
+          },
+          release(fadeSec) {
+            try {
+              if (audioHandleN && audioHandleN.release) audioHandleN.release(fadeSec);
+              else if (audioHandleN && audioHandleN.stop) audioHandleN.stop(fadeSec);
+            } catch (e) {}
+            if (moOnN && kbMo) midiSendRaw(kbMo.port, [0x80 | chN, midi, 0]);
+          }
+        };
+        if (state.kbSustain) {
+          const isOscEng = engine === 'internal-synth';
+          if (isOscEng) {
+            // Oszillator-Klang: klingt weiter, bis Sustain ausgeschaltet wird
+            sustainKbNote(midi, handleN);
+          } else {
+            // WAF/SF2: Retrigger sofort stoppen, Note klingt natuerlich aus;
+            // nur der MIDI-Note-Off wartet auf Pedal-Aus
+            try { if (audioHandleN && audioHandleN.release) audioHandleN.release(); else if (audioHandleN && audioHandleN.stop) audioHandleN.stop(); } catch (e) {}
+            if (moOnN && kbMo) {
+              sustainKbNote(midi, { stop() { midiSendRaw(kbMo.port, [0x80 | chN, midi, 0]); }, release() { midiSendRaw(kbMo.port, [0x80 | chN, midi, 0]); } });
+            }
+          }
+        } else {
+          handleN.stop(Math.max(0.01, ((state.kbReleaseMs || 250) / 1000)));
+        }
       };
       window.addEventListener('mouseup', upHandlerN);
       window.addEventListener('blur', upHandlerN);

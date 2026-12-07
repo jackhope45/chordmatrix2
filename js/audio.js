@@ -1429,6 +1429,7 @@ function showSf2Manager() {
   }
 }
 const kbActiveHolds = new Map();
+const kbSustainHolds = new Map();
 const midiInHolds = new Map();
 
 function stopMidiInHold(n) {
@@ -1525,11 +1526,24 @@ function playHeldNote(engine, midiNote, velocity = 100) {
     try { applyPressureLocal(resolveNoteAftertouch(midiNote)); } catch (e) {}
     return {
       midiNote,
-      stop() {
+      stop(fadeSec) {
         alive = false;
         if (retriggerTimer) clearInterval(retriggerTimer);
-        holds.forEach(h => { try { h.stop(); } catch (e) {} });
-        try { atGainNode.disconnect(); } catch (e) {}
+        const fd = Math.max(0.01, (fadeSec != null ? fadeSec : 0.12));
+        try {
+          const t = audioCtx.currentTime;
+          atGainNode.gain.cancelScheduledValues(t);
+          atGainNode.gain.setValueAtTime(Math.max(atGainNode.gain.value, 0.0001), t);
+          atGainNode.gain.exponentialRampToValueAtTime(0.0001, t + fd);
+        } catch (e) {}
+        setTimeout(() => {
+          holds.forEach(h => { try { h.stop(); } catch (e) {} });
+          try { atGainNode.disconnect(); } catch (e) {}
+        }, fd * 1000 + 60);
+      },
+      release(fadeSec) {
+        alive = false;
+        if (retriggerTimer) clearInterval(retriggerTimer);
       },
       setPressure: applyPressureLocal
     };
@@ -1553,11 +1567,24 @@ function playHeldNote(engine, midiNote, velocity = 100) {
     try { applyPressureLocal(resolveNoteAftertouch(midiNote)); } catch (e) {}
     return {
       midiNote,
-      stop() {
+      stop(fadeSec) {
         alive = false;
         if (retriggerTimer) clearInterval(retriggerTimer);
-        try { if (currentEnv && typeof currentEnv.cancel === 'function') currentEnv.cancel(); } catch (e) {}
-        try { atGainNode.disconnect(); } catch (e) {}
+        const fd = Math.max(0.01, (fadeSec != null ? fadeSec : 0.12));
+        try {
+          const t = audioCtx.currentTime;
+          atGainNode.gain.cancelScheduledValues(t);
+          atGainNode.gain.setValueAtTime(Math.max(atGainNode.gain.value, 0.0001), t);
+          atGainNode.gain.exponentialRampToValueAtTime(0.0001, t + fd);
+        } catch (e) {}
+        setTimeout(() => {
+          try { if (currentEnv && typeof currentEnv.cancel === 'function') currentEnv.cancel(); } catch (e) {}
+          try { atGainNode.disconnect(); } catch (e) {}
+        }, fd * 1000 + 60);
+      },
+      release(fadeSec) {
+        alive = false;
+        if (retriggerTimer) clearInterval(retriggerTimer);
       },
       setPressure: applyPressureLocal
     };
@@ -1591,19 +1618,23 @@ function playHeldNote(engine, midiNote, velocity = 100) {
   try { applyPressureLocal(resolveNoteAftertouch(midiNote)); } catch (e) {}
   return {
     midiNote,
-    stop() {
+    stop(fadeSec) {
       alive = false;
       if (retriggerTimer) clearInterval(retriggerTimer);
+      const fd = Math.max(0.01, (fadeSec != null ? fadeSec : 0.12));
       try {
         const t = audioCtx.currentTime;
         handles.forEach(h => {
           h.gain.gain.cancelScheduledValues(t);
           h.gain.gain.setValueAtTime(Math.max(h.gain.gain.value, 0.0001), t);
-          h.gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-          try { h.osc1.stop(t + 0.15);
-            h.osc2.stop(t + 0.15); } catch (e) {}
+          h.gain.gain.exponentialRampToValueAtTime(0.0001, t + fd);
+          try { h.osc1.stop(t + fd + 0.05);
+            h.osc2.stop(t + fd + 0.05); } catch (e) {}
         });
       } catch (e) {}
+    },
+    release(fadeSec) {
+      this.stop(fadeSec);
     },
     setPressure: applyPressureLocal
   };
@@ -1633,21 +1664,38 @@ function refreshKbMidiSelect() {
   try { refreshAccompMidiSelect(); } catch (e) {}
 }
 
-function stopKbHold(midi) {
+function stopKbHold(midi, fadeSec) {
   const h = kbActiveHolds.get(midi);
   if (h) {
-    try { h.stop(); } catch (e) {}
+    const fd = Math.max(0.01, (fadeSec != null ? fadeSec : ((state.kbReleaseMs || 250) / 1000)));
+    try { h.stop(fd); } catch (e) {}
     kbActiveHolds.delete(midi);
   }
 }
 
 function stopAllKbHolds() {
-  kbActiveHolds.forEach((h) => { try { h.stop(); } catch (e) {} });
+  const fd = Math.max(0.01, ((state.kbReleaseMs || 250) / 1000));
+  kbActiveHolds.forEach((h) => { try { h.stop(fd); } catch (e) {} });
   kbActiveHolds.clear();
   document.querySelectorAll('.piano-key-held').forEach(el => {
     el.classList.remove('piano-key-held', 'piano-key-pressed');
   });
   stopPadHolds();
+}
+
+function sustainKbNote(midi, handle) {
+  const prev = kbSustainHolds.get(midi);
+  if (prev) {
+    const fd = Math.max(0.01, ((state.kbReleaseMs || 250) / 1000));
+    try { (prev.release || prev.stop)(fd); } catch (e) {}
+  }
+  kbSustainHolds.set(midi, handle);
+}
+
+function stopAllKbSustains() {
+  const fd = Math.max(0.01, ((state.kbReleaseMs || 250) / 1000));
+  kbSustainHolds.forEach((h) => { try { (h.release || h.stop)(fd); } catch (e) {} });
+  kbSustainHolds.clear();
 }
 const padSampleCache = Object.create(null);
 const padSamplePlaying = Object.create(null);
@@ -1929,10 +1977,11 @@ function stopPadHolds() {
   try { clearAllPadFills(); } catch (e) {}
 }
 
-function startPadHold(idx, notes, engine, velocity, midiOut) {
+function startPadHold(idx, notes, engine, velocity, midiOut, strumMs) {
   stopPadHold(idx, null); // kein Doppel-Eintrag (auch über Bank-Wechsel hinweg)
   const handles = [];
   const token = { alive: true };
+  const strumStep = (strumMs != null && strumMs >= 0) ? strumMs : 10;
   (notes || []).forEach((n, i) => {
     const midi = Math.round(Number(n));
     if (!(midi >= 0 && midi <= 127)) return;
@@ -1950,8 +1999,8 @@ function startPadHold(idx, notes, engine, velocity, midiOut) {
         }
       });
     };
-    if (i === 0) startLater();
-    else setTimeout(startLater, Math.min(48, i * 10));
+    if (i === 0 || strumStep <= 0) startLater(); // strum 0: alle Noten synchron im selben Tick (exakt gleiche Audio-Zeit)
+    else setTimeout(startLater, i * strumStep);
   });
   padHoldState.push({ idx, bank: state.activeLiveBank, handles, midiOut, token });
   const el = document.querySelector(`[data-pad="${idx}"]`);

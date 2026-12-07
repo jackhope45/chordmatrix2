@@ -109,6 +109,30 @@ function setupEventListeners() {
       'info'
     );
   });
+  document.getElementById('btn-kb-sustain')?.addEventListener('click', () => {
+    state.kbSustain = !state.kbSustain;
+    if (!state.kbSustain) {
+      try { if (typeof stopAllKbSustains === 'function') stopAllKbSustains(); } catch (e) {}
+    }
+    const s = document.getElementById('btn-kb-sustain');
+    if (s) s.className = state.kbSustain ?
+      'px-2 py-1 rounded bg-emerald-500/30 text-emerald-100 text-[11px] font-mono border border-emerald-400/60 transition' :
+      'px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-mono border border-slate-700 transition';
+    showToast(state.kbSustain ? 'Sustain AN – Noten klingen weiter (Haltepedal)' : 'Sustain AUS', 'info');
+  });
+  const kbReleaseInput = document.getElementById('kb-release-ms');
+  if (kbReleaseInput) {
+    if (state.kbReleaseMs != null) kbReleaseInput.value = String(state.kbReleaseMs);
+    const kbReleaseVal = document.getElementById('kb-release-ms-val');
+    const kbReleaseLabel = () => {
+      if (kbReleaseVal) kbReleaseVal.textContent = (state.kbReleaseMs | 0) + 'ms';
+    };
+    kbReleaseLabel();
+    kbReleaseInput.addEventListener('input', () => {
+      state.kbReleaseMs = parseInt(kbReleaseInput.value, 10) || 250;
+      kbReleaseLabel();
+    });
+  }
   document.getElementById('btn-kb-latch')?.addEventListener('click', () => {
     state.kbLatch = !state.kbLatch;
     if (state.kbLatch) {

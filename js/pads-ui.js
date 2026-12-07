@@ -590,7 +590,7 @@ function triggerPadImpl(idx, velocity = 100, opts = null) {
       const fullMs = Math.max(120, padDur * 1000);
       const t0 = performance.now();
       const token = {};
-      startPadHold(idx, notes, engine, velocity, midiOut);
+      startPadHold(idx, notes, engine, velocity, midiOut, padStrum);
       // Eigenen Hold-Eintrag merken: stopNow beendet immer genau diesen Hold,
       // auch wenn inzwischen ein anderes Pad gedrückt wurde (sonst hängen Noten).
       const holdEntry = padHoldState.length ? padHoldState[padHoldState.length - 1] : null;

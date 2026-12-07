@@ -213,6 +213,8 @@ const state = {
   keyboardOctave: 0,
   kbLatch: false,
   kbHold: false,
+  kbSustain: false,
+  kbReleaseMs: 250,
   kbGlide: false,
   padLatch: false,
   padHold: false,
