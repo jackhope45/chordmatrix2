@@ -965,6 +965,20 @@ function playSynthNote(midiNote, durationSec = 0.6, velocity = 100, isBass = fal
   osc2.start(now);
   osc1.stop(now + durationSec + 0.17);
   osc2.stop(now + durationSec + 0.17);
+  // Handle, damit ein Pad-/Arp-Hit über die Release-Zeit ausklingen kann (REL)
+  return {
+    stop(fadeSec) {
+      const fd = Math.max(0.01, fadeSec != null ? fadeSec : 0.12);
+      const t = audioCtx.currentTime;
+      try {
+        gain.gain.cancelScheduledValues(t);
+        gain.gain.setValueAtTime(Math.max(gain.gain.value, 0.0001), t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + fd);
+        osc1.stop(t + fd + 0.05);
+        osc2.stop(t + fd + 0.05);
+      } catch (e) {}
+    }
+  };
 }
 
 function playWafNote(presetKey, midiNote, durationSec = 1.0, velocity = 100, forceBass = false) {
@@ -1203,15 +1217,20 @@ function playSf2Note(presetIdx, midiNote, durationSec = 1.0, velocity = 100, whe
     src.stop(endT + 0.15);
     sf2ActiveSources.add(src);
     src.onended = () => sf2ActiveSources.delete(src);
-    sources.push(src);
+    sources.push({ src, g });
   });
   if (!sources.length) return null;
   return {
-    stop() {
-      sources.forEach(src => {
+    stop(fadeSec) {
+      // Release (REL): über die übergebene Rampenzeit ausklingen statt hart abzuschalten
+      const fd = Math.max(0.01, fadeSec != null ? fadeSec : 0.05);
+      sources.forEach(s => {
         try {
           const t = audioCtx.currentTime;
-          src.stop(t + 0.05);
+          s.g.gain.cancelScheduledValues(t);
+          s.g.gain.setValueAtTime(Math.max(s.g.gain.value, 0.0001), t);
+          s.g.gain.exponentialRampToValueAtTime(0.0001, t + fd);
+          s.src.stop(t + fd + 0.01);
         } catch (e) {}
       });
     }
@@ -1709,18 +1728,24 @@ function getPadSampleEntry(idx) {
   return padSampleCache[padSampleKey(idx)] || null;
 }
 
-function stopPadSample(idx) {
+/* REL für die Pads: derselbe Wert wie das Keyboard-REL (state.kbReleaseMs).
+   Liefert die Ausklingdauer in Sekunden (min. 0.01). */
+function padRelFadeSec() {
+  return Math.max(0.01, (state.kbReleaseMs || 250) / 1000);
+}
+
+function stopPadSample(idx, fadeSec) {
   const key = padSampleKey(idx);
   const h = padSamplePlaying[key];
   if (h) {
-    try { h.stop(); } catch (e) {}
+    try { h.stop(fadeSec != null ? fadeSec : padRelFadeSec()); } catch (e) {}
     delete padSamplePlaying[key];
   }
 }
 
-function stopAllPadSamples() {
+function stopAllPadSamples(fadeSec) {
   Object.keys(padSamplePlaying).forEach(k => {
-    try { padSamplePlaying[k].stop(); } catch (e) {}
+    try { padSamplePlaying[k].stop(fadeSec != null ? fadeSec : padRelFadeSec()); } catch (e) {}
     delete padSamplePlaying[k];
   });
 }
@@ -1844,7 +1869,7 @@ function playPadSample(idx, velocity = 100) {
   if (!entry || !entry.buffer) return null;
   try { initAudio(); } catch (e) {}
   if (!audioCtx) return null;
-  stopPadSample(idx);
+  stopPadSample(idx, 0.04); // Retrigger: altes Sample kurz ausschneiden – REL gilt beim Loslassen
   const src = audioCtx.createBufferSource();
   src.buffer = entry.buffer;
   const loop = !!pad.sampleLoop;
@@ -1875,15 +1900,16 @@ function playPadSample(idx, velocity = 100) {
   const now = audioCtx.currentTime;
   let stopped = false;
   const handle = {
-    stop() {
+    stop(fadeSec) {
       if (stopped) return;
       stopped = true;
+      const fd = Math.max(0.01, fadeSec != null ? fadeSec : 0.04);
       try {
         const t = audioCtx.currentTime;
         gain.gain.cancelScheduledValues(t);
         gain.gain.setValueAtTime(Math.max(gain.gain.value, 0.0001), t);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
-        src.stop(t + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + fd);
+        src.stop(t + fd + 0.01);
       } catch (e) {
         try { src.stop(); } catch (e2) {}
       }
@@ -1953,8 +1979,9 @@ function stopPadHold(idx, bank) {
   if (i < 0) return false;
   const prev = padHoldState.splice(i, 1)[0];
   if (prev.token) prev.token.alive = false;
-  (prev.handles || []).forEach(h => { try { h.stop(); } catch (e) {} });
-  try { if (prev.idx != null) stopPadSample(prev.idx); } catch (e) {}
+  const fd = padRelFadeSec();
+  (prev.handles || []).forEach(h => { try { h.stop(fd); } catch (e) {} });
+  try { if (prev.idx != null) stopPadSample(prev.idx, fd); } catch (e) {}
   try {
     const el = document.querySelector(`[data-pad="${prev.idx}"]`);
     if (el) el.classList.remove('pad-held');
@@ -1967,8 +1994,9 @@ function stopPadHolds() {
   while (padHoldState.length) {
     const prev = padHoldState.pop();
     if (prev.token) prev.token.alive = false;
-    (prev.handles || []).forEach(h => { try { h.stop(); } catch (e) {} });
-    try { if (prev.idx != null) stopPadSample(prev.idx); } catch (e) {}
+    const fd = padRelFadeSec();
+    (prev.handles || []).forEach(h => { try { h.stop(fd); } catch (e) {} });
+    try { if (prev.idx != null) stopPadSample(prev.idx, fd); } catch (e) {}
     try {
       const el = document.querySelector(`[data-pad="${prev.idx}"]`);
       if (el) el.classList.remove('pad-held');
@@ -1993,9 +2021,17 @@ function startPadHold(idx, notes, engine, velocity, midiOut, strumMs) {
         moOn = midiSendRaw(midiOut.port, [0x90 | ((midiOut.ch - 1) & 0x0f), midi, Math.max(1, Math.min(127, velocity | 0))]);
       }
       handles.push({
-        stop() {
-          if (audioHandle && audioHandle.stop) audioHandle.stop();
-          if (moOn && midiOut) midiSendRaw(midiOut.port, [0x80 | ((midiOut.ch - 1) & 0x0f), midi, 0]);
+        stop(fadeSec) {
+          const fd = Math.max(0.01, fadeSec != null ? fadeSec : padRelFadeSec());
+          const relSec = padRelFadeSec();
+          const off = () => { if (moOn && midiOut) midiSendRaw(midiOut.port, [0x80 | ((midiOut.ch - 1) & 0x0f), midi, 0]); };
+          if (audioHandle && audioHandle.stop) audioHandle.stop(fd);
+          if (moOn && midiOut) {
+            // MIDI-Out kann nicht ausklingen: beim REL-Ausklang wird das Note-Off um die
+            // Release-Zeit nachgeschoben; ein bewusst kurzer Cut (fd < REL) geht sofort.
+            if (fd >= relSec) setTimeout(off, fd * 1000);
+            else off();
+          }
         }
       });
     };

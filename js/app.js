@@ -121,17 +121,26 @@ function setupEventListeners() {
     showToast(state.kbSustain ? 'Sustain AN – Noten klingen weiter (Haltepedal)' : 'Sustain AUS', 'info');
   });
   const kbReleaseInput = document.getElementById('kb-release-ms');
-  if (kbReleaseInput) {
-    if (state.kbReleaseMs != null) kbReleaseInput.value = String(state.kbReleaseMs);
+  const padReleaseInput = document.getElementById('pad-release-ms');
+  if (kbReleaseInput || padReleaseInput) {
     const kbReleaseVal = document.getElementById('kb-release-ms-val');
+    const padReleaseVal = document.getElementById('pad-release-ms-val');
     const kbReleaseLabel = () => {
-      if (kbReleaseVal) kbReleaseVal.textContent = (state.kbReleaseMs | 0) + 'ms';
+      const v = (state.kbReleaseMs | 0) + 'ms';
+      if (kbReleaseInput) kbReleaseInput.value = String(state.kbReleaseMs);
+      if (padReleaseInput) padReleaseInput.value = String(state.kbReleaseMs);
+      if (kbReleaseVal) kbReleaseVal.textContent = v;
+      if (padReleaseVal) padReleaseVal.textContent = v;
     };
     kbReleaseLabel();
-    kbReleaseInput.addEventListener('input', () => {
-      state.kbReleaseMs = parseInt(kbReleaseInput.value, 10) || 250;
+    const relInput = () => {
+      const src = kbReleaseInput || padReleaseInput;
+      // 10..3000 ms (das Keyboard-REL gilt auch für die Pads)
+      state.kbReleaseMs = Math.max(10, Math.min(3000, parseInt(src.value, 10) || 250));
       kbReleaseLabel();
-    });
+    };
+    if (kbReleaseInput) kbReleaseInput.addEventListener('input', relInput);
+    if (padReleaseInput) padReleaseInput.addEventListener('input', relInput);
   }
   document.getElementById('btn-kb-latch')?.addEventListener('click', () => {
     state.kbLatch = !state.kbLatch;

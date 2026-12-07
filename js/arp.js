@@ -553,8 +553,9 @@ function playArpHit(noteInfo, engine, isBass, durationSec, midiOut) {
   const gateFrac = Math.max(0.12, Math.min(1.25, (noteInfo.gate || 75) / 100));
   const dur = durationSec * gateFrac * (noteInfo.tie ? 1.15 : 1);
   highlightKeyboardNotes([noteInfo.note], Math.min(500, dur * 1000));
-  playNoteByEngine(engine, noteInfo.note, dur, vel, isBass);
+  const handle = playNoteByEngine(engine, noteInfo.note, dur, vel, isBass);
   if (midiOut) midiSendNote(midiOut, noteInfo.note, vel, dur * 1000, 0);
+  return { handle, note: noteInfo.note, endAt: dur };
 }
 let _arpHiIdx = -1;
 let _arpHiEls = [];

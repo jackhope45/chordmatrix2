@@ -1958,7 +1958,7 @@ function schedulerTick() {
             sched.queue.length = 0;
             sched.nextStep = cpRange.from;
             state.currentStep = cpRange.from;
-            try { if (cpSlot && cpSlot.drumOn) applyClipPlayDrumSetting(false); } catch (e) {}
+            try { if (cpSlot && cpDrumSel(cpSlot) >= 0) applyClipPlayDrumSetting(-1); } catch (e) {}
             try { pauseSequencerLoop(); } catch (e) {}
             try { updatePlayheadPosition(); } catch (e) {}
             try { updateClipPlayActiveLabel(); } catch (e) {}
@@ -1975,7 +1975,7 @@ function schedulerTick() {
             sched.queue.length = 0;
             sched.nextStep = cpRange.from;
             state.currentStep = cpRange.from;
-            try { if (cpSlot && cpSlot.drumOn) applyClipPlayDrumSetting(false); } catch (e) {}
+            try { if (cpSlot && cpDrumSel(cpSlot) >= 0) applyClipPlayDrumSetting(-1); } catch (e) {}
             try { pauseSequencerLoop(); } catch (e) {}
             try { updatePlayheadPosition(); } catch (e) {}
             try { updateClipPlayActiveLabel(); } catch (e) {}
@@ -4006,6 +4006,7 @@ function applyProject(data, silent) {
       if (s.ccVal == null) s.ccVal = 64;
       if (s.progMsb == null) s.progMsb = -1;
       if (s.progLsb == null) s.progLsb = -1;
+      if (s.drumBank == null) s.drumBank = s.drumOn ? 0 : -1; // alte Projekte: Checkbox -> Drum1
       return s;
     });
     try { ensureClipPlaySlots(); renderClipPlaySlots(); try { updateClipPlayPowerUi(); } catch (e2) {} } catch (e) {}
@@ -6461,7 +6462,8 @@ function ensureClipPlaySlots() {
       ccVal: 64,
       prog: i,
       progMsb: -1,
-      progLsb: -1
+      progLsb: -1,
+      drumBank: -1         // -1 = Drum aus, 0..3 = Drum1..4
     });
   }
   if (state.clipPlaySlots.length > 12) state.clipPlaySlots.length = 12;
@@ -6533,6 +6535,12 @@ function renderClipPlaySlots() {
     ['loop', 'oneshot', 'latch', 'momentary', 'return', 'sync'].forEach(m => {
       modeOpts += `<option value="${m}"${slot.mode === m ? ' selected' : ''}>${ {loop:'Loop',oneshot:'One',latch:'Circle',momentary:'Last',return:'Return',sync:'Sync'}[m] }</option>`;
     });
+    // Drum-Auswahl: -1 = aus, 0..3 = Drum1..4
+    const drumSel = cpDrumSel(slot);
+    let drumOpts = '';
+    [[-1,'Drum aus'],[0,'Drum1'],[1,'Drum2'],[2,'Drum3'],[3,'Drum4']].forEach(d => {
+      drumOpts += `<option value="${d[0]}"${drumSel === d[0] ? ' selected' : ''}>${d[1]}</option>`;
+    });
     card.innerHTML = `
       <div class="flex items-center justify-between gap-1">
         <span class="text-base font-extrabold font-mono text-purple-300 leading-none">CPM${i + 1}</span>
@@ -6577,9 +6585,8 @@ function renderClipPlaySlots() {
       </div>
       <div class="flex items-center gap-1">
         <button type="button" data-cp-learn="${i}" class="px-1 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/40 text-[9px] font-mono" title="MIDI anlernen: Note, CC oder Prog Change senden">Learn</button>
-        <label class="flex items-center gap-1 px-1 py-0.5 rounded bg-pink-500/10 border border-pink-500/30 text-[9px] font-mono text-pink-200 cursor-pointer" title="Drum-Modul automatisch mit dieser Karte ein-/ausschalten (wie der DRUMS-Schalter)">
-          <input type="checkbox" data-cp-drum="${i}" class="rounded border-slate-600 accent-pink-500 w-3 h-3"${slot.drumOn ? ' checked' : ''}>
-          <span>Drum on</span>
+        <label class="flex items-center gap-1 px-1 py-0.5 rounded bg-pink-500/10 border border-pink-500/30 text-[9px] font-mono text-pink-200 cursor-pointer" title="Drum-Modul: bei Trigger an (mit gewählter Bank), bei Ende der Sektion aus – wie der DRUMS-Schalter">
+          <select data-cp="drum" data-i="${i}" class="bg-studio-950 border border-slate-700 rounded px-1 py-0.5 text-pink-200 font-mono w-full" title="Drum-Bank (aus = Drum-Modul aus)">${drumOpts}</select>
         </label>
         <span class="px-1 py-0.5 rounded bg-cyan-500/15 text-cyan-300 text-[9px] font-bold truncate">${clipPlayTriggerLabel(slot)}</span>
         <button type="button" data-cp-del="${i}" class="ml-auto px-1 py-0.5 rounded text-rose-400 hover:text-rose-300 text-[10px]" title="Karte löschen">×</button>
@@ -6605,18 +6612,20 @@ function renderClipPlaySlots() {
       else if (k === 'prog') slot.prog = +el.value;
       else if (k === 'progMsb') slot.progMsb = +el.value | 0;
       else if (k === 'progLsb') slot.progLsb = +el.value | 0;
+      else if (k === 'drum') {
+        const v = parseInt(el.value, 10);
+        slot.drumBank = (isNaN(v) || v < 0 || v > 3) ? -1 : v;
+        slot.drumOn = slot.drumBank >= 0; // Altwert für Kompatibilität pflegen
+      }
+      // Auswahl sofort anwenden, wenn diese Karte gerade aktiv ist
+      if (k === 'drum' && state._clipPlayRange && state._clipPlayRange.active && state._clipPlayRange.slotIdx === i) {
+        try { applyClipPlayDrumSetting(slot.drumBank); } catch (e) {}
+      }
       renderClipPlaySlots();
       try { scheduleAutosave(); } catch (e) {}
     });
   });
-  box.querySelectorAll('[data-cp-drum]').forEach(el => {
-    el.addEventListener('change', function() {
-      const slot = (state.clipPlaySlots || [])[+el.dataset.cpDrum];
-      if (!slot) return;
-      slot.drumOn = el.checked;
-      try { scheduleAutosave(); } catch (e) {}
-    });
-  });
+  // Drum-Auswahl wird jetzt über den data-cp="drum"-Handler oben behandelt
   box.querySelectorAll('[data-cp-play]').forEach(btn => {
     btn.addEventListener('click', function() {
       const i = +btn.dataset.cpPlay;
@@ -6827,7 +6836,7 @@ function clipPlayCircleAdvance(prevIdx, targetIdx) {
   const nextMode = returning ? (slot.mode || 'loop') : 'latch';
   state._clipPlayRange = { from: fromStep, to: toStep, mode: nextMode, active: true, slotIdx: nextIdx, bank: slot.bank };
   // Drum-Modul je nach neuer Karte umschalten (Circle-Kette)
-  try { applyClipPlayDrumSetting(slot.drumOn); } catch (e) {}
+  try { applyClipPlayDrumSetting(cpDrumSel(slot)); } catch (e) {}
   try { updateClipPlayActiveLabel(); } catch (e) {}
   try { updateClipPlayHighlight(); } catch (e) {}
   return fromStep;
@@ -6858,16 +6867,33 @@ document.getElementById('btn-cp-power')?.addEventListener('click', function() {
   toggleClipPlayPower();
 });
 
-// Drum-Modul per CPM-Karte schalten (wie der DRUMS-Schalter)
-function applyClipPlayDrumSetting(on) {
+// Effektive Drum-Auswahl eines Slots: -1 = Drum aus, 0..3 = Drum1..4
+// (liest drumBank; bei alten Projekten ohne drumBank wird die alte Checkbox drumOn als Drum1 gelesen)
+function cpDrumSel(slot) {
+  if (!slot) return -1;
+  if (slot.drumBank != null) return slot.drumBank | 0;
+  return slot.drumOn ? 0 : -1;
+}
+
+// Drum-Modul per CPM-Karte schalten (wie der DRUMS-Schalter):
+// sel = 0..3 -> Drum-Modul AN mit Bank sel (Drum1..4); sel = -1 -> Drum-Modul AUS
+function applyClipPlayDrumSetting(sel) {
   try {
     const c = (typeof getDrumConfig === 'function') ? getDrumConfig() : null;
     if (!c) return;
-    const want = !!on;
-    if (c.power === want) { if (typeof updateDrumPowerUi === 'function') updateDrumPowerUi(); return; }
-    c.power = want;
-    if (want && typeof startDrumMachine === 'function') startDrumMachine();
-    else if (!want && typeof stopDrumMachine === 'function') stopDrumMachine();
+    const want = (typeof sel === 'number') ? sel : (sel ? 0 : -1); // boolesche Altwerte bleiben unterstützt
+    if (want >= 0) {
+      if ((c.activeBank | 0) !== want && typeof switchDrumBank === 'function') switchDrumBank(want);
+      if (c.power !== true) {
+        c.power = true;
+        if (typeof startDrumMachine === 'function') startDrumMachine();
+      }
+    } else {
+      if (c.power !== false) {
+        c.power = false;
+        if (typeof stopDrumMachine === 'function') stopDrumMachine();
+      }
+    }
     if (typeof updateDrumPowerUi === 'function') updateDrumPowerUi();
   } catch (e) {}
 }
@@ -6879,7 +6905,7 @@ function triggerClipPlaySlot(slot, idx) {
   // Zweiter Klick auf ▶ (oder erneuter Trigger) einer laufenden Sektion = Stop
   if (isThisActive) { stopClipPlaySlot(slot, idx); return; }
   // Drum-Modul je nach Karte ein-/ausschalten (wie der Schalter)
-  try { applyClipPlayDrumSetting(slot.drumOn); } catch (e) {}
+  try { applyClipPlayDrumSetting(cpDrumSel(slot)); } catch (e) {}
   // Sync: nur Bank umschalten, Transport läuft weiter
   if (slot.mode === 'sync') {
     if (slot.bank != null && slot.bank !== (state.activeSeqBank | 0)) {
@@ -6915,7 +6941,7 @@ function stopClipPlaySlot(slot, idx) {
   if (r) r.active = false;
   const wasSync = !!(r && r.mode === 'sync');
   // Drum-Modul wieder ausschalten, wenn die Karte ihn eingeschaltet hat
-  try { if (slot && slot.drumOn) applyClipPlayDrumSetting(false); } catch (e) {}
+  try { if (slot && cpDrumSel(slot) >= 0) applyClipPlayDrumSetting(-1); } catch (e) {}
   if (!wasSync) {
     // Sektion wirklich stoppen: Transport anhalten, Noten killen, Playhead zurück zum Sektionsanfang
     // (wie im One-Shot-Modus – sonst lief der Sequenzer nach dem Deaktivieren einfach projektweit weiter)
@@ -6937,7 +6963,7 @@ function stopClipPlaySlot(slot, idx) {
 // Add slot button
 document.getElementById('btn-clip-play-add')?.addEventListener('click', function() {
   if (!state.clipPlaySlots) state.clipPlaySlots = [];
-  if (state.clipPlaySlots.length < 12) state.clipPlaySlots.push({ bank: 0, fromBar: 1, toBar: 16, mode: 'loop', triggerType: 'note', note: 36 + state.clipPlaySlots.length, cc: state.clipPlaySlots.length, ccVal: 64, prog: state.clipPlaySlots.length, progMsb: -1, progLsb: -1 });
+  if (state.clipPlaySlots.length < 12) state.clipPlaySlots.push({ bank: 0, fromBar: 1, toBar: 16, mode: 'loop', triggerType: 'note', note: 36 + state.clipPlaySlots.length, cc: state.clipPlaySlots.length, ccVal: 64, prog: state.clipPlaySlots.length, progMsb: -1, progLsb: -1, drumBank: -1 });
   renderClipPlaySlots();
   try { scheduleAutosave(); } catch (e) {}
 });

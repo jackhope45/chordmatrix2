@@ -284,42 +284,72 @@ function startAudioClockLoop(stepDuration, onStep) {
       st.timerId = null; } };
 }
 
-function firePadArpHit(hit, engine, durationSec, midiOut, when) {
+function firePadArpHit(hit, engine, durationSec, midiOut, when, ctl) {
   if (!hit) return;
   const prevRoute = _audioRoute,
     prevDelay = schedDelaySec;
+  let played = null;
   try {
     _audioRoute = 'pad';
     schedDelaySec = Math.max(0, when - audioCtx.currentTime);
-    playArpHit(hit, engine, false, durationSec, midiOut);
+    played = playArpHit(hit, engine, false, durationSec, midiOut);
   } finally { _audioRoute = prevRoute;
     schedDelaySec = prevDelay; }
+  // Im Release-Fenster klingende Hits merken: beim Loslassen über REL ausklingen lassen
+  if (ctl && played && (played.handle || midiOut)) {
+    ctl.active.push({ handle: played.handle || null, note: played.note, startAt: when, endAt: when + (played.endAt || durationSec) });
+    if (ctl.active.length > 24) ctl.active.shift();
+  }
   const wait = Math.max(0, (when - audioCtx.currentTime) * 1000);
   setTimeout(() => { try { highlightArpStep(hit.stepIdx); } catch (e) {} }, wait);
 }
 
 /* Arp eines Pads: läuft für die Pad-Dauer, wiederholt das Muster bei Bedarf und
-   läuft bei gedrückter Maus (holdUntilRelease) bis zum Loslassen weiter. Pausen (inaktive Steps) bleiben als Pausen. */
+   läuft bei gedrückter Maus (holdUntilRelease) bis zum Loslassen weiter. Pausen (inaktive Steps) bleiben als Pausen.
+   Beim Loslassen gilt die Release-Zeit (state.kbReleaseMs): es werden keine neuen Hits mehr gesetzt,
+   die noch klingenden Hits klingen über REL aus, bei MIDI-Out wird das Note-Off um REL verzögert. */
 function startPadArpTimed(idx, notes, engine, arpCfg, midiOut, durationSec, holdUntilRelease, durFactor) {
   if (!audioCtx) { try { initAudio(); } catch (e) {} }
   if (!audioCtx) return null;
   const every = arpEverySteps(arpCfg);
-  const ctl = {
-    released: !holdUntilRelease,
-    done: false,
-    scheduler: null,
-    endAt: audioCtx.currentTime + 0.05 + Math.max(0.05, durationSec),
-    release() { this.released = true; }
-  };
   const finish = () => {
     ctl.done = true;
     if (ctl.scheduler) { try { ctl.scheduler.cancel(); } catch (e) {} }
   };
+  const ctl = {
+    hold: holdUntilRelease,
+    released: !holdUntilRelease,
+    done: false,
+    scheduler: null,
+    active: [], // Hits, die im Release-Fenster noch klingen (oder am MIDI-Out noch offen sind)
+    endAt: audioCtx.currentTime + 0.05 + Math.max(0.05, durationSec),
+    tailUntil: 0,
+    release() {
+      if (this.released) return;
+      this.released = true;
+      const rel = padRelFadeSec(); // REL kann sich während des Haltens geändert haben
+      const now = audioCtx ? audioCtx.currentTime : 0;
+      this.tailUntil = Math.max(this.endAt, now + rel);
+      const still = this.active.filter(a => a.endAt > now);
+      // Nur schon klingende Hits ausklingen lassen (bei später geplanten würde die Rampe den Anschlag ersticken)
+      still.forEach(a => { if (a.handle && a.handle.stop && a.startAt <= now) { try { a.handle.stop(rel); } catch (e) {} } });
+      if (midiOut && still.length) {
+        const ms = Math.max(10, rel * 1000);
+        setTimeout(() => {
+          still.forEach(a => {
+            try { midiSendRaw(midiOut.port, [0x80 | ((midiOut.ch - 1) & 0x0f), a.note, 0]); } catch (e) {}
+          });
+        }, ms);
+      }
+    }
+  };
+  ctl.tailUntil = ctl.endAt;
   ctl.scheduler = startAudioClockLoop(
     () => arpStepDurationSec(arpCfg),
     (when, step) => {
       if (ctl.done) return;
-      if (when >= ctl.endAt && ctl.released) { finish(); return; }
+      if (when >= ctl.tailUntil && ctl.released) { finish(); return; }
+      if (ctl.hold && ctl.released && when >= ctl.endAt) return; // nach dem Loslassen: nur ausklingen, kein neuer Hit
       const stepDur = arpStepDurationSec(arpCfg);
       if (!(stepDur > 0.001) || !isFinite(stepDur)) return;
       const hit = getArpStepNote(notes, arpCfg, Math.round(step * every));
@@ -327,7 +357,7 @@ function startPadArpTimed(idx, notes, engine, arpCfg, midiOut, durationSec, hold
       const sc = arpCfg.steps && arpCfg.steps[hit.stepIdx];
       if (sc) { hit.vel = sc.vel;
         hit.accent = !!sc.accent; }
-      firePadArpHit(hit, engine, stepDur * (durFactor || 1), midiOut, when);
+      firePadArpHit(hit, engine, stepDur * (durFactor || 1), midiOut, when, ctl);
     }
   );
   if (ctl.done && ctl.scheduler) { try { ctl.scheduler.cancel(); } catch (e) {} }
@@ -336,6 +366,8 @@ function startPadArpTimed(idx, notes, engine, arpCfg, midiOut, durationSec, hold
 }
 
 /* Wartet auf das Loslassen der Maus (frühestens fullMs nach dem Drücken) und ruft onStop genau einmal auf.
+   Loslassen wird die Release-Zeit (state.kbReleaseMs) als Ausklang angewendet – intern über die
+   Gain-Rampe, bei MIDI-Out wird das Note-Off um REL nachgeschoben.
    Watchdog: ging das mouseup verloren (Fokuswechsel, Menü, Drag aus dem Fenster), endet es,
    sobald keine Maustaste mehr gedrückt ist. */
 function bindMomentaryRelease(fullMs, onStop) {
