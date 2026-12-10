@@ -3833,7 +3833,7 @@ function runAutosave(force) {
       _autosaveProjectAt = now;
     }
     _autosaveLast = json;
-    // "Last saved"-Anzeige unten rechts aktualisieren
+    // "Last saved"-Anzeige am Seitenende (zentriert) aktualisieren
     try {
       const el = document.getElementById('autosave-status');
       if (el) {

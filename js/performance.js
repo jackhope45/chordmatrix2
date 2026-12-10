@@ -270,6 +270,23 @@
     octave: { min: -3, max: 3, step: 1, fmt: (v) => (v > 0 ? '+' : '') + Math.round(v) + ' Okt', set: (p, v) => { p.octave = Math.round(v); } },
     bass: { min: -2, max: 2, step: 1, fmt: (v) => (v === 0 ? 'Aus' : (v > 0 ? '+' : '') + Math.round(v) + ' Okt'), set: (p, v) => { p.bassOct = Math.round(v); } },
     treble: { min: -2, max: 2, step: 1, fmt: (v) => (v === 0 ? 'Aus' : (v > 0 ? '+' : '') + Math.round(v) + ' Okt'), set: (p, v) => { p.trebleOct = Math.round(v); } },
+    // Global REL (Keyboard + Pads) – Scope bank/pad ändert denselben Wert
+    release: {
+      min: 10, max: 3000, step: 10, global: true,
+      fmt: (v) => Math.round(v) + 'ms',
+      set: (_p, v) => {
+        state.kbReleaseMs = Math.max(10, Math.min(3000, Math.round(v)));
+        const label = state.kbReleaseMs + 'ms';
+        ['kb-release-ms', 'pad-release-ms'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.value = String(state.kbReleaseMs);
+        });
+        ['kb-release-ms-val', 'pad-release-ms-val'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = label;
+        });
+      }
+    },
   };
 
   function pfXySet(x, y) {

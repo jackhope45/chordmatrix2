@@ -4485,6 +4485,17 @@ function setupStudioModules() {
     }
     const colBtn = mod.querySelector('.module-collapse-btn');
     if (colBtn && !mod.querySelector('.module-hide-btn')) {
+      // Hide immer direkt neben „zuklappen“. Steht der Collapse-Button als
+      // direktes Kind des justify-between-Headers, wrappt eine Aktionsgruppe
+      // beide Buttons rechts (sonst wandert Hide in die Mitte).
+      let host = colBtn.parentNode;
+      if (host && host.classList && host.classList.contains('module-header')) {
+        const wrap = document.createElement('div');
+        wrap.className = 'flex items-center gap-1.5 ml-auto shrink-0';
+        host.insertBefore(wrap, colBtn);
+        wrap.appendChild(colBtn);
+        host = wrap;
+      }
       const hideBtn = document.createElement('button');
       hideBtn.type = 'button';
       hideBtn.className = 'module-hide-btn';
@@ -4500,7 +4511,7 @@ function setupStudioModules() {
         m2.style.display = 'none';
         showToast('Modul ausgeblendet – Standardlayout-Button blendet alle wieder ein', 'info');
       });
-      colBtn.parentNode.insertBefore(hideBtn, colBtn);
+      host.insertBefore(hideBtn, colBtn);
     }
   });
   /* Drag & Drop: Module per Header verschieben (außer auf Buttons/Reglern) */
