@@ -6,6 +6,33 @@ function setupEventListeners() {
     const log = document.getElementById('midi-monitor-log');
     if (log) log.innerHTML = '<div class="text-slate-600">Log geleert</div>';
   });
+  // MIDI Monitor AN/AUS = Pause-Funktion (Checkbox entfernt, Logik bleibt)
+  window.__midiLogPaused = false;
+  window.isMidiMonitorPaused = function() { return !!window.__midiLogPaused; };
+  function updateMidiMonitorPowerUi() {
+    const on = !window.__midiLogPaused;
+    const btn = document.getElementById('btn-midi-monitor-power');
+    const led = document.getElementById('led-midi-monitor-power');
+    const lab = document.getElementById('lab-midi-monitor-power');
+    if (lab) lab.textContent = on ? 'MIDI Monitor: AN' : 'MIDI Monitor: AUS';
+    if (btn) {
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.className = on
+        ? 'px-2 py-0.5 rounded-lg bg-emerald-500/25 text-emerald-200 border border-emerald-500/50 font-mono text-[11px] font-bold transition flex items-center gap-1.5 shrink-0'
+        : 'px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-mono text-[11px] font-bold transition flex items-center gap-1.5 shrink-0';
+    }
+    if (led) {
+      led.className = on
+        ? 'w-2 h-2 rounded-full bg-emerald-400 shadow-neon-emerald'
+        : 'w-2 h-2 rounded-full bg-slate-500';
+    }
+  }
+  document.getElementById('btn-midi-monitor-power')?.addEventListener('click', () => {
+    window.__midiLogPaused = !window.__midiLogPaused;
+    updateMidiMonitorPowerUi();
+    showToast(window.__midiLogPaused ? 'MIDI Monitor: AUS (Pause)' : 'MIDI Monitor: AN', window.__midiLogPaused ? 'info' : 'success');
+  });
+  try { updateMidiMonitorPowerUi(); } catch (e) {}
   document.getElementById('btn-play').addEventListener('click', togglePlay);
   document.getElementById('btn-stop').addEventListener('click', stopPlayback);
   setupTimelineSeek();
@@ -144,9 +171,26 @@ function setupEventListeners() {
       // 10..3000 ms (das Keyboard-REL gilt auch für die Pads)
       state.kbReleaseMs = Math.max(10, Math.min(3000, parseInt(src.value, 10) || 250));
       kbReleaseLabel();
+      try { scheduleAutosave(); } catch (e) {}
     };
     if (kbReleaseInput) kbReleaseInput.addEventListener('input', relInput);
     if (padReleaseInput) padReleaseInput.addEventListener('input', relInput);
+  }
+  const kbAttackInput = document.getElementById('kb-attack-ms');
+  if (kbAttackInput) {
+    const kbAttackVal = document.getElementById('kb-attack-ms-val');
+    const syncAttack = () => {
+      const v = (state.kbAttackMs | 0) + 'ms';
+      kbAttackInput.value = String(state.kbAttackMs | 0);
+      if (kbAttackVal) kbAttackVal.textContent = v;
+    };
+    if (state.kbAttackMs == null) state.kbAttackMs = 20;
+    syncAttack();
+    kbAttackInput.addEventListener('input', () => {
+      state.kbAttackMs = Math.max(1, Math.min(2000, parseInt(kbAttackInput.value, 10) || 20));
+      syncAttack();
+      try { scheduleAutosave(); } catch (e) {}
+    });
   }
   document.getElementById('btn-kb-latch')?.addEventListener('click', () => {
     state.kbLatch = !state.kbLatch;
@@ -1094,8 +1138,8 @@ function setupEventListeners() {
   document.getElementById('chk-scale-mute')?.addEventListener('change', (e) => {
     state.scaleMute = !!e.target.checked;
     showToast(state.scaleMute ?
-      `Scale Mute AN · ${NOTE_NAMES[state.scaleRoot]} ${state.scaleType}` :
-      'Scale Mute AUS', state.scaleMute ? 'success' : 'info');
+      `Mute AN · ${NOTE_NAMES[state.scaleRoot]} ${state.scaleType}` :
+      'Mute AUS', state.scaleMute ? 'success' : 'info');
   });
   document.getElementById('select-scale-root')?.addEventListener('change', (e) => {
     state.scaleRoot = parseInt(e.target.value, 10) || 0;
@@ -3840,12 +3884,68 @@ function setupTextChordModule() {
   document.getElementById('btn-text-chord-to-pads') && document.getElementById('btn-text-chord-to-pads').addEventListener('click', function() { textChordsToPads(); });
   textChordUpdatePreview();
 
-  /* ---- Auto scroll ---- */
+  /* ---- Text zoom + Schriftart ---- */
+  const TC_FONTS = {
+    mono: { family: "'JetBrains Mono', ui-monospace, monospace", cls: '', tracking: '0' },
+    sans: { family: "Inter, system-ui, sans-serif", cls: 'text-chord-font-sans', tracking: '0' },
+    plex: { family: "'IBM Plex Sans', Inter, system-ui, sans-serif", cls: 'text-chord-font-plex', tracking: '0' },
+    plexmono: { family: "'IBM Plex Mono', ui-monospace, monospace", cls: '', tracking: '0' },
+    serif: { family: "Literata, Georgia, 'Times New Roman', serif", cls: 'text-chord-font-serif', tracking: '0.01em' },
+    code: { family: "'Source Code Pro', ui-monospace, monospace", cls: '', tracking: '0' }
+  };
+  let tcZoom = 12;
+  let tcFont = 'mono';
+  try {
+    const z = parseInt(localStorage.getItem('chordmatrix_text_chord_zoom') || '12', 10);
+    if (z >= 10 && z <= 36) tcZoom = z;
+    const f = localStorage.getItem('chordmatrix_text_chord_font') || 'mono';
+    if (TC_FONTS[f]) tcFont = f;
+  } catch (e) {}
+  const zoomVal = document.getElementById('text-chord-zoom-val');
+  const fontSel = document.getElementById('select-text-chord-font');
+
+  function applyTextChordStyle() {
+    ta.style.setProperty('--tc-font-size', tcZoom + 'px');
+    const meta = TC_FONTS[tcFont] || TC_FONTS.mono;
+    ta.style.setProperty('--tc-font-family', meta.family);
+    ta.style.setProperty('--tc-letter-spacing', meta.tracking || '0');
+    ta.classList.remove('text-chord-font-sans', 'text-chord-font-plex', 'text-chord-font-serif');
+    if (meta.cls) ta.classList.add(meta.cls);
+    if (zoomVal) zoomVal.textContent = String(tcZoom);
+    if (fontSel) fontSel.value = tcFont;
+  }
+
+  function setTextChordZoom(next) {
+    tcZoom = Math.max(10, Math.min(36, next | 0));
+    try { localStorage.setItem('chordmatrix_text_chord_zoom', String(tcZoom)); } catch (e) {}
+    applyTextChordStyle();
+  }
+
+  document.getElementById('btn-text-chord-zoom-out')?.addEventListener('click', function() {
+    setTextChordZoom(tcZoom - 1);
+  });
+  document.getElementById('btn-text-chord-zoom-in')?.addEventListener('click', function() {
+    setTextChordZoom(tcZoom + 1);
+  });
+  if (fontSel) {
+    fontSel.value = tcFont;
+    fontSel.addEventListener('change', function() {
+      const v = fontSel.value;
+      if (!TC_FONTS[v]) return;
+      tcFont = v;
+      try { localStorage.setItem('chordmatrix_text_chord_font', tcFont); } catch (e) {}
+      applyTextChordStyle();
+    });
+  }
+  applyTextChordStyle();
+
+  /* ---- Auto scroll (sanftes Ease-In-Out) ---- */
   let asRaf = 0;
   let asRunning = false;
   let asStartTs = 0;
   let asStartScroll = 0;
   let asDurationSec = 60;
+  let asDisplayAcc = 0;
   try {
     const saved = parseInt(localStorage.getItem('chordmatrix_text_chord_as_dur') || '60', 10);
     if (saved >= 10 && saved <= 600) asDurationSec = saved;
@@ -3860,6 +3960,14 @@ function setupTextChordModule() {
     const m = Math.floor(sec / 60);
     const s = sec % 60;
     return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  // Sanfte S-Kurve: weicher Anlauf/Auslauf, Mitte fast linear (gut lesbar)
+  function easeInOutSoft(t) {
+    t = Math.max(0, Math.min(1, t));
+    // 70% cosine ease + 30% linear → ruhig, ohne Ruckeln
+    const ease = 0.5 - 0.5 * Math.cos(Math.PI * t);
+    return ease * 0.7 + t * 0.3;
   }
 
   function syncAsUi() {
@@ -3899,15 +4007,20 @@ function setupTextChordModule() {
       return;
     }
     const elapsed = (now - asStartTs) / 1000;
-    const t = Math.min(1, elapsed / Math.max(0.01, asDurationSec));
-    // ease linear for steady reading pace
-    const y = asStartScroll + (maxScroll - asStartScroll) * t;
-    ta.scrollTop = y;
-    if (asTime) {
+    const tLin = Math.min(1, elapsed / Math.max(0.01, asDurationSec));
+    const t = easeInOutSoft(tLin);
+    const targetY = asStartScroll + (maxScroll - asStartScroll) * t;
+    // Subpixel-freundlich + leichte Annäherung gegen 1px-Ruckler
+    const cur = ta.scrollTop;
+    const blended = cur + (targetY - cur) * 0.55;
+    ta.scrollTop = (Math.abs(targetY - cur) < 0.35) ? targetY : blended;
+    // Zeit-Anzeige entkoppelt (nicht jedes Frame umrechnen mit Round-Flackern)
+    asDisplayAcc += 1;
+    if (asTime && (asDisplayAcc % 8 === 0 || tLin >= 1)) {
       const left = Math.max(0, asDurationSec - elapsed);
       asTime.textContent = formatAsTime(left);
     }
-    if (t >= 1) {
+    if (tLin >= 1) {
       ta.scrollTop = maxScroll;
       stopTextChordAutoScroll({ toast: false });
       showToast('Auto scroll fertig', 'success');
@@ -3928,6 +4041,7 @@ function setupTextChordModule() {
     if (start >= maxScroll - 2) start = 0;
     asStartScroll = start;
     asStartTs = performance.now();
+    asDisplayAcc = 0;
     asRunning = true;
     syncAsUi();
     if (asRaf) cancelAnimationFrame(asRaf);
@@ -3943,6 +4057,7 @@ function setupTextChordModule() {
         // ab aktueller Position in der neuen Dauer bis unten weiterlaufen
         asStartScroll = ta.scrollTop;
         asStartTs = performance.now();
+        asDisplayAcc = 0;
       }
       syncAsUi();
     });
@@ -4749,50 +4864,97 @@ function setupKbWheels() {
 }
 
 function setupKbWheelCcSettings() {
+  const CC_HINTS = {
+    1: 'Modulation (Standard Mod Wheel)',
+    2: 'Breath Controller',
+    5: 'Portamento Time',
+    7: 'Volume',
+    10: 'Pan',
+    11: 'Expression',
+    64: 'Sustain Pedal',
+    65: 'Portamento On/Off',
+    71: 'Resonance / Timbre',
+    74: 'Brightness / Cutoff',
+    91: 'Reverb Send',
+    93: 'Chorus Send'
+  };
+  function fillCcSelect(sel, selected) {
+    if (!sel) return;
+    const cur = Math.max(0, Math.min(127, selected | 0));
+    if (sel.options && sel.options.length === 128 && sel.dataset.filled === '1') {
+      sel.value = String(cur);
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i <= 127; i++) {
+      const o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = CC_HINTS[i] ? ('CC ' + i + ' · ' + CC_HINTS[i]) : ('CC ' + i);
+      frag.appendChild(o);
+    }
+    sel.innerHTML = '';
+    sel.appendChild(frag);
+    sel.dataset.filled = '1';
+    sel.value = String(cur);
+  }
+  function syncKbWheelTitles() {
+    const pitchWrap = document.getElementById('kb-pitch-wheel');
+    const modWrap = document.getElementById('kb-mod-wheel');
+    const mode = state.kbPitchMode === 'cc' ? 'cc' : 'bend';
+    if (pitchWrap && pitchWrap.parentElement) {
+      pitchWrap.parentElement.title = mode === 'cc'
+        ? ('Pitch → CC ' + (state.kbPitchCC != null ? state.kbPitchCC : 1) + ' (Doppelklick = Center)')
+        : 'Pitch Bend (Standard) – Doppelklick = Center';
+    }
+    if (modWrap && modWrap.parentElement) {
+      const cc = state.kbModCC != null ? state.kbModCC : 1;
+      const hint = CC_HINTS[cc] ? (' · ' + CC_HINTS[cc]) : '';
+      modWrap.parentElement.title = 'Modulation (CC ' + cc + hint + ')';
+    }
+    const wrap = document.getElementById('kb-pitch-cc-wrap');
+    if (wrap) wrap.style.opacity = mode === 'cc' ? '1' : '0.45';
+    const pitchCcEl = document.getElementById('kb-pitch-cc');
+    if (pitchCcEl) pitchCcEl.disabled = mode !== 'cc';
+  }
+
   const modeEl = document.getElementById('kb-pitch-mode');
   const pitchCcEl = document.getElementById('kb-pitch-cc');
   const modCcEl = document.getElementById('kb-mod-cc');
+  fillCcSelect(pitchCcEl, state.kbPitchCC != null ? state.kbPitchCC : 1);
+  fillCcSelect(modCcEl, state.kbModCC != null ? state.kbModCC : 1);
   if (modeEl) {
     modeEl.value = state.kbPitchMode === 'cc' ? 'cc' : 'bend';
     modeEl.addEventListener('change', () => {
       state.kbPitchMode = modeEl.value === 'cc' ? 'cc' : 'bend';
+      syncKbWheelTitles();
       try { scheduleAutosave(); } catch (e) {}
-      showToast('Pitch: ' + (state.kbPitchMode === 'cc' ? ('CC ' + (state.kbPitchCC | 0)) : 'Pitch Bend'), 'info');
+      showToast('Pitch Wheel: ' + (state.kbPitchMode === 'cc' ? ('CC ' + (state.kbPitchCC | 0)) : 'Pitch Bend (Standard)'), 'info');
     });
   }
   if (pitchCcEl) {
-    pitchCcEl.value = String(state.kbPitchCC != null ? state.kbPitchCC : 1);
     pitchCcEl.addEventListener('change', () => {
       let n = parseInt(pitchCcEl.value, 10);
       if (isNaN(n)) n = 1;
       state.kbPitchCC = Math.max(0, Math.min(127, n));
       pitchCcEl.value = String(state.kbPitchCC);
+      syncKbWheelTitles();
       try { scheduleAutosave(); } catch (e) {}
-    });
-    pitchCcEl.addEventListener('input', () => {
-      let n = parseInt(pitchCcEl.value, 10);
-      if (!isNaN(n)) state.kbPitchCC = Math.max(0, Math.min(127, n));
+      if (state.kbPitchMode === 'cc') showToast('Pitch Wheel → CC ' + state.kbPitchCC, 'info');
     });
   }
   if (modCcEl) {
-    modCcEl.value = String(state.kbModCC != null ? state.kbModCC : 1);
     modCcEl.addEventListener('change', () => {
       let n = parseInt(modCcEl.value, 10);
       if (isNaN(n)) n = 1;
       state.kbModCC = Math.max(0, Math.min(127, n));
       modCcEl.value = String(state.kbModCC);
+      syncKbWheelTitles();
       try { scheduleAutosave(); } catch (e) {}
-      showToast('Mod Wheel → CC ' + state.kbModCC, 'info');
-    });
-    modCcEl.addEventListener('input', () => {
-      let n = parseInt(modCcEl.value, 10);
-      if (!isNaN(n)) state.kbModCC = Math.max(0, Math.min(127, n));
+      showToast('Mod Wheel → CC ' + state.kbModCC + (CC_HINTS[state.kbModCC] ? (' · ' + CC_HINTS[state.kbModCC]) : ''), 'info');
     });
   }
-  const modWrap = document.getElementById('kb-mod-wheel');
-  if (modWrap && modWrap.parentElement) {
-    modWrap.parentElement.title = 'Modulation (CC' + (state.kbModCC != null ? state.kbModCC : 1) + ')';
-  }
+  syncKbWheelTitles();
+  try { window.__syncKbWheelTitles = syncKbWheelTitles; } catch (e) {}
 }
 
 /* ========== MODULE: MIDI Browser Warning ========== */

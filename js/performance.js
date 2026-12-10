@@ -263,6 +263,77 @@
   }
 
   /* ---------- XY-Macro ---------- */
+  function pfFmtHz(v) {
+    const n = Math.round(v);
+    if (!(n > 5)) return 'off';
+    return n >= 1000 ? (n / 1000).toFixed(1) + 'k' : n + 'Hz';
+  }
+
+  function pfSetMixHpf(ch, hz, live) {
+    if (typeof mixerState === 'undefined' || !mixerState) return;
+    if (!mixerState[ch]) mixerState[ch] = {};
+    const v = Math.max(0, Math.min(1600, Math.round(hz)));
+    mixerState[ch].hpf = v;
+    try {
+      if (typeof mixNodes !== 'undefined' && mixNodes && mixNodes[ch] && mixNodes[ch].hpf) {
+        mixNodes[ch].hpf.frequency.value = v > 5 ? v : 20;
+      }
+    } catch (e) {}
+    const el = document.getElementById('mix-' + ch + '-hpf');
+    if (el) el.value = String(v);
+    const lab = document.getElementById('mix-' + ch + '-hpf-val');
+    if (lab) lab.textContent = v > 5 ? v + 'Hz' : 'off';
+    if (!live || !pfSetMixHpf._lastDraw || Date.now() - pfSetMixHpf._lastDraw > 80) {
+      pfSetMixHpf._lastDraw = Date.now();
+      try { if (typeof markMixEqDirty === 'function') markMixEqDirty(); } catch (e) {}
+    }
+    if (!live) { try { if (typeof scheduleAutosave === 'function') scheduleAutosave(); } catch (e) {} }
+  }
+
+  function pfSetMixLpf(ch, amount, live) {
+    if (typeof mixerState === 'undefined' || !mixerState) return;
+    if (!mixerState[ch]) mixerState[ch] = {};
+    // Wie Mixer-Slider: 0 = off (offen), 100 = ~40 Hz (max. Highcut)
+    const raw = Math.max(0, Math.min(100, Math.round(amount)));
+    const freq = raw === 0 ? 20000 : Math.round(18000 - (raw / 100) * 17960);
+    mixerState[ch].lpf = raw === 0 ? 0 : freq;
+    try {
+      if (typeof mixNodes !== 'undefined' && mixNodes && mixNodes[ch] && mixNodes[ch].lpf) {
+        mixNodes[ch].lpf.frequency.value = freq;
+      }
+    } catch (e) {}
+    const el = document.getElementById('mix-' + ch + '-lpf');
+    if (el) el.value = String(raw);
+    const lab = document.getElementById('mix-' + ch + '-lpf-val');
+    if (lab) lab.textContent = raw === 0 ? 'off' : (freq >= 1000 ? (freq / 1000).toFixed(1) + 'k' : freq + 'Hz');
+    if (!live || !pfSetMixLpf._lastDraw || Date.now() - pfSetMixLpf._lastDraw > 80) {
+      pfSetMixLpf._lastDraw = Date.now();
+      try { if (typeof markMixEqDirty === 'function') markMixEqDirty(); } catch (e) {}
+    }
+    if (!live) { try { if (typeof scheduleAutosave === 'function') scheduleAutosave(); } catch (e) {} }
+  }
+
+  function pfMixFilterTarget(ch, kind) {
+    // kind: 'hpf' | 'lpf'
+    if (kind === 'hpf') {
+      return {
+        min: 0, max: 1600, step: 1, global: true, mix: true,
+        fmt: pfFmtHz,
+        set: (_p, v, live) => pfSetMixHpf(ch, v, !!live)
+      };
+    }
+    return {
+      min: 0, max: 100, step: 1, global: true, mix: true,
+      fmt: (v) => {
+        const raw = Math.max(0, Math.min(100, Math.round(v)));
+        if (raw === 0) return 'off';
+        const freq = Math.round(18000 - (raw / 100) * 17960);
+        return freq >= 1000 ? (freq / 1000).toFixed(1) + 'k' : freq + 'Hz';
+      },
+      set: (_p, v, live) => pfSetMixLpf(ch, v, !!live)
+    };
+  }
+
   const PF_XY_TARGETS = {
     duration: { min: 0.1, max: 15, step: 0.1, fmt: (v) => v.toFixed(1) + 's', set: (p, v) => { p.duration = v; } },
     strum: { min: 0, max: 80, step: 1, fmt: (v) => Math.round(v) + 'ms', set: (p, v) => { p.strum = Math.round(v); } },
@@ -285,8 +356,20 @@
           const el = document.getElementById(id);
           if (el) el.textContent = label;
         });
+        try { if (typeof scheduleAutosave === 'function') scheduleAutosave(); } catch (e) {}
       }
     },
+    // Mixer HPF/LPF (Kanalzüge) – Scope ignoriert, wirkt global auf den Mix-Kanal
+    hpf_pads: pfMixFilterTarget('pads', 'hpf'),
+    lpf_pads: pfMixFilterTarget('pads', 'lpf'),
+    hpf_inst: pfMixFilterTarget('inst', 'hpf'),
+    lpf_inst: pfMixFilterTarget('inst', 'lpf'),
+    hpf_bass: pfMixFilterTarget('bass', 'hpf'),
+    lpf_bass: pfMixFilterTarget('bass', 'lpf'),
+    hpf_bassacc: pfMixFilterTarget('bassacc', 'hpf'),
+    lpf_bassacc: pfMixFilterTarget('bassacc', 'lpf'),
+    hpf_drums: pfMixFilterTarget('drums', 'hpf'),
+    lpf_drums: pfMixFilterTarget('drums', 'lpf'),
   };
 
   function pfXySet(x, y) {
@@ -326,7 +409,10 @@
       fromEvent(e);
       try { pfXyApply({ live: true }); } catch (err) {}
     });
-    box.addEventListener('pointerup', () => { dragging = false; });
+    box.addEventListener('pointerup', () => {
+      dragging = false;
+      try { if (typeof scheduleAutosave === 'function') scheduleAutosave(); } catch (e) {}
+    });
     box.addEventListener('pointercancel', () => { dragging = false; });
   }
 
@@ -343,22 +429,47 @@
     if (!xt || !yt) return;
     const xv = xt.min + (PF.xy.x / 100) * (xt.max - xt.min);
     const yv = yt.min + (1 - PF.xy.y / 100) * (yt.max - yt.min); // oben = max
-    let idx = PF.lastPadIdx >= 0 ? PF.lastPadIdx : (state.selectedPadIdx | 0);
-    const pads = (target === 'bank') ? (state.pads || []) : [state.pads && state.pads[idx]].filter(Boolean);
-    if (!pads.length) { try { showToast('Kein Pad gefunden', 'warn'); } catch (e) {} return; }
-    pads.forEach((p) => {
-      if (!p) return;
-      if (xKey !== yKey) xt.set(p, xv);
-      yt.set(p, yv);
-    });
-    try {
-      if (state.padBanks) state.padBanks[state.activeLiveBank] = state.pads;
-      renderPadMatrix();
-      updatePadInspector();
-    } catch (e) {}
-    const label = target === 'bank'
-      ? 'alle 16 Pads (Bank ' + ((state.activeLiveBank | 0) + 1) + ')'
-      : 'Pad ' + String((idx | 0) + 1).padStart(2, '0');
+    const xGlobal = !!xt.global;
+    const yGlobal = !!yt.global;
+
+    // Mixer/REL u.ä.: global, unabhängig vom Pad-Scope
+    if (xGlobal || yGlobal) {
+      if (xKey !== yKey && xGlobal) xt.set(null, xv, live);
+      if (yGlobal) yt.set(null, yv, live);
+      if (!live && (xGlobal || yGlobal)) {
+        try { if (typeof scheduleAutosave === 'function') scheduleAutosave(); } catch (e) {}
+      }
+    }
+
+    // Pad-Parameter nur wenn mindestens eine Achse nicht global ist
+    let label = 'Mixer/Global';
+    if (!xGlobal || !yGlobal) {
+      let idx = PF.lastPadIdx >= 0 ? PF.lastPadIdx : (state.selectedPadIdx | 0);
+      const pads = (target === 'bank') ? (state.pads || []) : [state.pads && state.pads[idx]].filter(Boolean);
+      if (!pads.length) {
+        if (!xGlobal && !yGlobal) {
+          try { showToast('Kein Pad gefunden', 'warn'); } catch (e) {}
+          return;
+        }
+      } else {
+        pads.forEach((p) => {
+          if (!p) return;
+          if (xKey !== yKey && !xGlobal) xt.set(p, xv, live);
+          if (!yGlobal) yt.set(p, yv, live);
+        });
+        try {
+          if (state.padBanks) state.padBanks[state.activeLiveBank] = state.pads;
+          if (!live || !pfXyApply._lastPadUi || Date.now() - pfXyApply._lastPadUi > 120) {
+            pfXyApply._lastPadUi = Date.now();
+            renderPadMatrix();
+            updatePadInspector();
+          }
+        } catch (e) {}
+        label = target === 'bank'
+          ? 'alle 16 Pads (Bank ' + ((state.activeLiveBank | 0) + 1) + ')'
+          : 'Pad ' + String((idx | 0) + 1).padStart(2, '0');
+      }
+    }
     if (live) return; // bei Live-Änderung kein Toast/Log pro Pixel
     try {
       showToast('XY-Macro → ' + label + ': ' + xKey + ' ' + xt.fmt(xv) + ' · ' + yKey + ' ' + yt.fmt(yv), 'success');
@@ -386,7 +497,10 @@
         ccSel.appendChild(o);
       }
       ccSel.value = String(f.cc);
-      ccSel.addEventListener('change', () => { f.cc = parseInt(ccSel.value, 10) || 0; });
+      ccSel.addEventListener('change', () => {
+        f.cc = parseInt(ccSel.value, 10) || 0;
+        try { if (typeof scheduleAutosave === 'function') scheduleAutosave(); } catch (e) {}
+      });
       const range = document.createElement('input');
       range.type = 'range';
       range.className = 'pf-fader';
@@ -455,11 +569,86 @@
       pfXySet(50, 50);
     });
     const portSel = document.getElementById('pf-fader-port');
-    if (portSel) portSel.addEventListener('focus', pfRefreshPorts);
+    if (portSel) {
+      portSel.addEventListener('focus', pfRefreshPorts);
+      portSel.addEventListener('change', () => {
+        try { if (typeof scheduleAutosave === 'function') scheduleAutosave(); } catch (e) {}
+      });
+    }
+    const chSel = document.getElementById('pf-fader-ch');
+    if (chSel) chSel.addEventListener('change', () => {
+      try { if (typeof scheduleAutosave === 'function') scheduleAutosave(); } catch (e) {}
+    });
+    ['pf-xT', 'pf-yT', 'pf-scope'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', () => {
+        try { if (typeof scheduleAutosave === 'function') scheduleAutosave(); } catch (e) {}
+      });
+    });
     // Port-Liste aktualisieren, sobald WebMIDI über ensureWebMidi() da ist.
     // Kein eigenes requestMIDIAccess – sonst fragt Chrome die Berechtigung zweimal ab.
     try { window.__pfRefreshMidiPorts = pfRefreshPorts; } catch (e) {}
   }
+
+  /* ---------- Persistenz (JSON/Autosave) ---------- */
+  window.__pfGetPersist = function () {
+    const portSel = document.getElementById('pf-fader-port');
+    const chSel = document.getElementById('pf-fader-ch');
+    const xT = document.getElementById('pf-xT');
+    const yT = document.getElementById('pf-yT');
+    const scope = document.getElementById('pf-scope');
+    return {
+      faders: (PF.faders || []).map((f) => ({ cc: f.cc | 0, val: f.val | 0 })),
+      port: portSel ? (portSel.value || 'none') : 'none',
+      ch: chSel ? (parseInt(chSel.value, 10) || 1) : 1,
+      xT: xT ? xT.value : 'duration',
+      yT: yT ? yT.value : 'velocity',
+      scope: scope ? scope.value : 'pad',
+      xy: { x: PF.xy.x, y: PF.xy.y }
+    };
+  };
+
+  window.__pfApplyPersist = function (data) {
+    if (!data || typeof data !== 'object') return;
+    try {
+      if (Array.isArray(data.faders) && data.faders.length) {
+        PF.faders = data.faders.slice(0, 6).map((f, i) => ({
+          cc: Math.max(1, Math.min(127, (f && f.cc) | 0 || (i + 1))),
+          val: Math.max(0, Math.min(127, (f && f.val) | 0))
+        }));
+        while (PF.faders.length < 6) {
+          PF.faders.push({ cc: PF.faders.length + 1, val: 0 });
+        }
+        pfFaderInit();
+      }
+      const portSel = document.getElementById('pf-fader-port');
+      const chSel = document.getElementById('pf-fader-ch');
+      if (chSel) {
+        if (!chSel.options.length && typeof midiChOptionsHtml === 'function') {
+          chSel.innerHTML = midiChOptionsHtml(data.ch || 1);
+        }
+        chSel.value = String(Math.max(1, Math.min(16, parseInt(data.ch, 10) || 1)));
+      }
+      if (portSel) {
+        pfRefreshPorts();
+        const want = data.port || 'none';
+        // Port ggf. nach MIDI-Init nochmal setzen
+        portSel.value = want;
+        if (portSel.value !== want && want !== 'none') {
+          setTimeout(() => {
+            try { pfRefreshPorts(); portSel.value = want; } catch (e) {}
+          }, 400);
+        }
+      }
+      const xT = document.getElementById('pf-xT');
+      const yT = document.getElementById('pf-yT');
+      const scope = document.getElementById('pf-scope');
+      if (xT && data.xT) xT.value = data.xT;
+      if (yT && data.yT) yT.value = data.yT;
+      if (scope && data.scope) scope.value = data.scope;
+      if (data.xy) pfXySet(data.xy.x != null ? data.xy.x : 50, data.xy.y != null ? data.xy.y : 50);
+    } catch (e) { console.warn('pf apply persist', e); }
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', pfInit);

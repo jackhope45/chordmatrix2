@@ -1665,6 +1665,46 @@ body.hc .bg-studio-950 {
   contain: layout style;
 }
 
+.kb-oct-over-wheels {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  width: 100%;
+  min-height: 16px;
+}
+.kb-oct-mini {
+  width: 18px;
+  height: 16px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: #67e8f9;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.12s, background 0.12s, color 0.12s;
+}
+.kb-oct-mini:hover {
+  border-color: rgba(34, 211, 238, 0.55);
+  background: rgba(34, 211, 238, 0.12);
+  color: #a5f3fc;
+}
+.kb-oct-mini-label {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 8px;
+  color: #94a3b8;
+  min-width: 2.6rem;
+  text-align: center;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
 .kb-wheel-wrap {
   display: flex;
   flex-direction: column;
@@ -3133,4 +3173,20 @@ body.no-anim #live-chord-display.is-pad {
 }
 .studio-module.drag-over-bottom {
   box-shadow: 0 3px 0 0 #22d3ee;
+}
+
+/* Text Chord: Zoom + Schrift */
+#text-chord-input.text-chord-input {
+  font-size: var(--tc-font-size, 12px);
+  font-family: var(--tc-font-family, 'JetBrains Mono', ui-monospace, monospace);
+  line-height: 1.55;
+  letter-spacing: var(--tc-letter-spacing, 0);
+  transition: font-size 0.12s ease;
+}
+#text-chord-input.text-chord-font-serif {
+  line-height: 1.65;
+}
+#text-chord-input.text-chord-font-sans,
+#text-chord-input.text-chord-font-plex {
+  line-height: 1.6;
 }

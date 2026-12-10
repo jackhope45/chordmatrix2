@@ -3739,6 +3739,12 @@ function serializeProject() {
     activeSeqBank: state.activeSeqBank,
     sequencerFollowTransport: state.sequencerFollowTransport !== false,
     masterVolume: state.masterVolume,
+    masterVolumeL: state.masterVolumeL != null ? state.masterVolumeL : 1,
+    masterVolumeR: state.masterVolumeR != null ? state.masterVolumeR : 1,
+    masterLink: state.masterLink !== false,
+    masterToneLow: state.masterToneLow || 0,
+    masterToneMid: state.masterToneMid || 0,
+    masterToneHigh: state.masterToneHigh || 0,
     audioEnabled: state.audioEnabled !== false,
     audioSyncDelayMs: state.audioSyncDelayMs || 0,
     midiLatencyCompMs: state.midiLatencyCompMs || 0,
@@ -3804,6 +3810,12 @@ function serializeProject() {
     keyboardOctave: state.keyboardOctave,
     kbLatch: !!state.kbLatch,
     kbHold: !!state.kbHold,
+    kbSustain: !!state.kbSustain,
+    kbGlide: !!state.kbGlide,
+    kbReleaseMs: Math.max(10, Math.min(3000, state.kbReleaseMs | 0 || 250)),
+    kbAttackMs: Math.max(1, Math.min(2000, state.kbAttackMs | 0 || 20)),
+    padLatch: !!state.padLatch,
+    padHold: !!state.padHold,
     kbPadTrigger: !!state.kbPadTrigger,
     pcKeyboardEnabled: state.pcKeyboardEnabled !== false,
     kbMidiPort: state.kbMidiPort,
@@ -3813,7 +3825,8 @@ function serializeProject() {
     kbModCC: state.kbModCC != null ? state.kbModCC : 1,
     kbSound: state.kbSound,
     accompany: state.accompany,
-    mixer: (typeof mixerState !== 'undefined' && mixerState) ? JSON.parse(JSON.stringify(mixerState)) : null
+    mixer: (typeof mixerState !== 'undefined' && mixerState) ? JSON.parse(JSON.stringify(mixerState)) : null,
+    performance: (typeof window.__pfGetPersist === 'function') ? window.__pfGetPersist() : null
   };
 }
 let _autosaveTimer = null;
@@ -3921,9 +3934,25 @@ function applyProject(data, silent) {
   if (data.keyboardOctave != null) state.keyboardOctave = data.keyboardOctave | 0;
   if (data.kbLatch != null) state.kbLatch = !!data.kbLatch;
   if (data.kbHold != null) state.kbHold = !!data.kbHold;
+  if (data.kbSustain != null) state.kbSustain = !!data.kbSustain;
+  if (data.kbGlide != null) state.kbGlide = !!data.kbGlide;
+  if (data.kbReleaseMs != null) {
+    state.kbReleaseMs = Math.max(10, Math.min(3000, parseInt(data.kbReleaseMs, 10) || 250));
+  }
+  if (data.kbAttackMs != null) {
+    state.kbAttackMs = Math.max(1, Math.min(2000, parseInt(data.kbAttackMs, 10) || 20));
+  }
+  if (data.padLatch != null) state.padLatch = !!data.padLatch;
+  if (data.padHold != null) state.padHold = !!data.padHold;
   if (data.kbPadTrigger != null) state.kbPadTrigger = !!data.kbPadTrigger;
   if (data.pcKeyboardEnabled != null) state.pcKeyboardEnabled = !!data.pcKeyboardEnabled;
   state.masterVolume = data.masterVolume != null ? data.masterVolume : 0.85;
+  if (data.masterVolumeL != null) state.masterVolumeL = Math.max(0, Math.min(1, +data.masterVolumeL));
+  if (data.masterVolumeR != null) state.masterVolumeR = Math.max(0, Math.min(1, +data.masterVolumeR));
+  if (data.masterLink != null) state.masterLink = !!data.masterLink;
+  if (data.masterToneLow != null) state.masterToneLow = Math.max(-6, Math.min(6, +data.masterToneLow || 0));
+  if (data.masterToneMid != null) state.masterToneMid = Math.max(-6, Math.min(6, +data.masterToneMid || 0));
+  if (data.masterToneHigh != null) state.masterToneHigh = Math.max(-6, Math.min(6, +data.masterToneHigh || 0));
   if (data.audioSyncDelayMs != null) state.audioSyncDelayMs = Math.max(0, Math.min(120, +data.audioSyncDelayMs || 0));
   if (data.midiLatencyCompMs != null) state.midiLatencyCompMs = Math.max(0, Math.min(120, +data.midiLatencyCompMs || 0));
   if (data.audioEnabled != null) state.audioEnabled = !!data.audioEnabled;
@@ -4041,6 +4070,7 @@ function applyProject(data, silent) {
     if (pitchCcEl) pitchCcEl.value = String(state.kbPitchCC != null ? state.kbPitchCC : 1);
     const modCcEl = document.getElementById('kb-mod-cc');
     if (modCcEl) modCcEl.value = String(state.kbModCC != null ? state.kbModCC : 1);
+    try { if (typeof window.__syncKbWheelTitles === 'function') window.__syncKbWheelTitles(); } catch (e2) {}
   } catch (e) {}
   if (data.kbSound) {
     state.kbSound = data.kbSound;
@@ -4116,28 +4146,93 @@ function applyProject(data, silent) {
     if (data.mixer && typeof data.mixer === 'object' && typeof mixerState !== 'undefined') {
       ['inst', 'pads', 'bass', 'bassacc', 'drums', 'metro'].forEach(ch => {
         if (!data.mixer[ch] || typeof data.mixer[ch] !== 'object') return;
-        if (!mixerState[ch]) mixerState[ch] = { vol: 100, mute: false, solo: false, low: 0, mid: 0, high: 0 };
-        const s = data.mixer[ch];
-        if (s.vol != null) mixerState[ch].vol = Math.max(0, Math.min(150, parseInt(s.vol, 10) || 0));
-        if (s.low != null) mixerState[ch].low = Math.max(-18, Math.min(18, parseInt(s.low, 10) || 0));
-        if (s.mid != null) mixerState[ch].mid = Math.max(-18, Math.min(18, parseInt(s.mid, 10) || 0));
-        if (s.high != null) mixerState[ch].high = Math.max(-18, Math.min(18, parseInt(s.high, 10) || 0));
-        if (s.pan != null) mixerState[ch].pan = Math.max(-50, Math.min(50, parseInt(s.pan, 10) || 0));
-        if (s.send != null) mixerState[ch].send = Math.max(0, Math.min(100, parseInt(s.send, 10) || 0));
-        if (s.dsend != null) mixerState[ch].dsend = Math.max(0, Math.min(100, parseInt(s.dsend, 10) || 0));
-        if (s.hpf != null) mixerState[ch].hpf = Math.max(0, Math.min(800, parseInt(s.hpf, 10) || 0));
-        mixerState[ch].mute = !!s.mute;
-        mixerState[ch].solo = !!s.solo;
+        if (!mixerState[ch]) mixerState[ch] = {};
+        // Volle Kanal-Felder übernehmen (inkl. LPF, Freqs, customBands, phase/width)
+        Object.assign(mixerState[ch], data.mixer[ch]);
+        mixerState[ch].mute = !!data.mixer[ch].mute;
+        mixerState[ch].solo = !!data.mixer[ch].solo;
       });
-      // Sidechain removed
-      // if (data.mixer.sc && typeof data.mixer.sc === 'object') {
-      //   mixerState.sc = Object.assign({}, mixerState.sc || {}, data.mixer.sc);
-      // }
+      if (data.mixer.comp && typeof data.mixer.comp === 'object') {
+        mixerState.comp = Object.assign({}, mixerState.comp || {}, data.mixer.comp);
+      }
       try { if (typeof syncMixerUiFromState === 'function') syncMixerUiFromState(); } catch (e2) {}
       try { if (typeof applyMixerState === 'function') applyMixerState(); } catch (e2) {}
       try { if (typeof drawMixEqCurves === 'function') drawMixEqCurves(); } catch (e2) {}
     }
   } catch (e) { console.warn('mixer restore', e); }
+  // Master L/R + Tone + Link UI/Audio
+  try {
+    if (typeof applyMasterTone === 'function') applyMasterTone();
+    ['low', 'mid', 'high'].forEach((band) => {
+      const el = document.getElementById('live-tone-' + band);
+      const key = 'masterTone' + band.charAt(0).toUpperCase() + band.slice(1);
+      if (el && state[key] != null) el.value = String(state[key]);
+    });
+    const lbtn = document.getElementById('mix-master-link');
+    if (lbtn) lbtn.classList.toggle('on-solo', state.masterLink !== false);
+    const v1 = Math.round((state.masterVolumeL != null ? state.masterVolumeL : 1) * 100);
+    const v2 = (state.masterLink !== false) ? v1 : Math.round((state.masterVolumeR != null ? state.masterVolumeR : 1) * 100);
+    const a = document.getElementById('mix-master-vol');
+    const b = document.getElementById('mix-master-vol2');
+    if (a) a.value = String(v1);
+    if (b) b.value = String(v2);
+    const l1 = document.getElementById('mix-master-vol-val');
+    const l2 = document.getElementById('mix-master-vol2-val');
+    if (l1) l1.textContent = v1 + '%';
+    if (l2) l2.textContent = v2 + '%';
+    if (typeof masterGainL !== 'undefined' && masterGainL && audioCtx) {
+      masterGainL.gain.setTargetAtTime(state.masterVolumeL != null ? state.masterVolumeL : 1, audioCtx.currentTime, 0.03);
+    }
+    if (typeof masterGainR !== 'undefined' && masterGainR && audioCtx) {
+      const r = (state.masterLink !== false)
+        ? (state.masterVolumeL != null ? state.masterVolumeL : 1)
+        : (state.masterVolumeR != null ? state.masterVolumeR : 1);
+      masterGainR.gain.setTargetAtTime(r, audioCtx.currentTime, 0.03);
+    }
+  } catch (e) {}
+  // REL / Sustain / Glide / Pad Latch-Hold UI
+  try {
+    const rel = String(state.kbReleaseMs | 0 || 250);
+    ['kb-release-ms', 'pad-release-ms'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = rel;
+    });
+    ['kb-release-ms-val', 'pad-release-ms-val'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = rel + 'ms';
+    });
+    const atk = String(state.kbAttackMs | 0 || 20);
+    const atkEl = document.getElementById('kb-attack-ms');
+    if (atkEl) atkEl.value = atk;
+    const atkVal = document.getElementById('kb-attack-ms-val');
+    if (atkVal) atkVal.textContent = atk + 'ms';
+    const sBtn = document.getElementById('btn-kb-sustain');
+    if (sBtn) sBtn.className = state.kbSustain
+      ? 'px-2 py-1 rounded bg-emerald-500/30 text-emerald-100 text-[11px] font-mono border border-emerald-400/60 transition'
+      : 'px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-mono border border-slate-700 transition';
+    const gBtn = document.getElementById('btn-kb-glide');
+    if (gBtn) gBtn.className = state.kbGlide
+      ? 'px-2 py-1 rounded bg-amber-500/30 text-amber-100 text-[11px] font-mono border border-amber-400/60 transition'
+      : 'px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-mono border border-slate-700 transition';
+    const latchKb = document.getElementById('btn-kb-latch');
+    const holdKb = document.getElementById('btn-kb-hold');
+    const kbOn = 'px-2 py-1 rounded bg-cyan-500/30 text-cyan-100 text-[11px] font-mono border border-cyan-400/60 transition';
+    const kbOff = 'px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-mono border border-slate-700 transition';
+    if (latchKb) latchKb.className = state.kbLatch ? kbOn : kbOff;
+    if (holdKb) holdKb.className = state.kbHold ? kbOn : kbOff;
+    try {
+      if (typeof updatePadLatchHoldButtons === 'function') updatePadLatchHoldButtons();
+      else {
+        const on = 'px-2 py-1 rounded-md bg-cyan-500/30 text-cyan-100 border border-cyan-400/60 font-mono text-[10px] font-bold transition';
+        const off = 'px-2 py-1 rounded-md bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 font-mono text-[10px] font-bold transition';
+        const l = document.getElementById('btn-pad-latch');
+        const h = document.getElementById('btn-pad-hold');
+        if (l) l.className = state.padLatch ? on : off;
+        if (h) h.className = state.padHold ? on : off;
+      }
+    } catch (e4) {}
+  } catch (e) {}
+  try { if (typeof window.__pfApplyPersist === 'function') window.__pfApplyPersist(data.performance); } catch (e) {}
   renderAll();
   try { restorePadSamplesFromProject(); } catch (e) {}
   try { buildPadHexExport(); } catch (e) {}
@@ -5020,7 +5115,8 @@ let midiLogHeavyUntil = 0;
 function queueMidiLog(bytes, source) {
   // During dense sequencer MIDI output, skip monitor DOM work entirely
   if (state && state.isPlaying && midiLogHeavyUntil > performance.now()) return;
-  if (document.getElementById('midi-log-pause')?.checked) return;
+  // Pause bleibt funktional: Schalter „MIDI Monitor: AUS“ aktiviert Pause
+  if (typeof isMidiMonitorPaused === 'function' ? isMidiMonitorPaused() : !!window.__midiLogPaused) return;
   if (!bytes || !bytes.length) return;
   const status = bytes[0];
   if (status === 0xF8) {
