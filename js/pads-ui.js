@@ -416,11 +416,12 @@ function triggerPadKill(idx) {
 }
 
 function triggerPadImpl(idx, velocity = 100, opts = null) {
+  try { if (typeof window.__pfOnPadTrigger === 'function') window.__pfOnPadTrigger(idx); } catch (e) {}
   const pad = state.pads[idx];
   if (pad && pad.kill) { triggerPadKill(idx); return; }
   // Prevent MIDI thru/loopback from re-triggering pads (self or others) while this pad is sounding
   try {
-    _padMidiSuppressUntil = performance.now() + 420;
+    _padMidiSuppressUntil = performance.now() + 200;
   } catch (e) {}
   if (pad && pad.velocity != null) {
     const pv = Math.max(1, Math.min(127, parseInt(pad.velocity, 10) || 100));
@@ -436,7 +437,7 @@ function triggerPadImpl(idx, velocity = 100, opts = null) {
       }
     }
     const padTrigNote = pad && ((pad.midiTriggerType || 'note') === 'note') ? (pad.midiNote | 0) : -1;
-    if (padTrigNote >= 0 && typeof markRecentMidiOutNote === 'function') markRecentMidiOutNote(padTrigNote, 500);
+    if (padTrigNote >= 0 && typeof markRecentMidiOutNote === 'function') markRecentMidiOutNote(padTrigNote, 250);
   } catch (e) {}
   try {
     const nm = pad.customNotes && pad.customNotes.length ?
@@ -616,7 +617,26 @@ function triggerPadImpl(idx, velocity = 100, opts = null) {
   } else {
     const padDur = pad.duration != null ? pad.duration : 1.4;
     const padStrum = pad.strum != null ? pad.strum : 12;
-    if (opts && opts.momentary) {
+    if (opts && opts.midiHold != null) {
+      /* MIDI-Trigger: Pad bleibt gehalten, solange die Trigger-Taste gedrückt ist.
+         Note-Off (releaseMidiPadHold) beendet den Hold über REL UND räumt
+         die Keyboard-Highlights wieder ab (sonst blieben Noten optisch hängen). */
+      startPadHold(idx, notes, engine, velocity, midiOut, padStrum);
+      const holdEntry = padHoldState.length ? padHoldState[padHoldState.length - 1] : null;
+      const hiSet = new Set((notes || []).map(n => Math.round(Number(n))));
+      const clearHi = () => {
+        try {
+          const cont = document.getElementById('studio-keyboard-container');
+          if (!cont) return;
+          cont.querySelectorAll('[data-midi]').forEach(k => {
+            if (hiSet.has(parseInt(k.dataset.midi, 10))) k.classList.remove('chord-degree', 'chord-root', 'piano-key-pressed');
+          });
+        } catch (e) {}
+      };
+      try { highlightKeyboardNotes(notes, 60000, pad.root); } catch (e) {}
+      registerMidiPadHold(opts.midiHold, idx, holdEntry, clearHi);
+      startPadFill(idx, Math.max(500, padDur * 1000));
+    } else if (opts && opts.momentary) {
       // Wie ein echtes Pad: Note-On bei Druck, Note-Off beim Loslassen.
       // Kurzer Klick (< eingestellte Dauer) klingt trotzdem genau die eingestellte Dauer.
       const fullMs = Math.max(120, padDur * 1000);
@@ -662,6 +682,51 @@ function triggerPadImpl(idx, velocity = 100, opts = null) {
 
 let _padMomentary = null; // aktuell per Mausdruck momentan gehaltenes Pad
 let _padMouseDown = false; // läuft eine Maustaste gerade? (Watchdog gegen hängende Momentary-Holds)
+
+/* MIDI-Trigger-Holds: note -> { idx, entry }. Pad bleibt gehalten, solange die
+   MIDI-Taste gedrückt bleibt; Note-Off beendet genau diesen Hold. */
+const midiPadHolds = new Map();
+
+function registerMidiPadHold(note, idx, entry, clearHi) {
+  const n = note | 0;
+  if (n < 0 || n > 127) return;
+  // Watchdog: Falls das Note-Off verloren geht (Feedback, Controller-Stress),
+  // gibt der Hold nach 90 s von selbst frei – Noten können nie dauerhaft hängen.
+  const wd = setTimeout(() => {
+    const h = midiPadHolds.get(n);
+    if (h && h.wd === wd) {
+      midiPadHolds.delete(n);
+      try { if (typeof h.clearHi === 'function') h.clearHi(); } catch (e) {}
+      try {
+        if (h.entry && padHoldState.indexOf(h.entry) >= 0) stopPadHold(h.idx, h.entry.bank);
+      } catch (e) {}
+    }
+  }, 90000);
+  midiPadHolds.set(n, { idx, entry, clearHi, wd });
+}
+
+function releaseMidiPadHold(note) {
+  const h = midiPadHolds.get(note | 0);
+  if (!h) return false;
+  midiPadHolds.delete(note | 0);
+  if (h.wd) { try { clearTimeout(h.wd); } catch (e) {} }
+  try { if (typeof h.clearHi === 'function') h.clearHi(); } catch (e) {}
+  try {
+    if (h.entry && padHoldState.indexOf(h.entry) >= 0) stopPadHold(h.idx, h.entry.bank);
+  } catch (e) {}
+  return true;
+}
+
+function releaseAllMidiPadHolds() {
+  midiPadHolds.forEach(h => {
+    if (h.wd) { try { clearTimeout(h.wd); } catch (e) {} }
+    try { if (typeof h.clearHi === 'function') h.clearHi(); } catch (e) {}
+    try {
+      if (h.entry && padHoldState.indexOf(h.entry) >= 0) stopPadHold(h.idx, h.entry.bank);
+    } catch (e) {}
+  });
+  midiPadHolds.clear();
+}
 try {
   window.addEventListener('mousedown', () => { _padMouseDown = true; }, true);
   window.addEventListener('mouseup', () => { _padMouseDown = false; }, true);
@@ -669,9 +734,102 @@ try {
 } catch (e) {}
 
 function triggerPad(idx, velocity = 100, opts = null) {
+  // PAD QUANTIZE LIGHT: bei laufendem Sequencer kurze Early-Trigger auf die
+  // Grid-Grenze schieben (interne Trigger opts.noQuantize umgehen das).
+  if (!(opts && opts.noQuantize)) {
+    try { if (triggerPadQuantized(idx, velocity, opts)) return; } catch (e) {}
+  }
   const previousRoute = _audioRoute;
   _audioRoute = 'pad';
   try { return triggerPadImpl(idx, velocity, opts); } finally { _audioRoute = previousRoute; }
+}
+
+/* ========== PAD QUANTIZE LIGHT ========== */
+/* Hilft beim entspannten Live-Treffen des Takts: Wird ein Pad kurz VOR der
+   nächsten Grid-Grenze (Schlag oder Takt) getriggert, feuert es exakt auf der
+   Grenze. Wird es zu spät oder weit vor der Grenze getriggert, feuert es sofort,
+   damit das Spielen flüssig bleibt. Nur während des Sequencer-Playbacks aktiv. */
+const pendingPadQuantize = new Map(); // padIdx -> { token, note }
+
+function padQuantizeDelaySec() {
+  if (!state.padQuantize || state.padQuantize === 'off') return 0;
+  if (!audioCtx || audioCtx.state !== 'running') return 0;
+  try {
+    // Clock-Quelle: Transport (Sync) · Drum-Maschine Free-run · Sequenzer Free-run
+    let clock = null;
+    if (state.isPlaying && typeof sched !== 'undefined' && sched && isFinite(sched.nextTime)) {
+      clock = { nextTime: sched.nextTime, step: sched.nextStep };
+    } else if (typeof drumClock !== 'undefined' && drumClock && isFinite(drumClock.nextTime)) {
+      clock = drumClock;
+    } else if (typeof seqClock !== 'undefined' && seqClock && isFinite(seqClock.nextTime)) {
+      clock = seqClock;
+    }
+    if (!clock) return 0;
+    const spBeat = stepsPerBeat();
+    const grid = (state.padQuantize === 'beat') ? spBeat : stepsPerBar();
+    if (!(grid > 0)) return 0;
+    const stepDur = stepDurationSec();
+    if (!(stepDur > 0.001)) return 0;
+    const now = audioCtx.currentTime;
+    // Aktuelle musikalische Position aus der jeweiligen Clock ableiten
+    const curStepFloat = ((clock.step | 0)) - (clock.nextTime - now) / stepDur;
+    if (!isFinite(curStepFloat)) return 0;
+    const boundary = Math.ceil((curStepFloat + 0.0001) / grid) * grid;
+    const dt = (boundary - curStepFloat) * stepDur;
+    if (!(dt > 0.005)) return 0;
+    // "Light"-Fenster: nur kurz vor der Grenze warten, sonst sofort spielen.
+    // Takt-Grid: bis zu 1 Schlag vorher · Schlag-Grid: bis zu ½ Schlag vorher.
+    const earlyWindow = (state.padQuantize === 'bar') ? spBeat * stepDur : 0.5 * spBeat * stepDur;
+    if (dt > earlyWindow) return 0;
+    return dt;
+  } catch (e) { return 0; }
+}
+
+function cancelPadQuantizeForNote(note) {
+  pendingPadQuantize.forEach((p, padIdx) => {
+    if (p.note === (note | 0)) {
+      p.token.cancelled = true;
+      pendingPadQuantize.delete(padIdx);
+    }
+  });
+}
+
+function triggerPadQuantized(idx, velocity, opts) {
+  const delaySec = padQuantizeDelaySec();
+  if (!(delaySec > 0.005)) return false;
+  const token = { cancelled: false };
+  const prev = pendingPadQuantize.get(idx);
+  if (prev) prev.token.cancelled = true; // neuer Trigger überschreibt den wartenden
+  pendingPadQuantize.set(idx, { token, note: (opts && opts.midiHold != null) ? (opts.midiHold | 0) : null });
+  // Sanduhr-Animation bis zum geplanten Einsatz – der Nutzer sieht, dass das Pad wartet
+  try { if (typeof startPadFill === 'function') startPadFill(idx, Math.ceil(delaySec * 1000)); } catch (e) {}
+  // Momentary (Maus): geht der Druck VOR der Grid-Grenze verloren, wird der
+  // ausstehende Trigger verworfen (das Pad klingt nur, solange gedrückt).
+  let releaseHandler = null;
+  if (opts && opts.momentary) {
+    releaseHandler = () => {
+      if (token.cancelled) return;
+      token.cancelled = true;
+      pendingPadQuantize.delete(idx);
+    };
+    try {
+      window.addEventListener('mouseup', releaseHandler, { once: true, capture: true });
+      window.addEventListener('pointercancel', releaseHandler, { once: true, capture: true });
+    } catch (e) { releaseHandler = null; }
+  }
+  setTimeout(() => {
+    if (releaseHandler) {
+      try { window.removeEventListener('mouseup', releaseHandler, true); } catch (e) {}
+      try { window.removeEventListener('pointercancel', releaseHandler, true); } catch (e) {}
+    }
+    if (token.cancelled) { pendingPadQuantize.delete(idx); return; }
+    pendingPadQuantize.delete(idx);
+    const prevRoute = _audioRoute;
+    _audioRoute = 'pad';
+    try { triggerPadImpl(idx, velocity, opts); } catch (e) { console.warn('pad quantize', e); }
+    finally { _audioRoute = prevRoute; }
+  }, Math.ceil(delaySec * 1000));
+  return true;
 }
 
 /* ========== MODULE: Pad Inspector ========== */

@@ -3730,6 +3730,7 @@ function serializeProject() {
     bars: state.bars,
     timeSigNum: state.timeSigNum || 4,
     timeSigDen: state.timeSigDen || 4,
+    padQuantize: state.padQuantize || 'off',
     swing: state.swing,
     snap: state.snap,
     isLooping: !!state.isLooping,
@@ -3898,6 +3899,11 @@ function applyProject(data, silent) {
     state.timeSigDen = p.den;
   }
   state.totalSteps = state.bars * stepsPerBar();
+  if (data.padQuantize != null) {
+    state.padQuantize = (data.padQuantize === 'beat' || data.padQuantize === 'bar') ? data.padQuantize : 'off';
+    const pqSel = document.getElementById('select-pad-quantize');
+    if (pqSel) pqSel.value = state.padQuantize;
+  }
   state.swing = data.swing || 0;
   if (data.snap != null) {
     state.snap = parseInt(data.snap, 10) || 4;
@@ -4423,7 +4429,7 @@ function setupPadContextMenu() {
       } else if (action === 'paste') {
         pastePadToIdx(padIdx);
       } else if (action === 'test') {
-        triggerPad(padIdx, 110);
+        triggerPad(padIdx, 110, { noQuantize: true });
       }
     });
   });

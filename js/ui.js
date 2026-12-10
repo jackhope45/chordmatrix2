@@ -611,7 +611,8 @@ function midiPanic() {
   // obwohl Delay/Reverb aus waren, und nur Hold an/aus half.
   try { if (typeof stopPadHolds === 'function') stopPadHolds(); } catch (e) {}
   try { if (typeof stopAllKbHolds === 'function') stopAllKbHolds(); } catch (e) {}
-  try { if (typeof stopAllMidiInHolds === 'function') stopAllMidiInHolds(); } catch (e) {}
+  try { if (typeof stopAllMidiInHolds === 'function') stopAllMidiInHolds(0.05); } catch (e) {}
+  try { if (typeof releaseAllMidiPadHolds === 'function') releaseAllMidiPadHolds(); } catch (e) {}
   try { if (typeof stopArpLatch === 'function') stopArpLatch(); } catch (e) {}
   try { if (typeof stopKbGlide === 'function') stopKbGlide(); } catch (e) {}
   try {
@@ -844,8 +845,8 @@ function ensureVelocityPoints() {
   return state.velocityPoints;
 }
 
-function shapeFnForPreset(name) {
-  const depth = 0.7;
+function shapeFnForPreset(name, depthPct) {
+  const depth = Math.max(0, Math.min(1, (depthPct != null ? depthPct : 70) / 100));
   return function(t) {
     t = Math.max(0, Math.min(1, t));
     let shaped = t;
@@ -886,7 +887,7 @@ function shapeFnForPreset(name) {
 
 function applyVelocityPresetPoints(name) {
   const xs = [0, 32, 64, 96, 127];
-  const fn = shapeFnForPreset(name || 'linear');
+  const fn = shapeFnForPreset(name || 'linear', state.velocityCurveDepth != null ? state.velocityCurveDepth : 70);
   state.velocityPoints = xs.map(x => {
     const t = x / 127;
     const y = Math.round(Math.max(0, Math.min(127, fn(t) * 127)));
@@ -1188,6 +1189,10 @@ function setupVelocityCurveUi() {
   });
   bind('vel-curve-depth', (e) => {
     state.velocityCurveDepth = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
+    // Depth wirkt sofort auf die Kurve (außer bei 'fixed')
+    if ((state.velocityCurve || '') !== 'fixed') {
+      applyVelocityPresetPoints(state.velocityCurve || 'linear');
+    }
     refresh();
   });
   bind('vel-fixed', (e) => {
@@ -1327,10 +1332,36 @@ function setupVelocityCurveUi() {
   refresh();
 }
 
+/* Liefert den Namen des MIDI-Out-Ports, auf den ein Pad (direkt oder über
+   sein Ziel-Track) sendet – für den Loopback-Filter im MIDI-In-Handler. */
+function midiPadOutPortName(padIdx) {
+  try {
+    const pad = state.pads[padIdx];
+    if (!pad) return null;
+    let port = pad.midiPort;
+    if ((!port || port === 'none') && pad.target && pad.target.startsWith('track-')) {
+      const tr = state.tracks[parseInt(pad.target.split('-')[1], 10)];
+      if (tr) port = tr.midiPort;
+    }
+    if (!port || port === 'none' || typeof midiAccess === 'undefined' || !midiAccess) return null;
+    const out = midiAccess.outputs.get(port);
+    return out ? out.name : null;
+  } catch (e) { return null; }
+}
+
 function onMidiMessage(event) {
   const data = event.data;
   if (!data || !data.length) return;
   const src = (event.target && event.target.name) ? event.target.name : '';
+  // MIDI-In-Filter: Wenn im Dropdown ein konkreter Input gewählt ist, werden
+  // alle anderen Eingänge ignoriert. Damit lässt sich der DAW-/loopMIDI-Rücklauf
+  // komplett abstellen (Feedback-Loop mit Sekunden Verzögerung), ohne dass
+  // schnelles echtes Triggern übers Keyboard beeinträchtigt wird.
+  try {
+    const selIn = document.getElementById('select-midi-in');
+    const filterId = selIn ? selIn.value : 'all';
+    if (filterId && filterId !== 'all' && (!event.target || event.target.id !== filterId)) return;
+  } catch (e) {}
   appendMidiLog(data, src);
   if (data.length < 2) return;
   const status = data[0];
@@ -1338,6 +1369,11 @@ function onMidiMessage(event) {
   const d2 = data.length > 2 ? data[2] : 0;
   const cmd = status >> 4;
   const channel = status & 0x0f;
+  // Fix: Note-Offs dürfen NIEMALS durch Anti-Feedback-/Suppress-Filter fallen.
+  // Bei schnellem MIDI-Triggern können die Echo-Zähler driften; geht dann ein
+  // Note-Off verloren, bleibt der Pad-Hold hängen und der WAF/SF2-Hold wiederholt
+  // sich beim Re-Attack (~30 s). Release-Aufrufe sind idempotent – immer durchlassen.
+  const isNoteOff = cmd === 8 || (cmd === 9 && d2 === 0);
   // Clip-Play-MIDI: Anlernen hat immer Vorrang (Note / CC / Prog Change)
   if (_clipPlayLearnIdx != null && (cmd === 9 || cmd === 11 || cmd === 12)) {
     if (cmd === 9 && d2 === 0) { /* Note off beim Lernen ignorieren */ }
@@ -1345,13 +1381,13 @@ function onMidiMessage(event) {
       try { if (captureClipPlayLearn(cmd, d1)) { flashMidiLed(); return; } } catch (e) {}
     }
   }
-  if (typeof midiSuppressInUntil === 'number' && performance.now() < midiSuppressInUntil) {
-    // Shortly after Stop/Panic: ignore MIDI-in (loopback) except Learn
+  if (typeof midiSuppressInUntil === 'number' && performance.now() < midiSuppressInUntil && !isNoteOff) {
+    // Shortly after Stop/Panic: ignore MIDI-in (loopback) except Learn & Note-Off
     if (!(state && state.midiLearnMode)) return;
   }
-  if ((cmd === 9 || cmd === 8) && isMidiEcho(channel, d1, src)) return;
+  if ((cmd === 9 || cmd === 8) && !isNoteOff && isMidiEcho(channel, d1, src)) return;
   // Channel-agnostic: notes we just sent (seq MIDI out) must not re-trigger pads via thru/loopback
-  if ((cmd === 9 || cmd === 8) && typeof isRecentMidiOutNote === 'function' && isRecentMidiOutNote(d1)) return;
+  if ((cmd === 9 || cmd === 8) && !isNoteOff && typeof isRecentMidiOutNote === 'function' && isRecentMidiOutNote(d1)) return;
   if (cmd === 10 || cmd === 13) {
     if (state.midiLearnMode && state.midiLearnTarget === 'aftertouch') {
       state.midiLearnMode = false;
@@ -1503,8 +1539,16 @@ function onMidiMessage(event) {
       if (typeof midiSuppressInUntil === 'number' && performance.now() < midiSuppressInUntil) return;
       // Pad-out notes / arp / chord must never re-fire pads (loopback or thru)
       if (typeof _padMidiSuppressUntil === 'number' && performance.now() < _padMidiSuppressUntil) return;
+      // Anti-Feedback: Noten, die über denselben virtuellen Port zurückkommen,
+      // auf dem dieses Pad selbst hinaus sendet (z. B. loopMIDI + DAW-Thru mit
+      // Verzögerung), dürfen das Pad nie erneut triggern – sonst Feedback-Loop
+      // mit hängenden Noten. Echte Keyboard-Inputs kommen über andere Ports.
+      if (midiPadOutPortName(padIdx) && src && src === midiPadOutPortName(padIdx)) return;
       const velP = (typeof mapVelocity === 'function') ? mapVelocity(d2, 'pads') : d2;
-      triggerPad(padIdx, velP);
+      // MIDI-Trigger: Pad bleibt gehalten, solange die Taste gedrückt bleibt.
+      // Bei Key-Repeat zuerst den alten Hold desselben Notes freigeben.
+      try { if (typeof releaseMidiPadHold === 'function') releaseMidiPadHold(d1); } catch (e) {}
+      triggerPad(padIdx, velP, { midiHold: d1 });
     } else {
       const eng = resolveKbEngine();
       if (eng !== 'midi-only') {
@@ -1526,6 +1570,10 @@ function onMidiMessage(event) {
     }
   } else if (cmd === 8 || (cmd === 9 && d2 === 0)) {
     stopMidiInHold(d1);
+    // Quantize-Light: wartender (noch nicht gefeuerter) Pad-Trigger dieser Note verwerfen
+    try { if (typeof cancelPadQuantizeForNote === 'function') cancelPadQuantizeForNote(d1); } catch (e) {}
+    // MIDI-Pad-Trigger: Note-Off beendet den gehaltenen Pad-Akkord (über REL)
+    try { if (typeof releaseMidiPadHold === 'function') releaseMidiPadHold(d1); } catch (e) {}
     try { atPolyMap.delete(d1 | 0); } catch (e) {}
   }
 }

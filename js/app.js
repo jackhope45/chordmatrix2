@@ -97,6 +97,12 @@ function setupEventListeners() {
     initAudio();
     setDelayFreeze(!state.delayFrozen);
   });
+  document.getElementById('select-pad-quantize')?.addEventListener('change', (e) => {
+    const v = e.target.value === 'beat' || e.target.value === 'bar' ? e.target.value : 'off';
+    state.padQuantize = v;
+    const label = v === 'bar' ? 'Takt' : (v === 'beat' ? 'Schlag' : 'Aus');
+    showToast('Pad Quantize Light: ' + label + (v === 'off' ? '' : ' – Early-Trigger werden auf die Grid-Grenze geschoben'), 'info');
+  });
   document.getElementById('btn-kb-pads')?.addEventListener('click', () => {
     state.kbPadTrigger = !(state.kbPadTrigger === true);
     window.__kbPadMode = state.kbPadTrigger === true;
@@ -1327,7 +1333,7 @@ function setupEventListeners() {
       }
       updatePadInspector();
       renderPadMatrix();
-      triggerPad(state.selectedPadIdx, 90);
+      triggerPad(state.selectedPadIdx, 90, { noQuantize: true });
     });
   });
 }
@@ -4447,10 +4453,96 @@ function setupStudioModules() {
     mods.forEach((mod, i) => {
       const up = mod.querySelector('.module-move-btn[data-move="up"]');
       const down = mod.querySelector('.module-move-btn[data-move="down"]');
+      const top = mod.querySelector('.module-move-btn[data-move="top"]');
       if (up) up.disabled = i === 0;
       if (down) down.disabled = i === mods.length - 1;
+      if (top) top.disabled = i === 0;
     });
   };
+  /* Ganz-nach-oben + Ausblenden Buttons dynamisch ergänzen */
+  const HIDDEN_KEY = 'chordmatrix_modules_hidden_v1';
+  const loadHiddenMods = () => { try { const a = JSON.parse(localStorage.getItem(HIDDEN_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  const saveHiddenMods = (arr) => { try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(arr)); } catch (e) {} };
+  const applyHiddenMods = () => {
+    const hidden = loadHiddenMods();
+    listModules().forEach((m) => { m.style.display = hidden.includes(m.dataset.module) ? 'none' : ''; });
+  };
+  const unhideAllMods = () => {
+    saveHiddenMods([]);
+    listModules().forEach((m) => { m.style.display = ''; });
+  };
+  applyHiddenMods();
+  listModules().forEach((mod) => {
+    const upBtn = mod.querySelector('.module-move-btn[data-move="up"]');
+    if (upBtn && !mod.querySelector('.module-move-btn[data-move="top"]')) {
+      const topBtn = document.createElement('button');
+      topBtn.type = 'button';
+      topBtn.className = 'module-move-btn';
+      topBtn.dataset.move = 'top';
+      topBtn.title = 'Ganz nach oben';
+      topBtn.textContent = '⤒';
+      upBtn.parentNode.insertBefore(topBtn, upBtn);
+    }
+    const colBtn = mod.querySelector('.module-collapse-btn');
+    if (colBtn && !mod.querySelector('.module-hide-btn')) {
+      const hideBtn = document.createElement('button');
+      hideBtn.type = 'button';
+      hideBtn.className = 'module-hide-btn';
+      hideBtn.title = 'Modul ausblenden (über Standardlayout wieder einblenden)';
+      hideBtn.textContent = '👁';
+      hideBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const m2 = hideBtn.closest('.studio-module');
+        if (!m2) return;
+        const hidden = loadHiddenMods();
+        if (!hidden.includes(m2.dataset.module)) hidden.push(m2.dataset.module);
+        saveHiddenMods(hidden);
+        m2.style.display = 'none';
+        showToast('Modul ausgeblendet – Standardlayout-Button blendet alle wieder ein', 'info');
+      });
+      colBtn.parentNode.insertBefore(hideBtn, colBtn);
+    }
+  });
+  /* Drag & Drop: Module per Header verschieben (außer auf Buttons/Reglern) */
+  let pfDragEl = null;
+  root.querySelectorAll('.studio-module[data-module]').forEach((mod) => {
+    const header = mod.querySelector('.module-header');
+    if (!header) return;
+    header.addEventListener('mousedown', (e) => {
+      const t = e.target;
+      const interactive = t && t.closest && t.closest('input, select, button, textarea, label, a');
+      header.draggable = !interactive;
+    });
+    header.addEventListener('dragstart', (e) => {
+      pfDragEl = mod;
+      mod.classList.add('is-drag-src');
+      try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', mod.dataset.module); } catch (err) {}
+    });
+    header.addEventListener('dragend', () => {
+      mod.classList.remove('is-drag-src');
+      pfDragEl = null;
+      listModules().forEach((m) => m.classList.remove('drag-over-top', 'drag-over-bottom'));
+      saveOrder();
+      updateMoveButtons();
+    });
+    mod.addEventListener('dragover', (e) => {
+      if (!pfDragEl || pfDragEl === mod) return;
+      e.preventDefault();
+      const r = mod.getBoundingClientRect();
+      const before = (e.clientY - r.top) < r.height / 2;
+      mod.classList.toggle('drag-over-top', before);
+      mod.classList.toggle('drag-over-bottom', !before);
+    });
+    mod.addEventListener('dragleave', () => { mod.classList.remove('drag-over-top', 'drag-over-bottom'); });
+    mod.addEventListener('drop', (e) => {
+      if (!pfDragEl || pfDragEl === mod) return;
+      e.preventDefault();
+      const r = mod.getBoundingClientRect();
+      const before = (e.clientY - r.top) < r.height / 2;
+      mod.classList.remove('drag-over-top', 'drag-over-bottom');
+      if (before) root.insertBefore(pfDragEl, mod); else root.insertBefore(pfDragEl, mod.nextSibling);
+    });
+  });
   root.querySelectorAll('.module-move-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -4460,6 +4552,13 @@ function setupStudioModules() {
       const idx = mods.indexOf(mod);
       if (idx < 0) return;
       const dir = btn.dataset.move;
+      if (dir === 'top') {
+        const first = listModules()[0];
+        if (first && first !== mod) root.insertBefore(mod, first);
+        saveOrder();
+        updateMoveButtons();
+        return;
+      }
       if (dir === 'up' && idx > 0) {
         root.insertBefore(mod, mods[idx - 1]);
       } else if (dir === 'down' && idx < mods.length - 1) {
@@ -4498,6 +4597,7 @@ function setupStudioModules() {
     showToast('Standardlayout gespeichert', 'success');
   };
   const loadDefaultLayout = () => {
+    unhideAllMods();
     let layout = null;
     try { layout = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null'); } catch (e) {}
     if (layout && Array.isArray(layout.order) && layout.order.length) {

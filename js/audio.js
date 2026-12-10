@@ -1463,13 +1463,19 @@ const kbActiveHolds = new Map();
 const kbSustainHolds = new Map();
 const midiInHolds = new Map();
 
-function stopMidiInHold(n) {
+function stopMidiInHold(n, fadeSec) {
   const h = midiInHolds.get(n);
-  if (h) { try { h.stop(); } catch (e) {} midiInHolds.delete(n); }
+  if (h) {
+    // REL gilt auch für MIDI-In: Ausklingdauer wie am Keyboard (kbReleaseMs)
+    const fd = Math.max(0.01, (fadeSec != null ? fadeSec : ((state.kbReleaseMs || 250) / 1000)));
+    try { h.stop(fd); } catch (e) { try { h.stop(); } catch (e2) {} }
+    midiInHolds.delete(n);
+  }
 }
 
-function stopAllMidiInHolds() {
-  midiInHolds.forEach(h => { try { h.stop(); } catch (e) {} });
+function stopAllMidiInHolds(fadeSec) {
+  const fd = Math.max(0.01, (fadeSec != null ? fadeSec : ((state.kbReleaseMs || 250) / 1000)));
+  midiInHolds.forEach(h => { try { h.stop(fd); } catch (e) { try { h.stop(); } catch (e2) {} } });
   midiInHolds.clear();
 }
 
@@ -1536,7 +1542,7 @@ function playHeldNote(engine, midiNote, velocity = 100) {
   };
   if (engine && engine.startsWith('sf2:')) {
     const presetIdx = parseInt(engine.split(':')[1], 10);
-    const HOLD_DUR = 6.0;
+    const HOLD_DUR = 30.0; // 30 s statt 6 s: Re-Attack alle 5,6 s war bei langen Pad-/MIDI-Holds hörbar; stop() cancelt die Env sofort
     const holds = [];
     atGainNode = audioCtx.createGain();
     basePeak = 1;
@@ -1580,7 +1586,7 @@ function playHeldNote(engine, midiNote, velocity = 100) {
     };
   }
   if (engine && engine.startsWith('waf-') && wafPlayer && wafPresets[engine]) {
-    const HOLD_DUR = 6.0;
+    const HOLD_DUR = 30.0; // 30 s statt 6 s: Re-Attack alle 5,6 s war bei langen Pad-/MIDI-Holds hörbar; stop() cancelt die Env sofort
     const isBassEng = engine === 'waf-bass' || engine === 'waf-pbass' || engine === 'waf-slap' || engine === 'waf-synthbass';
     atGainNode = audioCtx.createGain();
     basePeak = velNorm * (state.masterVolume || 0.85) * 0.55;
@@ -1590,7 +1596,7 @@ function playHeldNote(engine, midiNote, velocity = 100) {
       if (!alive) return;
       try {
         try { if (currentEnv && typeof currentEnv.cancel === 'function') currentEnv.cancel(); } catch (e) {}
-        currentEnv = wafPlayer.queueWaveTable(audioCtx, atGainNode, wafPresets[engine], audioCtx.currentTime, midiNote, HOLD_DUR, 1);
+        currentEnv = wafPlayer.queueWaveTable(audioCtx, atGainNode, wafPresets[engine], audioCtx.currentTime, midiNote, HOLD_DUR, Math.max(0.05, Math.min(1, velNorm)));
       } catch (e) {}
     };
     fire();

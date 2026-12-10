@@ -175,6 +175,12 @@ window.onload = function() {
     console.warn('Autosave-Wiederherstellung fehlgeschlagen', err);
   }
   markScaleKeysOnKeyboard();
+  // Fix: Nach der Wiederherstellung des gespeicherten Projekts müssen Button-UI
+  // und Keyboard-Marks neu synchronisiert werden – updateKbPadsButtonUi() oben
+  // lief VOR applyProject, bei gespeichertem kbPadTrigger blieb der Button sonst
+  // auf dem alten Stand (erster Klick schaltete unsichtbar weg statt um).
+  try { updateKbPadsButtonUi(); } catch (e) {}
+  try { markPadKeysOnKeyboard(); } catch (e) {}
   // MIDI access is requested through the guarded ensureWebMidi() path only, after a user gesture.
   try {
     document.addEventListener('pointerdown', function onFirstPtr() {

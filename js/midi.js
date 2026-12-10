@@ -5,12 +5,22 @@ function resolveMidiOut(port, ch) {
 }
 const midiEchoMap = new Map();
 const MIDI_ECHO_GRACE_MS = 400;
+/* Safety-Net: Ein Note-On, dessen Note-Off nie ankommt (Stop mitten in der Note,
+   verlorene Note-Offs), darf die Echo-Unterdrückung nicht dauerhaft aktivieren.
+   Nach MIDI_ECHO_STUCK_MS verfällt ein "hängender" Note-On-Zähler. */
+const MIDI_ECHO_STUCK_MS = 3000;
+
+function echoEntryStuck(e) {
+  return !!(e && e.count > 0 && (e.onAt || 0) > 0 && performance.now() - e.onAt > MIDI_ECHO_STUCK_MS);
+}
 
 function midiEchoNoteSent(ch, note, isOn) {
   const key = (ch & 0x0f) * 128 + note;
-  const e = midiEchoMap.get(key) || { count: 0, until: 0 };
-  if (isOn) { e.count++;
+  const e = midiEchoMap.get(key) || { count: 0, until: 0, onAt: 0 };
+  if (isOn) { e.count = Math.min(16, e.count + 1);
+    e.onAt = performance.now();
     e.until = 0; } else { e.count = Math.max(0, e.count - 1);
+    e.onAt = 0;
     e.until = performance.now() + MIDI_ECHO_GRACE_MS; }
   midiEchoMap.set(key, e);
 }
@@ -29,19 +39,29 @@ function isUiKbOrigin(note) {
 const midiPortEcho = new Map();
 
 function midiPortNoteSent(name, isOn) {
-  const e = midiPortEcho.get(name) || { count: 0, until: 0 };
-  if (isOn) { e.count++;
+  const e = midiPortEcho.get(name) || { count: 0, until: 0, onAt: 0 };
+  if (isOn) { e.count = Math.min(16, e.count + 1);
+    e.onAt = performance.now();
     e.until = 0; } else { e.count = Math.max(0, e.count - 1);
+    e.onAt = 0;
     e.until = performance.now() + MIDI_ECHO_GRACE_MS; }
   midiPortEcho.set(name, e);
 }
 
 function isMidiEcho(ch, note, srcName) {
   if (typeof isUiKbOrigin === 'function' && isUiKbOrigin(note)) return true;
+  const now = performance.now();
   const e = midiEchoMap.get((ch & 0x0f) * 128 + note);
-  if (e && (e.count > 0 || performance.now() < e.until)) return true;
+  if (e) {
+    if (echoEntryStuck(e)) { e.count = 0; e.onAt = 0; } // hängender Note-On verfällt
+    else if (e.count > 0 || now < e.until) return true;
+  }
   const p = srcName ? midiPortEcho.get(srcName) : null;
-  return !!(p && (p.count > 0 || performance.now() < p.until));
+  if (p) {
+    if (echoEntryStuck(p)) { p.count = 0; p.onAt = 0; } // hängender Note-On verfällt
+    else if (p.count > 0 || now < p.until) return true;
+  }
+  return false;
 }
 
 /** Web Audio output latency (seconds). baseLatency + outputLatency when available. */

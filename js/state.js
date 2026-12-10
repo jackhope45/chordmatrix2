@@ -219,6 +219,9 @@ const state = {
   padLatch: false,
   padHold: false,
   kbPadTrigger: false,
+  // PAD QUANTIZE LIGHT: 'off' | 'beat' | 'bar' – zu früh getriggerte Pads
+  // warten bis zur nächsten Grid-Grenze, zu späte feuern sofort.
+  padQuantize: 'off',
   pcKeyboardEnabled: true,
   kbSound: 'pad',
   kbMidiPort: 'none',
