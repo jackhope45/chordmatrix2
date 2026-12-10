@@ -747,8 +747,9 @@ function triggerPad(idx, velocity = 100, opts = null) {
 /* ========== PAD QUANTIZE LIGHT ========== */
 /* Hilft beim entspannten Live-Treffen des Takts: Wird ein Pad kurz VOR der
    nächsten Grid-Grenze (Schlag oder Takt) getriggert, feuert es exakt auf der
-   Grenze. Wird es zu spät oder weit vor der Grenze getriggert, feuert es sofort,
-   damit das Spielen flüssig bleibt. Nur während des Sequencer-Playbacks aktiv. */
+   Grenze. Takt-Modus: Fenster ab ca. 60% des Takts. Wird es zu spät oder weit
+   vor der Grenze getriggert, feuert es sofort. Loslassen vor dem Einsatz bricht
+   nicht ab – der Akkord kommt trotzdem auf dem Grid (wie 61-Tasten-Pad-Trigger). */
 const pendingPadQuantize = new Map(); // padIdx -> { token, note }
 
 function padQuantizeDelaySec() {
@@ -778,18 +779,22 @@ function padQuantizeDelaySec() {
     const dt = (boundary - curStepFloat) * stepDur;
     if (!(dt > 0.005)) return 0;
     // "Light"-Fenster: nur kurz vor der Grenze warten, sonst sofort spielen.
-    // Takt-Grid: bis zu 1 Schlag vorher · Schlag-Grid: bis zu ½ Schlag vorher.
-    const earlyWindow = (state.padQuantize === 'bar') ? spBeat * stepDur : 0.5 * spBeat * stepDur;
+    // Takt-Grid: ab ca. 60% des Takts (letzte 40%) · Schlag-Grid: bis zu ½ Schlag vorher.
+    const earlyWindow = (state.padQuantize === 'bar')
+      ? 0.4 * grid * stepDur
+      : 0.5 * spBeat * stepDur;
     if (dt > earlyWindow) return 0;
     return dt;
   } catch (e) { return 0; }
 }
 
 function cancelPadQuantizeForNote(note) {
-  pendingPadQuantize.forEach((p, padIdx) => {
+  // Note-Off vor dem Grid-Einsatz: Trigger trotzdem feuern, aber ohne Hold
+  // (sonst würde midiHold ewig auf ein Note-Off warten, das schon kam).
+  pendingPadQuantize.forEach((p) => {
     if (p.note === (note | 0)) {
-      p.token.cancelled = true;
-      pendingPadQuantize.delete(padIdx);
+      p.releasedEarly = true;
+      p.note = null;
     }
   });
 }
@@ -800,17 +805,22 @@ function triggerPadQuantized(idx, velocity, opts) {
   const token = { cancelled: false };
   const prev = pendingPadQuantize.get(idx);
   if (prev) prev.token.cancelled = true; // neuer Trigger überschreibt den wartenden
-  pendingPadQuantize.set(idx, { token, note: (opts && opts.midiHold != null) ? (opts.midiHold | 0) : null });
+  const pending = {
+    token,
+    note: (opts && opts.midiHold != null) ? (opts.midiHold | 0) : null,
+    releasedEarly: false
+  };
+  pendingPadQuantize.set(idx, pending);
   // Sanduhr-Animation bis zum geplanten Einsatz – der Nutzer sieht, dass das Pad wartet
   try { if (typeof startPadFill === 'function') startPadFill(idx, Math.ceil(delaySec * 1000)); } catch (e) {}
-  // Momentary (Maus): geht der Druck VOR der Grid-Grenze verloren, wird der
-  // ausstehende Trigger verworfen (das Pad klingt nur, solange gedrückt).
+  // Momentary (Maus): Loslassen VOR der Grid-Grenze verwirft den Einsatz NICHT
+  // (wie beim 61-Tasten-Pad-Trigger). Beim Fire ohne Hold/Momentary spielen,
+  // damit der Akkord auf dem Takt trotzdem kommt.
   let releaseHandler = null;
   if (opts && opts.momentary) {
     releaseHandler = () => {
       if (token.cancelled) return;
-      token.cancelled = true;
-      pendingPadQuantize.delete(idx);
+      pending.releasedEarly = true;
     };
     try {
       window.addEventListener('mouseup', releaseHandler, { once: true, capture: true });
@@ -824,9 +834,15 @@ function triggerPadQuantized(idx, velocity, opts) {
     }
     if (token.cancelled) { pendingPadQuantize.delete(idx); return; }
     pendingPadQuantize.delete(idx);
+    let fireOpts = opts;
+    if (pending.releasedEarly && opts) {
+      fireOpts = Object.assign({}, opts);
+      delete fireOpts.momentary;
+      delete fireOpts.midiHold;
+    }
     const prevRoute = _audioRoute;
     _audioRoute = 'pad';
-    try { triggerPadImpl(idx, velocity, opts); } catch (e) { console.warn('pad quantize', e); }
+    try { triggerPadImpl(idx, velocity, fireOpts); } catch (e) { console.warn('pad quantize', e); }
     finally { _audioRoute = prevRoute; }
   }, Math.ceil(delaySec * 1000));
   return true;

@@ -717,6 +717,7 @@ function updateMidiSelects() {
   try { if (typeof Dom !== 'undefined') Dom.invalidateRegion('midi'); } catch (e) {}
   midiLogInfo('MIDI-Geräte: ' + midiAccess.inputs.size + ' In / ' + midiAccess.outputs.size + ' Out');
   if (state.pads && typeof updatePadInspector === 'function') updatePadInspector();
+  try { if (typeof window.__pfRefreshMidiPorts === 'function') window.__pfRefreshMidiPorts(); } catch (e) {}
 }
 const atPolyMap = new Map();
 

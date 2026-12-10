@@ -230,14 +230,24 @@
     pad.customNotes = null;
     try { renderPadMatrix(); } catch (e) {}
     try { updatePadInspector(); } catch (e) {}
+    // QUANT-Delay vorab lesen: Restore erst nach Einsatz + Pad-Dauer,
+    // sonst wäre der Original-Akkord schon zurückgesetzt bevor getriggert wird.
+    let quantDelayMs = 0;
+    try {
+      if (typeof padQuantizeDelaySec === 'function') {
+        const d = padQuantizeDelaySec();
+        if (d > 0.005) quantDelayMs = Math.ceil(d * 1000);
+      }
+    } catch (e) {}
     try {
       // momentary: wie ein echtes Pad – Ton klingt beim Gedrückthalten weiter,
       // kurzer Klick klingt trotzdem die volle Pad-Dauer.
-      triggerPad(idx, (pad.velocity != null ? pad.velocity : 100), { noQuantize: true, momentary: true });
+      // QUANT (Takt/Schlag) gilt hier wie bei den normalen Pads.
+      triggerPad(idx, (pad.velocity != null ? pad.velocity : 100), { momentary: true });
     } catch (e) {
       console.warn('pfPlaySuggestion', e);
     }
-    // Pad nach der Dauer zurück auf den Original-Akkord setzen
+    // Pad nach Einsatz + Dauer zurück auf den Original-Akkord setzen
     const token = ++PF.restoreToken;
     const durMs = ((pad.duration != null ? parseFloat(pad.duration) : 1.4) || 1.4) * 1000 + 600;
     setTimeout(() => {
@@ -249,7 +259,7 @@
       pad.kill = orig.kill;
       try { renderPadMatrix(); } catch (e) {}
       try { updatePadInspector(); } catch (e) {}
-    }, durMs);
+    }, quantDelayMs + durMs);
   }
 
   /* ---------- XY-Macro ---------- */
@@ -429,16 +439,9 @@
     });
     const portSel = document.getElementById('pf-fader-port');
     if (portSel) portSel.addEventListener('focus', pfRefreshPorts);
-    // MIDI-Geräte können nachträglich erscheinen
-    try {
-      if (navigator.requestMIDIAccess) {
-        navigator.requestMIDIAccess({ sysex: false }).then((access) => {
-          if (access && access.addEventListener) {
-            access.addEventListener('statechange', () => { try { pfRefreshPorts(); } catch (e) {} });
-          }
-        }).catch(() => {});
-      }
-    } catch (e) {}
+    // Port-Liste aktualisieren, sobald WebMIDI über ensureWebMidi() da ist.
+    // Kein eigenes requestMIDIAccess – sonst fragt Chrome die Berechtigung zweimal ab.
+    try { window.__pfRefreshMidiPorts = pfRefreshPorts; } catch (e) {}
   }
 
   if (document.readyState === 'loading') {

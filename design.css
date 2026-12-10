@@ -3075,9 +3075,10 @@ body.no-anim #live-chord-display.is-pad {
   text-overflow: ellipsis;
 }
 .pf-card-why {
-  font-size: 8px;
+  font-size: 11px;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  color: #64748b;
+  font-weight: 700;
+  color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
