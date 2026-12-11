@@ -153,6 +153,7 @@ function updateLiveChordDisplay(name, source) {
     if (src === 'pad') el.classList.add('is-pad');
   }
   _liveChordLast = { name: label, src: src };
+  try { if (typeof window.__refreshTextFsHeader === 'function') window.__refreshTextFsHeader(); } catch (e) {}
 }
 
 function clearLiveChordDisplay(delayMs) {
@@ -198,6 +199,7 @@ function refreshLiveChordFromSequencer(step) {
     }
     const name = liveChordLabelForClip(track, clip);
     if (name) updateLiveChordDisplay(name, 'seq');
+    try { if (typeof window.__refreshTextFsHeader === 'function') window.__refreshTextFsHeader(); } catch (e2) {}
     return !!name;
   } catch (e) {
     return false;

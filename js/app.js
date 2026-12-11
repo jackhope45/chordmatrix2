@@ -56,6 +56,7 @@ function setupEventListeners() {
   });
   try { updateMidiMonitorPowerUi(); } catch (e) {}
   document.getElementById('btn-play').addEventListener('click', togglePlay);
+  try { setupPlayContextMenu(); } catch (e) { console.warn('play context', e); }
   document.getElementById('btn-stop').addEventListener('click', stopPlayback);
   setupTimelineSeek();
   document.getElementById('btn-loop').addEventListener('click', () => {
@@ -4001,23 +4002,35 @@ function setupTextChordModule() {
     return ease * 0.7 + t * 0.3;
   }
 
+  function getTextChordScrollEl() {
+    const overlay = document.getElementById('tc-fs-overlay');
+    const fs = document.getElementById('tc-fs-input');
+    if (overlay && !overlay.classList.contains('hidden') && fs) return fs;
+    return ta;
+  }
+
   function syncAsUi() {
-    if (asDur) asDur.value = String(asDurationSec);
-    if (asTime) {
-      if (asRunning) {
-        const elapsed = (performance.now() - asStartTs) / 1000;
-        const left = Math.max(0, asDurationSec - elapsed);
-        asTime.textContent = formatAsTime(left);
-      } else {
-        asTime.textContent = formatAsTime(asDurationSec);
-      }
-    }
+    const timeTxt = asRunning
+      ? formatAsTime(Math.max(0, asDurationSec - ((performance.now() - asStartTs) / 1000)))
+      : formatAsTime(asDurationSec);
+    [asDur, document.getElementById('input-tc-fs-as-dur')].forEach((el) => {
+      if (el) el.value = String(asDurationSec);
+    });
+    [asTime, document.getElementById('tc-fs-as-time')].forEach((el) => {
+      if (el) el.textContent = timeTxt;
+    });
     if (asBtn) {
       asBtn.className = asRunning ?
         'px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 border border-amber-500/50 font-mono text-[10px] font-semibold transition' :
         'px-1.5 py-0.5 rounded bg-slate-800 hover:bg-amber-500/20 text-slate-300 border border-slate-600 font-mono text-[10px] font-semibold transition';
       asBtn.setAttribute('aria-pressed', asRunning ? 'true' : 'false');
       asBtn.textContent = asRunning ? 'Scroll ●' : 'Auto scroll';
+    }
+    const fsAsBtn = document.getElementById('btn-tc-fs-autoscroll');
+    if (fsAsBtn) {
+      fsAsBtn.classList.toggle('is-on', !!asRunning);
+      fsAsBtn.setAttribute('aria-pressed', asRunning ? 'true' : 'false');
+      fsAsBtn.textContent = asRunning ? 'Scroll ●' : 'Auto scroll';
     }
   }
 
@@ -4030,8 +4043,10 @@ function setupTextChordModule() {
   }
 
   function tickTextChordAutoScroll(now) {
-    if (!asRunning || !ta) return;
-    const maxScroll = Math.max(0, ta.scrollHeight - ta.clientHeight);
+    if (!asRunning) return;
+    const el = getTextChordScrollEl();
+    if (!el) return;
+    const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
     if (maxScroll <= 0) {
       stopTextChordAutoScroll({ toast: false });
       showToast('Text passt ohne Scrollen', 'info');
@@ -4041,18 +4056,19 @@ function setupTextChordModule() {
     const tLin = Math.min(1, elapsed / Math.max(0.01, asDurationSec));
     const t = easeInOutSoft(tLin);
     const targetY = asStartScroll + (maxScroll - asStartScroll) * t;
-    // Subpixel-freundlich + leichte Annäherung gegen 1px-Ruckler
-    const cur = ta.scrollTop;
+    const cur = el.scrollTop;
     const blended = cur + (targetY - cur) * 0.55;
-    ta.scrollTop = (Math.abs(targetY - cur) < 0.35) ? targetY : blended;
-    // Zeit-Anzeige entkoppelt (nicht jedes Frame umrechnen mit Round-Flackern)
+    el.scrollTop = (Math.abs(targetY - cur) < 0.35) ? targetY : blended;
     asDisplayAcc += 1;
-    if (asTime && (asDisplayAcc % 8 === 0 || tLin >= 1)) {
+    if (asDisplayAcc % 8 === 0 || tLin >= 1) {
       const left = Math.max(0, asDurationSec - elapsed);
-      asTime.textContent = formatAsTime(left);
+      const leftTxt = formatAsTime(left);
+      if (asTime) asTime.textContent = leftTxt;
+      const fsTime = document.getElementById('tc-fs-as-time');
+      if (fsTime) fsTime.textContent = leftTxt;
     }
     if (tLin >= 1) {
-      ta.scrollTop = maxScroll;
+      el.scrollTop = maxScroll;
       stopTextChordAutoScroll({ toast: false });
       showToast('Auto scroll fertig', 'success');
       return;
@@ -4061,14 +4077,14 @@ function setupTextChordModule() {
   }
 
   function startTextChordAutoScroll() {
-    if (!ta) return;
-    const maxScroll = Math.max(0, ta.scrollHeight - ta.clientHeight);
+    const el = getTextChordScrollEl();
+    if (!el) return;
+    const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
     if (maxScroll <= 0) {
       showToast('Text passt ohne Scrollen', 'info');
       return;
     }
-    // from current position (or top if already at bottom)
-    let start = ta.scrollTop;
+    let start = el.scrollTop;
     if (start >= maxScroll - 2) start = 0;
     asStartScroll = start;
     asStartTs = performance.now();
@@ -4079,19 +4095,25 @@ function setupTextChordModule() {
     asRaf = requestAnimationFrame(tickTextChordAutoScroll);
     showToast('Auto scroll ' + formatAsTime(asDurationSec), 'info');
   }
+
+  function setTextChordAsDuration(v, restartFromCurrent) {
+    asDurationSec = Math.max(10, Math.min(600, parseInt(v, 10) || 60));
+    try { localStorage.setItem('chordmatrix_text_chord_as_dur', String(asDurationSec)); } catch (e) {}
+    if (asRunning && restartFromCurrent !== false) {
+      const el = getTextChordScrollEl();
+      asStartScroll = el ? el.scrollTop : asStartScroll;
+      asStartTs = performance.now();
+      asDisplayAcc = 0;
+    }
+    syncAsUi();
+  }
+
+  function onAsDurInput(e) {
+    setTextChordAsDuration(e.target.value, true);
+  }
   if (asDur) {
     asDur.value = String(asDurationSec);
-    asDur.addEventListener('input', function() {
-      asDurationSec = Math.max(10, Math.min(600, parseInt(asDur.value, 10) || 60));
-      try { localStorage.setItem('chordmatrix_text_chord_as_dur', String(asDurationSec)); } catch (e) {}
-      if (asRunning) {
-        // ab aktueller Position in der neuen Dauer bis unten weiterlaufen
-        asStartScroll = ta.scrollTop;
-        asStartTs = performance.now();
-        asDisplayAcc = 0;
-      }
-      syncAsUi();
-    });
+    asDur.addEventListener('input', onAsDurInput);
   }
   if (asBtn) {
     asBtn.addEventListener('click', function() {
@@ -4099,8 +4121,326 @@ function setupTextChordModule() {
       else startTextChordAutoScroll();
     });
   }
+  window.__tcAutoScrollToggle = function() {
+    if (asRunning) stopTextChordAutoScroll({ toast: true });
+    else startTextChordAutoScroll();
+  };
+  window.__tcAutoScrollStop = function(opts) { stopTextChordAutoScroll(opts || {}); };
+  window.__tcSetAsDuration = setTextChordAsDuration;
+  window.__tcSyncAsUi = syncAsUi;
   syncAsUi();
+  try { setupTextChordFullscreen(); } catch (e) { console.warn('text fs', e); }
 }
+
+/* ========== MODULE: START Rechtsklick → Text Fullscreen ========== */
+function setupPlayContextMenu() {
+  const playBtn = document.getElementById('btn-play');
+  const menu = document.getElementById('play-context-menu');
+  if (!playBtn || !menu) return;
+
+  const hide = () => { menu.classList.add('hidden'); };
+  const showAt = (x, y) => {
+    menu.classList.remove('hidden');
+    const pad = 8;
+    const mw = menu.offsetWidth || 200;
+    const mh = menu.offsetHeight || 40;
+    let left = x;
+    let top = y;
+    if (left + mw > window.innerWidth - pad) left = window.innerWidth - mw - pad;
+    if (top + mh > window.innerHeight - pad) top = window.innerHeight - mh - pad;
+    menu.style.left = Math.max(pad, left) + 'px';
+    menu.style.top = Math.max(pad, top) + 'px';
+  };
+
+  playBtn.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    showAt(e.clientX, e.clientY);
+  });
+  menu.querySelectorAll('[data-playctx]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      hide();
+      const act = btn.getAttribute('data-playctx');
+      if (act === 'text-fullscreen') {
+        try { openTextChordFullscreen(); } catch (err) { console.warn(err); }
+      }
+    });
+  });
+  document.addEventListener('click', (e) => {
+    if (!menu.classList.contains('hidden') && !menu.contains(e.target)) hide();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') hide();
+  });
+}
+
+function getTextFsChordSnapshot() {
+  const step = (state && state.currentStep != null) ? (state.currentStep | 0) : 0;
+  let current = '—';
+  const next = [];
+
+  try {
+    if (typeof _liveChordLast !== 'undefined' && _liveChordLast && _liveChordLast.name && _liveChordLast.name !== '—') {
+      current = _liveChordLast.name;
+    }
+  } catch (e) {}
+
+  const track = state && state.tracks && state.tracks[state.selectedTrackIdx | 0];
+  if (track && Array.isArray(track.clips) && track.clips.length) {
+    const sorted = track.clips.slice().sort((a, b) => (a.startStep | 0) - (b.startStep | 0));
+    let curIdx = sorted.findIndex((c) => step >= (c.startStep | 0) && step < (c.startStep | 0) + (c.lengthSteps | 0));
+    if (curIdx >= 0) {
+      try {
+        const nm = (typeof liveChordLabelForClip === 'function') ? liveChordLabelForClip(track, sorted[curIdx]) : null;
+        if (nm) current = nm;
+      } catch (e) {}
+    }
+    let i = (curIdx >= 0) ? curIdx + 1 : sorted.findIndex((c) => (c.startStep | 0) > step);
+    if (i < 0) i = (curIdx >= 0) ? curIdx + 1 : 0;
+    while (next.length < 3 && i < sorted.length) {
+      try {
+        const nm = (typeof liveChordLabelForClip === 'function') ? liveChordLabelForClip(track, sorted[i]) : null;
+        next.push(nm || '—');
+      } catch (e) { next.push('—'); }
+      i++;
+    }
+  }
+
+  if (next.length < 3) {
+    try {
+      const ta = document.getElementById('text-chord-input') || document.getElementById('tc-fs-input');
+      const list = (typeof extractChordsFromText === 'function') ? extractChordsFromText(ta ? ta.value : '') : [];
+      const names = list.map((c) => {
+        try { return chordDisplayName(c.root, c.type); } catch (e) { return '?'; }
+      });
+      if ((!current || current === '—') && names.length) current = names[0];
+      let idx = names.findIndex((n) => n === current);
+      if (idx < 0) idx = -1;
+      let j = idx + 1;
+      while (next.length < 3 && j < names.length) {
+        next.push(names[j]);
+        j++;
+      }
+    } catch (e) {}
+  }
+
+  while (next.length < 3) next.push('—');
+  return { current: current || '—', next: next.slice(0, 3) };
+}
+
+function refreshTextFsHeader() {
+  const overlay = document.getElementById('tc-fs-overlay');
+  if (!overlay || overlay.classList.contains('hidden')) return;
+  const snap = getTextFsChordSnapshot();
+  const nowEl = document.getElementById('tc-fs-now');
+  if (nowEl) nowEl.textContent = snap.current;
+  ['tc-fs-n1', 'tc-fs-n2', 'tc-fs-n3'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = snap.next[i] || '—';
+  });
+  const st = document.getElementById('tc-fs-status');
+  const mainSt = document.getElementById('text-chord-status');
+  if (st && mainSt) st.textContent = mainSt.textContent || '—';
+}
+window.__refreshTextFsHeader = refreshTextFsHeader;
+
+function openTextChordFullscreen() {
+  const overlay = document.getElementById('tc-fs-overlay');
+  const panel = document.getElementById('tc-fs-panel');
+  const fsInput = document.getElementById('tc-fs-input');
+  const mainInput = document.getElementById('text-chord-input');
+  if (!overlay || !fsInput) return;
+  if (mainInput) fsInput.value = mainInput.value;
+  overlay.classList.remove('hidden');
+  overlay.setAttribute('aria-hidden', 'false');
+  try { if (typeof textChordUpdatePreview === 'function') textChordUpdatePreview(); } catch (e) {}
+  refreshTextFsHeader();
+  try {
+    const zoomVal = document.getElementById('text-chord-zoom-val');
+    const fsZoom = document.getElementById('tc-fs-zoom-val');
+    if (zoomVal && fsZoom) fsZoom.textContent = zoomVal.textContent;
+    const fontSel = document.getElementById('select-text-chord-font');
+    const fsFont = document.getElementById('select-tc-fs-font');
+    if (fontSel && fsFont) fsFont.value = fontSel.value;
+    // Sync CSS vars from main textarea
+    if (mainInput) {
+      fsInput.style.setProperty('--tc-font-size', mainInput.style.getPropertyValue('--tc-font-size') || '16px');
+      fsInput.style.setProperty('--tc-font-family', mainInput.style.getPropertyValue('--tc-font-family') || "'JetBrains Mono', ui-monospace, monospace");
+      fsInput.style.setProperty('--tc-letter-spacing', mainInput.style.getPropertyValue('--tc-letter-spacing') || '0');
+      // Prefer slightly larger default in overlay if still tiny
+      const fs = parseInt(String(fsInput.style.getPropertyValue('--tc-font-size')).replace('px', ''), 10);
+      if (!fs || fs < 14) fsInput.style.setProperty('--tc-font-size', '18px');
+      const fsZoom2 = document.getElementById('tc-fs-zoom-val');
+      if (fsZoom2) fsZoom2.textContent = String(parseInt(fsInput.style.getPropertyValue('--tc-font-size'), 10) || 18);
+    }
+  } catch (e) {}
+  try { if (typeof window.__tcSyncAsUi === 'function') window.__tcSyncAsUi(); } catch (e) {}
+  refreshTextFsTransportUi();
+  setTimeout(() => { try { fsInput.focus(); } catch (e) {} }, 30);
+}
+
+function closeTextChordFullscreen() {
+  const overlay = document.getElementById('tc-fs-overlay');
+  const panel = document.getElementById('tc-fs-panel');
+  const fsInput = document.getElementById('tc-fs-input');
+  const mainInput = document.getElementById('text-chord-input');
+  if (fsInput && mainInput && fsInput.value !== mainInput.value) {
+    mainInput.value = fsInput.value;
+    try { if (typeof textChordUpdatePreview === 'function') textChordUpdatePreview(); } catch (e) {}
+  }
+  try { if (typeof window.__tcAutoScrollStop === 'function') window.__tcAutoScrollStop({}); } catch (e) {}
+  try {
+    if (document.fullscreenElement) document.exitFullscreen();
+  } catch (e) {}
+  if (overlay) {
+    overlay.classList.add('hidden');
+    overlay.classList.remove('is-browser-fs');
+    overlay.setAttribute('aria-hidden', 'true');
+  }
+  const fsBtn = document.getElementById('btn-tc-fs-fullscreen');
+  if (fsBtn) fsBtn.textContent = 'Fullscreen';
+}
+
+function setupTextChordFullscreen() {
+  const overlay = document.getElementById('tc-fs-overlay');
+  const panel = document.getElementById('tc-fs-panel');
+  const fsInput = document.getElementById('tc-fs-input');
+  const mainInput = document.getElementById('text-chord-input');
+  if (!overlay || !fsInput) return;
+
+  let syncLock = false;
+  const pushToMain = () => {
+    if (syncLock || !mainInput) return;
+    syncLock = true;
+    mainInput.value = fsInput.value;
+    try { if (typeof textChordUpdatePreview === 'function') textChordUpdatePreview(); } catch (e) {}
+    syncLock = false;
+    refreshTextFsHeader();
+  };
+  const pullFromMain = () => {
+    if (syncLock || !mainInput) return;
+    if (overlay.classList.contains('hidden')) return;
+    syncLock = true;
+    fsInput.value = mainInput.value;
+    syncLock = false;
+  };
+
+  fsInput.addEventListener('input', () => {
+    pushToMain();
+  });
+  if (mainInput) {
+    mainInput.addEventListener('input', () => {
+      if (!overlay.classList.contains('hidden')) pullFromMain();
+    });
+  }
+
+  document.getElementById('btn-tc-fs-close')?.addEventListener('click', () => closeTextChordFullscreen());
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) closeTextChordFullscreen();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !overlay.classList.contains('hidden') && !document.fullscreenElement) {
+      closeTextChordFullscreen();
+    }
+  });
+
+  const fsBtn = document.getElementById('btn-tc-fs-fullscreen');
+  const syncFsBtn = () => {
+    const on = !!(document.fullscreenElement && (document.fullscreenElement === panel || panel.contains(document.fullscreenElement)));
+    if (fsBtn) fsBtn.textContent = on ? 'Fenster' : 'Fullscreen';
+    if (overlay) overlay.classList.toggle('is-browser-fs', on);
+  };
+  fsBtn?.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (panel && panel.requestFullscreen) {
+        await panel.requestFullscreen();
+      } else {
+        showToast('Vollbild wird von diesem Browser nicht unterstützt', 'info');
+      }
+    } catch (e) {
+      showToast('Vollbild nicht möglich', 'warn');
+    }
+    syncFsBtn();
+  });
+  document.addEventListener('fullscreenchange', syncFsBtn);
+
+  const bumpZoom = (delta) => {
+    const cur = parseInt(String(fsInput.style.getPropertyValue('--tc-font-size') || '18').replace('px', ''), 10) || 18;
+    const next = Math.max(10, Math.min(48, cur + delta));
+    fsInput.style.setProperty('--tc-font-size', next + 'px');
+    const zv = document.getElementById('tc-fs-zoom-val');
+    if (zv) zv.textContent = String(next);
+    // Keep main module zoom roughly in sync (capped to its range)
+    try {
+      const mainZoomBtn = delta < 0 ? document.getElementById('btn-text-chord-zoom-out') : document.getElementById('btn-text-chord-zoom-in');
+      // Prefer writing shared localStorage + main apply via clicking isn't ideal; set storage + main style
+      const capped = Math.max(10, Math.min(36, next));
+      localStorage.setItem('chordmatrix_text_chord_zoom', String(capped));
+      if (mainInput) mainInput.style.setProperty('--tc-font-size', capped + 'px');
+      const mainZv = document.getElementById('text-chord-zoom-val');
+      if (mainZv) mainZv.textContent = String(capped);
+    } catch (e) {}
+  };
+  document.getElementById('btn-tc-fs-zoom-out')?.addEventListener('click', () => bumpZoom(-1));
+  document.getElementById('btn-tc-fs-zoom-in')?.addEventListener('click', () => bumpZoom(1));
+
+  const fsFont = document.getElementById('select-tc-fs-font');
+  const mainFont = document.getElementById('select-text-chord-font');
+  if (fsFont) {
+    fsFont.addEventListener('change', () => {
+      if (mainFont) {
+        mainFont.value = fsFont.value;
+        mainFont.dispatchEvent(new Event('change'));
+      }
+      // re-copy vars after main applies
+      setTimeout(() => {
+        if (mainInput) {
+          fsInput.style.setProperty('--tc-font-family', mainInput.style.getPropertyValue('--tc-font-family'));
+          fsInput.style.setProperty('--tc-letter-spacing', mainInput.style.getPropertyValue('--tc-letter-spacing'));
+        }
+      }, 0);
+    });
+  }
+
+  document.getElementById('btn-tc-fs-autoscroll')?.addEventListener('click', () => {
+    try { if (typeof window.__tcAutoScrollToggle === 'function') window.__tcAutoScrollToggle(); } catch (e) {}
+  });
+  document.getElementById('input-tc-fs-as-dur')?.addEventListener('input', (e) => {
+    try { if (typeof window.__tcSetAsDuration === 'function') window.__tcSetAsDuration(e.target.value, true); } catch (err) {}
+  });
+
+  document.getElementById('btn-tc-fs-play')?.addEventListener('click', () => {
+    try { if (typeof togglePlay === 'function') togglePlay(); } catch (e) {}
+    refreshTextFsTransportUi();
+  });
+  document.getElementById('btn-tc-fs-stop')?.addEventListener('click', () => {
+    try { if (typeof stopPlayback === 'function') stopPlayback(); } catch (e) {}
+    refreshTextFsTransportUi();
+  });
+
+  // Keep header + transport UI fresh while open
+  setInterval(() => {
+    if (!overlay.classList.contains('hidden')) {
+      refreshTextFsHeader();
+      refreshTextFsTransportUi();
+      try { if (typeof window.__tcSyncAsUi === 'function') window.__tcSyncAsUi(); } catch (e) {}
+    }
+  }, 250);
+  refreshTextFsTransportUi();
+}
+
+function refreshTextFsTransportUi() {
+  const btn = document.getElementById('btn-tc-fs-play');
+  if (!btn) return;
+  const playing = !!(state && state.isPlaying);
+  btn.textContent = playing ? '⏸ PAUSE' : '▶ START';
+  btn.classList.toggle('is-playing', playing);
+  btn.title = playing ? 'Pause' : 'Sequenzer starten';
+}
+window.__refreshTextFsTransportUi = refreshTextFsTransportUi;
 
 function setupPadHexExport() {
   ['hex-opt-noteon', 'hex-opt-noteoff', 'hex-opt-reset', 'hex-opt-ch', 'hex-opt-vel'].forEach(id => {

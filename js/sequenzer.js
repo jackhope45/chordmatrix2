@@ -1800,6 +1800,7 @@ function togglePlay() {
     pauseSequencerLoop();
   }
   try { updateSeqPowerUi(); } catch (e) {}
+  try { if (typeof window.__refreshTextFsTransportUi === 'function') window.__refreshTextFsTransportUi(); } catch (e) {}
 }
 
 function stopPlayback(opts) {
@@ -1822,6 +1823,7 @@ function stopPlayback(opts) {
   try { updatePlayheadPosition(); } catch (e) {}
   try { clearArpPlayhead(); } catch (e) {}
   try { stopAccompany(); } catch (e) {}
+  try { if (typeof window.__refreshTextFsTransportUi === 'function') window.__refreshTextFsTransportUi(); } catch (e) {}
   try {
     const c = getDrumConfig();
     if (c.power && c.followTransport) {
