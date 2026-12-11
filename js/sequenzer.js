@@ -10,21 +10,21 @@ function renderTrackHeaders() {
     div.className = `h-14 px-3 flex items-center justify-between bg-studio-900/90 hover:bg-studio-800/80 transition cursor-pointer border-l-4 ${isSelected ? 'border-cyan-400 bg-studio-800/50' : 'border-transparent'}`;
     const engOptions = [
         ['internal-synth', 'Synth']
-      ].concat(Object.keys(WAF_INSTRUMENTS).map(k => [k, (WAF_INSTRUMENTS[k].name || k).split(':').pop().trim().slice(0, 10)]))
+      ].concat(Object.keys(WAF_INSTRUMENTS).map(k => [k, (WAF_INSTRUMENTS[k].name || k).split(':').pop().trim()]))
       .concat([
         ['midi-only', 'Nur MIDI']
       ])
       .concat(sf2EngineOptions());
-    const engSelectHtml = engOptions.map(([v, l]) => `<option value="${v}" ${track.engine===v?'selected':''}>${l}</option>`).join('');
+    const engSelectHtml = engOptions.map(([v, l]) => `<option value="${v}" ${track.engine===v?'selected':''} title="${String(l).replace(/"/g, '&quot;')}">${l}</option>`).join('');
     div.innerHTML = `
                 <div class="flex items-center gap-1.5 overflow-hidden flex-1 min-w-0">
                     <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background-color: ${track.color};"></span>
                     <div class="flex flex-col truncate min-w-0 flex-1">
                         <span class="font-semibold text-[11px] text-white truncate leading-tight">${track.name}</span>
-                        <div class="flex items-center gap-0.5 mt-0.5">
-                            <select class="track-engine-select bg-studio-950 border border-slate-700 rounded px-0.5 py-0 text-[9px] text-cyan-300 w-[62px]" data-track="${idx}" title="Klang">${engSelectHtml}</select>
-                            <select class="track-midi-port bg-studio-950 border border-slate-700 rounded px-0.5 py-0 text-[9px] text-purple-300 w-[100px]" data-track="${idx}" title="MIDI-Ausgang dieser Spur">${midiPortOptionsHtml(track.midiPort, 'MIDI aus')}</select>
-                            <select class="track-midi-ch bg-studio-950 border border-slate-700 rounded px-0.5 py-0 text-[9px] text-purple-300 w-[38px]" data-track="${idx}" title="MIDI-Kanal">${midiChOptionsHtml(track.midiCh)}</select>
+                        <div class="flex items-center gap-0.5 mt-0.5 min-w-0">
+                            <select class="track-engine-select bg-studio-950 border border-slate-700 rounded px-1 py-0 text-[9px] text-cyan-300 w-[95px] shrink-0" data-track="${idx}" title="Klang / Instrument">${engSelectHtml}</select>
+                            <select class="track-midi-port bg-studio-950 border border-slate-700 rounded px-0.5 py-0 text-[9px] text-purple-300 w-[90px] shrink-0" data-track="${idx}" title="MIDI-Ausgang dieser Spur">${midiPortOptionsHtml(track.midiPort, 'MIDI aus')}</select>
+                            <select class="track-midi-ch bg-studio-950 border border-slate-700 rounded px-0.5 py-0 text-[9px] text-purple-300 w-[38px] shrink-0" data-track="${idx}" title="MIDI-Kanal">${midiChOptionsHtml(track.midiCh)}</select>
                         </div>
                     </div>
                     <div class="flex flex-col items-center justify-center gap-0.5 flex-shrink-0 w-20 -mt-1" title="Spur-Lautstärke">

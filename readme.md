@@ -104,22 +104,44 @@ Feedback, Erfahrungen und Ideen sind willkommen.
 
 ---
 
-### 🎸 BASS & DRUM MODULE
+### 🎸 BASS-BEGLEITAUTOMATIK
+![Bass-Begleitautomatik](assets/screenshot-bass.png)
+*Begleit-Bass mit Patterns, eigenem ENV und MIDI-Out*
 
-| Modul | Kernfunktionen |
-| :--- | :--- |
-| **Bass & Accompaniment** | Patterns (Walking, Disco, Latin, …), Quellen Pads/KB/MIDI, eigener **ENV** (1–210 ms), VOL, MIDI-Out, Bus *Bass Acc* |
-| **Drum Module** | Step-Grid, Presets, Kits, Velocity/Akzent, Sync zum Transport oder Free-run, Samples & MIDI pro Lane |
+* Folgt dem aktuellen Akkord von **Pads**, **Keyboard** und/oder **MIDI** (via Pads)
+* Modi & Muster: Root, Root-pro-Beat, Walking, Disco, Latin, Gallop, Syncop, Approach, …
+* Länge (Hold / 1–2 Takte / einmal), Rate, Swing, Notenlänge, Humanize
+* Eigener **ENV**-Attack (1–210 ms) – unabhängig vom Keyboard-/Pad-ENV
+* Engine-Auswahl (WAF-Bässe & haltende Sounds), Header-**VOL**, optional MIDI-Port + Kanal
+* Läuft auf dem Mixer-Bus **Bass Acc**; Sofort-Stop per ■ Bass Stop
+
+---
+
+### 🥁 DRUM MACHINE
+![Drum Machine](assets/screenshot-drum.png)
+*Step-Sequencer mit Presets, Kits, Velocity und Sync*
+
+* Mehrspur-Step-Grid (Kick, Snare, Clap, Toms, HH, Perc, …)
+* Presets (Groove / Electronic / …), Zufall, Clear, Fill; Kit-Wahl (acoustic, electronic, lofi, …)
+* Length 8/16/32, Volume, Swing, Humanize, Chance; Pattern Shift / Copy-Paste
+* Step-Zyklus: aus → an → Akzent → aus; halten + vertikal ziehen = Velocity
+* Sync zum globalen Transport oder Free-run; Samples & MIDI-Out pro Lane
+* Eigener Mixer-Bus **Drums** mit EQ, Sends und Meter
 
 ---
 
 ### 🎹 VIRTUAL KEYBOARD
-* **61-Tasten-Keyboard** (Maus/Touch, PC-Tastatur, externes MIDI)
-* **ENV / REL**, Sustain, Latch, Hold, Glide, Delay-Freeze, „Pads“-Modus
+![61-Tasten-Keyboard](assets/screenshot-keyboard.png)
+*61-Tasten-Keyboard mit ENV/REL, Pitch-/Mod-Wheel, Scale Lock und MIDI-Out*
+
+* **61 Tasten** spielbar per Maus/Touch, PC-Tastatur oder externes MIDI-Keyboard
+* **ENV** (Attack 1–210 ms) und **REL** (Ausklang 10–3000 ms) – gemeinsam mit den Pads
+* Spielmodi: **Sustain**, **Latch**, **Hold**, **Glide**, Delay-**Freeze**, **Pads** (Keyboard triggert Pads)
+* Oktav-Umschaltung über den Wheels; Live-Anzeige von Skalen- und Akkordtönen
 * **Scale Lock** & **Scale Mute** – diatonisch bleiben bzw. fremde Töne stummschalten
-* **Pitch-Wheel** bleibt nach Loslassen stehen (Doppelklick = Center); optional Pitch Bend oder CC
-* **Mod-Wheel** mit wählbarem CC (Standard CC 1); Einstellungen im MIDI-/Settings-Modul
-* MIDI-Port & Kanal, Sound-Ziel (WAF inkl. Accordion-Alternativen, SF2, Synth)
+* **Pitch-Wheel** bleibt nach Loslassen stehen (Doppelklick = Center); Ausgang Pitch Bend oder wählbarer CC
+* **Mod-Wheel** mit Standard **CC 1 Modulation** (CC in den Einstellungen änderbar)
+* Sound-Ziel, MIDI-Port & Kanal, KB-Volume (mit Mixer-Inst gekoppelt); WAF inkl. Accordion-Alternativen / SF2 / Synth
 
 ---
 

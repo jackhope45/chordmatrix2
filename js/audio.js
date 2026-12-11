@@ -1256,7 +1256,7 @@ function playSf2Note(presetIdx, midiNote, durationSec = 1.0, velocity = 100, whe
 
 function sf2EngineOptions() {
   if (!sf2Data) return [];
-  return sf2Data.presets.map((p, i) => ['sf2:' + i, 'SF2: ' + (p.name.length > 10 ? p.name.slice(0, 10) + '…' : p.name)]);
+  return sf2Data.presets.map((p, i) => ['sf2:' + i, 'SF2: ' + (p.name.length > 28 ? p.name.slice(0, 28) + '…' : p.name)]);
 }
 
 function appendSf2OptionsToSelect(sel) {
