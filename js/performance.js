@@ -477,6 +477,35 @@
   }
 
   /* ---------- MIDI Fader ---------- */
+  /* Kurznamen für die Dropdown-Anzeige; title trägt die volle Standard-Bezeichnung. */
+  const PF_CC_SHORT = {
+    0: 'BankMSB', 1: 'Mod', 2: 'Breath', 4: 'Foot', 5: 'Porta', 6: 'Data',
+    7: 'Vol', 8: 'Bal', 10: 'Pan', 11: 'Expr', 12: 'FX1', 13: 'FX2',
+    64: 'Sust', 65: 'PortOn', 66: 'Sost', 67: 'Soft',
+    71: 'Reso', 72: 'Rel', 73: 'Atk', 74: 'Cut',
+    84: 'PortCtrl', 91: 'Rev', 93: 'Cho', 94: 'Var',
+    120: 'AllSndOff', 121: 'Reset', 123: 'AllNotes'
+  };
+  const PF_CC_FULL = {
+    0: 'Bank Select MSB', 1: 'Modulation (Standard Mod Wheel)', 2: 'Breath Controller',
+    4: 'Foot Controller', 5: 'Portamento Time', 6: 'Data Entry MSB',
+    7: 'Channel Volume', 8: 'Balance', 10: 'Pan', 11: 'Expression',
+    12: 'Effect Control 1', 13: 'Effect Control 2',
+    64: 'Sustain Pedal', 65: 'Portamento On/Off', 66: 'Sostenuto', 67: 'Soft Pedal',
+    71: 'Resonance / Timbre', 72: 'Release Time', 73: 'Attack Time', 74: 'Brightness / Cutoff',
+    84: 'Portamento Control', 91: 'Reverb Send', 93: 'Chorus Send', 94: 'Delay/Variation Send',
+    120: 'All Sound Off', 121: 'Reset All Controllers', 123: 'All Notes Off'
+  };
+  function pfCcOptionLabel(cc) {
+    const s = PF_CC_SHORT[cc];
+    return s ? (cc + ' · ' + s) : ('CC ' + cc);
+  }
+  function pfCcTitle(cc, faderIdx) {
+    const full = PF_CC_FULL[cc];
+    const head = 'Fader ' + (faderIdx + 1) + ' → CC ' + cc;
+    return full ? (head + ' · ' + full + ' (Standard)') : head;
+  }
+
   function pfFaderInit() {
     const wrap = document.getElementById('pf-faders');
     if (!wrap) return;
@@ -489,18 +518,13 @@
       col.className = 'pf-fader-col';
       const ccSel = document.createElement('select');
       ccSel.className = 'pf-cc-sel';
-      ccSel.title = 'MIDI CC #' + (i + 1);
       for (let cc = 0; cc <= 127; cc++) {
         const o = document.createElement('option');
         o.value = String(cc);
-        o.textContent = 'CC ' + cc;
+        o.textContent = pfCcOptionLabel(cc);
+        if (PF_CC_FULL[cc]) o.title = PF_CC_FULL[cc] + ' (Standard)';
         ccSel.appendChild(o);
       }
-      ccSel.value = String(f.cc);
-      ccSel.addEventListener('change', () => {
-        f.cc = parseInt(ccSel.value, 10) || 0;
-        try { if (typeof scheduleAutosave === 'function') scheduleAutosave(); } catch (e) {}
-      });
       const range = document.createElement('input');
       range.type = 'range';
       range.className = 'pf-fader';
@@ -508,7 +532,18 @@
       range.max = '127';
       range.step = '1';
       range.value = String(f.val);
-      range.title = 'Fader ' + (i + 1);
+      const syncCcUi = () => {
+        const title = pfCcTitle(f.cc, i);
+        ccSel.title = title;
+        range.title = title;
+      };
+      ccSel.value = String(f.cc);
+      syncCcUi();
+      ccSel.addEventListener('change', () => {
+        f.cc = Math.max(0, Math.min(127, parseInt(ccSel.value, 10) || 0));
+        syncCcUi();
+        try { if (typeof scheduleAutosave === 'function') scheduleAutosave(); } catch (e) {}
+      });
       const val = document.createElement('span');
       val.className = 'text-[9px] font-mono text-cyan-300';
       val.textContent = String(f.val);

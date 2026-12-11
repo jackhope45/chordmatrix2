@@ -386,7 +386,7 @@
       </div>
       <div>
         <h1>CHORDMATRIX <span style="color:#22d3ee;font-weight:700">PRO</span></h1>
-        <span>Bedienungsanleitung · v1</span>
+        <span>Bedienungsanleitung · v2</span>
       </div>
     </div>
     <div class="topbar-actions">
@@ -415,28 +415,30 @@
         <a href="#pads">5. Live Chord Launch-Matrix</a>
         <a class="l2" href="#pads-spielen">Pads triggern</a>
         <a class="l2" href="#pads-inspector">Pad-Inspector</a>
+        <a class="l2" href="#pads-quantize">Pad Quantize</a>
         <a class="l2" href="#pads-banken">Banken &amp; Presets</a>
         <a class="l2" href="#pads-samples">Samples auf Pads</a>
         <a class="l2" href="#pads-midi">MIDI-Trigger &amp; Learn</a>
         <a href="#begleitung">6. Begleitautomatik</a>
         <a href="#drums">7. Drum Machine</a>
-        <a class="l2" href="#drums-grid">Step-Grid &amp; Velocity</a>
-        <a class="l2" href="#drums-sync">Sync / Free-run</a>
         <a href="#sequencer">8. MIDI-Sequenzer</a>
-        <a class="l2" href="#sequencer-clips">Clips &amp; Timeline</a>
-        <a href="#clip-editor">9. Clip-Editor</a>
+        <a href="#clip-editor">9. Clip-Editor / Piano Roll</a>
         <a href="#keyboard">10. 61-Tasten-Keyboard</a>
-        <a href="#arp">11. Arpeggiator</a>
-        <a class="l2" href="#arp-custom">Custom-Pattern</a>
-        <a href="#midi-mon">12. MIDI-Monitor</a>
-        <a href="#midi-settings">13. MIDI-Einstellungen</a>
-        <a href="#pad-hex">14. Pad-Hex-Export</a>
-        <a href="#module">15. Studio-Module</a>
-        <a href="#audio-sf2">16. Audio, WAF &amp; SF2</a>
-        <a href="#tasten">17. Tastatur-Kurzbefehle</a>
-        <a href="#workflows">18. Praxis-Workflows</a>
-        <a href="#faq">19. FAQ &amp; Troubleshooting</a>
-        <a href="#glossar">20. Glossar</a>
+        <a class="l2" href="#keyboard-env">ENV, REL &amp; Modi</a>
+        <a class="l2" href="#keyboard-wheels">Pitch- &amp; Mod-Wheel</a>
+        <a href="#performance">11. Performance</a>
+        <a href="#mixer">12. Mixer</a>
+        <a href="#arp">13. Arpeggiator</a>
+        <a href="#midi-mon">14. MIDI-Monitor</a>
+        <a href="#midi-settings">15. MIDI- &amp; Wheel-Einstellungen</a>
+        <a href="#text-chords">16. Text-Chords</a>
+        <a href="#pad-hex">17. Pad-Hex-Export</a>
+        <a href="#module">18. Studio-Module</a>
+        <a href="#audio-sf2">19. Audio, WAF &amp; SF2</a>
+        <a href="#tasten">20. Tastatur-Kurzbefehle</a>
+        <a href="#workflows">21. Praxis-Workflows</a>
+        <a href="#faq">22. FAQ &amp; Troubleshooting</a>
+        <a href="#glossar">23. Glossar</a>
       </nav>
     </aside>
 
@@ -445,95 +447,93 @@
         <h2>Vollständige Bedienungsanleitung</h2>
         <p>
           <strong>CHORDMATRIX PRO</strong> ist eine browserbasierte Live-Workbench für Akkorde, Begleitung,
-          Drums, Arpeggien und MIDI-Sequencing — mit SoundFont-Wiedergabe (WebAudioFont / SF2),
-          Web-MIDI und einer 4×4 Launch-Matrix.
+          Drums, Arpeggien, Performance-Macros und MIDI-Sequencing — mit SoundFont-Wiedergabe (WebAudioFont / SF2),
+          Web-MIDI, Mixer mit Bus-EQ und einer 4×4 Launch-Matrix.
         </p>
         <p>
-          Diese Anleitung erklärt alle Module, Parameter und typischen Workflows. Klicke links (oder „Inhalt“)
-          auf einen Eintrag, um direkt dorthin zu springen.
+          Diese Anleitung spiegelt den aktuellen Funktionsumfang wider (inkl. Performance-Modul, Mixer,
+          Text-Chords, ENV/REL, Pad Quantize, MIDI-Monitor-Export und Accordion-Alternativen).
+          Links (oder „Inhalt“) springst du direkt zum Kapitel.
         </p>
         <div class="badge-row">
           <span class="badge">4×4 Pads</span>
           <span class="badge purple">Web MIDI</span>
           <span class="badge emerald">SF2 / WAF</span>
           <span class="badge amber">Drum Sequencer</span>
-          <span class="badge pink">Arpeggiator</span>
-          <span class="badge">7-Spur Sequencer</span>
+          <span class="badge pink">Performance</span>
+          <span class="badge">Mixer + EQ</span>
+          <span class="badge purple">7-Spur Sequencer</span>
+          <span class="badge emerald">Text-Chords</span>
         </div>
       </div>
 
-      <!-- 1 -->
       <section class="doc" id="ueberblick">
         <h2><span class="dot"></span>1. Überblick</h2>
         <p>
           Das Programm ist als <strong>modulares Studio</strong> aufgebaut. Oben liegt die globale
-          Transport- und Mixer-Leiste; darunter kannst du Module ein- und ausklappen sowie per
-          ▲/▼ neu sortieren. Der Fokus liegt auf <em>Live-Spielbarkeit</em> (Pads, Keyboard, MIDI)
-          und <em>Arrangement</em> (Sequenzer-Clips, Drum-Pattern, Begleitbass).
+          Transport- und Mixer-Leiste; darunter kannst du Module ein-/ausklappen, ausblenden und per
+          ▲/▼ neu sortieren. Fokus: <em>Live-Spielbarkeit</em> (Pads, Keyboard, MIDI, Performance)
+          und <em>Arrangement</em> (Sequenzer-Clips, Drum-Pattern, Begleitbass, Text-Chords).
         </p>
         <div class="grid-2">
           <div class="card">
             <div class="label" style="color:var(--cyan)">Live</div>
-            <p>Pad-Matrix, Keyboard, Arpeggiator, Begleitautomatik, MIDI-In-Trigger, Scale Lock.</p>
+            <p>Pad-Matrix, Keyboard (ENV/REL, Wheels), Arpeggiator, Begleitautomatik, Performance (Fader/XY/Vorschläge), MIDI-In-Trigger, Scale Lock/Mute.</p>
           </div>
           <div class="card">
-            <div class="label" style="color:var(--purple)">Arrange</div>
-            <p>7-Spur-Sequenzer, Clip-Editor, Drum Machine, Export MIDI/JSON, Projekt speichern.</p>
+            <div class="label" style="color:var(--purple)">Arrange &amp; Mix</div>
+            <p>7-Spur-Sequenzer, Piano-Roll, Drum Machine, Mixer (Bus-EQ/HPF/LPF), Text→Pads/Clips, Export MIDI/JSON, Autosave.</p>
           </div>
         </div>
         <h3>Signalfluss (vereinfacht)</h3>
         <ol>
-          <li><strong>Trigger</strong> — Pad, Keyboard-Taste, MIDI-Note/CC oder Sequencer-Clip</li>
-          <li><strong>Notenlogik</strong> — Akkordaufbau, Umkehrung, Oktav-Extras, optional Arp</li>
-          <li><strong>Ausgabe</strong> — interner Synth / WebAudioFont-Instrument / Sample und/oder MIDI-Out</li>
-          <li><strong>FX-Bus</strong> — Reverb- &amp; Delay-Sends, Master-Volume, Limiter, Spectrum</li>
+          <li><strong>Trigger</strong> — Pad, Keyboard, MIDI-Note/CC, Sequencer-Clip oder Text-Chord-Import</li>
+          <li><strong>Notenlogik</strong> — Akkordaufbau, Umkehrung, Oktav-Extras, optional Arp / Pad Quantize</li>
+          <li><strong>Ausgabe</strong> — interner Synth / WAF-Instrument / Sample und/oder MIDI-Out</li>
+          <li><strong>Bus &amp; FX</strong> — Inst / Pads / Bass / Bass Acc / Drums → EQ, HPF/LPF, Sends → Reverb/Delay → Master/Limiter</li>
         </ol>
       </section>
 
-      <!-- 2 -->
       <section class="doc" id="system">
         <h2><span class="dot"></span>2. Systemvoraussetzungen &amp; Browser</h2>
         <table class="ref">
           <thead><tr><th>Bereich</th><th>Empfehlung</th></tr></thead>
           <tbody>
             <tr><td>Browser</td><td><strong>Chrome, Edge oder Opera</strong> (volle Web-MIDI-Unterstützung). Firefox: Audio &amp; UI ok, <em>kein</em> Web MIDI.</td></tr>
-            <tr><td>Audio</td><td>Moderner Browser mit Web Audio API; erste Interaktion aktiviert den AudioContext („AUDIO“-Badge).</td></tr>
+            <tr><td>Audio</td><td>Web Audio API; erste Interaktion aktiviert den AudioContext („AUDIO“-Badge).</td></tr>
             <tr><td>MIDI</td><td>USB-/Bluetooth-Controller, virtuelle Ports (z. B. loopMIDI unter Windows).</td></tr>
-            <tr><td>Netzwerk</td><td>Für CDN-SoundFonts (WebAudioFont) und Tailwind-CDN Internet nötig, sofern nicht lokal gecacht.</td></tr>
-            <tr><td>Speicher</td><td>Projekte und Autosave liegen in <span class="mono">localStorage</span>; große SF2-Imports nutzen IndexedDB-Cache.</td></tr>
+            <tr><td>Netzwerk</td><td>Für CDN-SoundFonts (WebAudioFont) Internet nötig, sofern nicht lokal gecacht.</td></tr>
+            <tr><td>Speicher</td><td>Projekte/Autosave in <span class="mono">localStorage</span>; WAF/SF2-Cache in IndexedDB.</td></tr>
           </tbody>
         </table>
         <div class="card warn">
           <div class="label">Hinweis Web MIDI</div>
           <p>
-            Beim ersten Start erscheint ein Hinweisdialog: Für MIDI brauchst du einen kompatiblen Browser.
-            Du kannst „Beim nächsten Mal nicht mehr anzeigen“ aktivieren. Der Dialog schließt sich auch
-            nach ca. 15 Sekunden oder per × / Escape.
+            Beim ersten Start erscheint ein Hinweisdialog. Du kannst „Beim nächsten Mal nicht mehr anzeigen“ aktivieren.
+            Der Dialog schließt sich auch nach ca. 15 Sekunden oder per × / Escape.
           </p>
         </div>
       </section>
 
-      <!-- 3 -->
       <section class="doc" id="schnellstart">
         <h2><span class="dot"></span>3. Schnellstart (5 Minuten)</h2>
         <ol class="steps">
-          <li>Seite öffnen und irgendwo klicken, damit Audio startet. Badge <strong>AUDIO</strong> sollte auf „AUDIO AKTIV“ wechseln.</li>
-          <li>In der 4×4-Matrix ein Pad anklicken — du hörst den Akkord (Standard oft Piano/Synth über Track- oder WAF-Ziel).</li>
-          <li>Rechts im <strong>Pad-Inspector</strong> Grundton und Akkordtyp ändern, <strong>TEST</strong> drücken.</li>
-          <li>BPM auf z. B. 116 stellen, <strong>START</strong> drücken. Optional <strong>DRUMS: AN</strong> und ein Preset wählen.</li>
-          <li><strong>BEGLEIT: AN</strong>, ein Pad halten — der Bass folgt dem Akkord (z. B. Walking-Muster).</li>
-          <li>Projekt mit <strong>SAVE</strong> oder JSON-Export sichern.</li>
+          <li>Seite öffnen und irgendwo klicken, damit Audio startet. Badge <strong>AUDIO</strong> → „AUDIO AKTIV“.</li>
+          <li>In der 4×4-Matrix ein Pad anklicken — du hörst den Akkord.</li>
+          <li>Rechts im <strong>Pad-Inspector</strong> Grundton/Typ ändern, optional <strong>REL</strong> und Sound-Ziel setzen, <strong>TEST</strong>.</li>
+          <li>BPM stellen, <strong>START</strong>. Optional <strong>DRUMS: AN</strong> + Preset, <strong>BEGLEIT: AN</strong>.</li>
+          <li>Keyboard: <strong>ENV</strong> (Attack bis 210 ms) und <strong>REL</strong> feinjustieren; Pitch-Wheel bleibt stehen, Doppelklick = Center.</li>
+          <li>Projekt mit <strong>SAVE</strong> oder JSON-Export sichern — unten erscheint „Last saved …“.</li>
         </ol>
         <div class="card tip">
           <div class="label">Tipp</div>
           <p>
-            Computer-Tastatur: Die Pad-Matrix liegt auf <kbd>1</kbd>–<kbd>4</kbd>, <kbd>Q</kbd>–<kbd>R</kbd>,
-            <kbd>A</kbd>–<kbd>F</kbd>, <kbd>Y</kbd>–<kbd>V</kbd> (je nach Layout; siehe Abschnitt Tastatur).
+            Computer-Tastatur: Pad-Matrix auf <kbd>1</kbd>–<kbd>4</kbd>, <kbd>Q</kbd>–<kbd>R</kbd>,
+            <kbd>A</kbd>–<kbd>F</kbd>, <kbd>Y</kbd>–<kbd>V</kbd> (siehe Kapitel Tastatur).
           </p>
         </div>
       </section>
 
-      <!-- 4 -->
       <section class="doc" id="header">
         <h2><span class="dot"></span>4. Header &amp; globaler Transport</h2>
         <p>
@@ -545,14 +545,12 @@
         <table class="ref">
           <thead><tr><th>Element</th><th>Funktion</th></tr></thead>
           <tbody>
-            <tr><td>POSITION</td><td>LCD-Anzeige im Format <span class="mono">Takt.Schlag.Sub</span> (z. B. <span class="mono">01.1.01</span>).</td></tr>
-            <tr><td>Beat-LEDs</td><td>Vier (oder taktabhängige) LEDs visualisieren den aktuellen Schlag.</td></tr>
-            <tr><td>CLICK</td><td>Metronom ein/aus.</td></tr>
-            <tr><td>⚙</td><td>Metronom-Einstellungen: Klang, Unterteilung, Vorzähler, Betonungen.</td></tr>
-            <tr><td>Metro-Vol</td><td>Metronom-Lautstärke unabhängig vom Master (0–100 %).</td></tr>
-            <tr><td>BPM</td><td>40–240. Ändert die globale Schritt-Dauer für Sequencer, Drums, Arp und Begleitung.</td></tr>
-            <tr><td>TAP</td><td>Tempo per mehrfachem Tippen einmessen.</td></tr>
-            <tr><td>TAKT</td><td>Taktart global: 4/4, 3/4, 2/4, 5/4, 6/4, 7/4, 5/8, 6/8, 7/8, 9/8, 12/8.</td></tr>
+            <tr><td>POSITION</td><td>LCD im Format <span class="mono">Takt.Schlag.Sub</span> (z. B. <span class="mono">01.1.01</span>).</td></tr>
+            <tr><td>Beat-LEDs</td><td>Visualisieren den aktuellen Schlag.</td></tr>
+            <tr><td>CLICK / ⚙</td><td>Metronom ein/aus und Einstellungen (Klang, Unterteilung, Vorzähler, Betonungen).</td></tr>
+            <tr><td>Metro-Vol</td><td>Metronom-Lautstärke unabhängig vom Master.</td></tr>
+            <tr><td>BPM / TAP</td><td>Globales Tempo; TAP zum Einmessen.</td></tr>
+            <tr><td>TAKT</td><td>4/4, 3/4, 2/4, 5/4, 6/4, 7/4, 5/8, 6/8, 7/8, 9/8, 12/8.</td></tr>
             <tr><td>SWING</td><td>0–60 % globaler Swing auf ungeraden Subdivisions (Sequencer).</td></tr>
           </tbody>
         </table>
@@ -560,22 +558,22 @@
         <h3 id="header-fx">4.2 Master, Reverb, Delay, Panic</h3>
         <ul>
           <li><strong>MASTER</strong> — Gesamtlautstärke der internen Audio-Engine.</li>
-          <li><strong>RVRB</strong> + <strong>HALL</strong>-Preset — Raumanteil; Presets: Room, Club, Hall, Kirche, Plate, Cave.</li>
-          <li><strong>DELAY</strong> — Delay-Send-Stärke (0–100 %).</li>
-          <li><strong>Spectrum</strong> — kleine Frequenzanzeige am Master-Bus.</li>
-          <li><strong>PANIC</strong> — stoppt alle internen Sounds und sendet typische All-Notes-Off / Silence-Routinen (Notaus).</li>
+          <li><strong>RVRB</strong> + Hall-Preset — Room, Club, Hall, Kirche, Plate, Cave.</li>
+          <li><strong>DELAY</strong> — Delay-Send; <strong>Freeze</strong> am Keyboard hält den Delay-Buffer.</li>
+          <li><strong>Spectrum</strong> — Frequenzanzeige am Master-Bus.</li>
+          <li><strong>PANIC</strong> — stoppt alle internen Sounds und hängt Noten ab (Notaus).</li>
         </ul>
 
         <h3 id="header-midi">4.3 MIDI In &amp; Clock Out</h3>
         <ul>
           <li><strong>MIDI In</strong> — einzelnes Gerät oder „Alle Ins“. LED blinkt bei Aktivität.</li>
-          <li><strong>CLK Out</strong> — MIDI-Clock an ein Ausgangsgerät (Sync externer Hardware/DAW).</li>
+          <li><strong>CLK Out</strong> — MIDI-Clock an externes Gear/DAW.</li>
         </ul>
         <div class="card warn">
           <div class="label">Echo-Schutz</div>
           <p>
-            Noten, die ChordMatrix selbst sendet und die per Loopback zurückkommen, lösen keine Pads erneut aus
-            (Echo-Map + Grace-Zeit). UI-Keyboard-Noten sind ebenfalls gegen Pad-Retrigger geschützt.
+            Noten, die ChordMatrix selbst sendet und per Loopback zurückkommen, lösen keine Pads erneut aus.
+            UI-Keyboard-Noten sind ebenfalls gegen Pad-Retrigger geschützt.
           </p>
         </div>
 
@@ -583,459 +581,466 @@
         <table class="ref">
           <thead><tr><th>Taste</th><th>Wirkung</th></tr></thead>
           <tbody>
-            <tr><td>START</td><td>Startet den globalen Transport (Sequencer, sync’d Drums, Playhead).</td></tr>
-            <tr><td>STOP</td><td>Stoppt Playback und setzt/hält die Position gemäß Implementierung (Stop vs. Pause-Verhalten im UI).</td></tr>
-            <tr><td>REC</td><td>Aufnahme-Modus für Sequencer-Clips (Pad-/Keyboard-Events in die Timeline).</td></tr>
+            <tr><td>START / STOP</td><td>Globaler Transport (Sequencer, sync’d Drums, Playhead).</td></tr>
+            <tr><td>REC</td><td>Aufnahme-Modus: Pad-/Keyboard-Events in die Timeline.</td></tr>
             <tr><td>LOOP</td><td>Schleife über die eingestellte Bar-Anzahl.</td></tr>
-            <tr><td>BARS</td><td>Arrangelänge 1–256 Takte.</td></tr>
-            <tr><td>SNAP</td><td>Raster für Clip-Platzierung: 1/16, 1/8, 1/4, 1/2, 1 Bar.</td></tr>
+            <tr><td>BARS / SNAP</td><td>Arrangelänge und Raster für Clip-Platzierung.</td></tr>
           </tbody>
         </table>
 
-        <h3 id="header-scale">4.5 Scale Lock &amp; Akkord-Presets</h3>
+        <h3 id="header-scale">4.5 Scale Lock, Mute &amp; Akkord-Presets</h3>
         <p>
           <strong>SCALE</strong> aktiviert den Scale Lock: Zufallsakkord und Vorschläge bleiben in der gewählten
-          Tonart (Grundton + Skalentyp: Dur, nat. Moll, harmonisch Moll, Dorian, Mixolydian, Pentatonik Dur/Moll).
+          Tonart (Grundton + Skalentyp). <strong>Mute</strong> schaltet Noten außerhalb der Skala stumm
+          (Keyboard/Spielpfad).
         </p>
         <p>
-          Das Preset-Menü lädt fertige 16er-Akkordsätze in die <em>aktive Pad-Bank</em> (Jazz/Soul, Electronic,
-          Rock/Pop, World, Dark/Epic, User 1–3). <strong>Preset speichern</strong> schreibt die aktuellen 16 Pads
-          lokal unter dem gewählten User-/Preset-Slot.
+          Das Preset-Menü lädt fertige 16er-Akkordsätze in die <em>aktive Pad-Bank</em>.
+          <strong>Preset speichern</strong> schreibt die aktuellen 16 Pads lokal.
         </p>
 
         <h3 id="header-project">4.6 Projekt, Import/Export, Kontrast</h3>
         <ul>
-          <li><strong>JSON speichern / laden</strong> — Projekt als Datei.</li>
-          <li><strong>.MID</strong> — MIDI-Datei exportieren.</li>
+          <li><strong>JSON speichern / laden</strong> — komplettes Projekt als Datei (Pads, Spuren, Begleitung, Performance, Mixer-State, …).</li>
+          <li><strong>.MID</strong> — MIDI-Datei exportieren; MIDI-Import im Sequenzer möglich.</li>
           <li><strong>SAVE / LOAD</strong> — schneller Slot in <span class="mono">localStorage</span>.</li>
-          <li><strong>KONTR</strong> — High-Contrast-Modus für bessere Lesbarkeit.</li>
-          <li><strong>Autosave</strong> — etwa alle 30 Sekunden, wenn sich relevante Daten geändert haben; beim nächsten Start Wiederherstellung möglich.</li>
+          <li><strong>KONTR</strong> — High-Contrast-Modus.</li>
+          <li><strong>Autosave</strong> — periodisch; unten zentriert erscheint <strong>Last saved: HH:MM:SS</strong>.</li>
         </ul>
       </section>
 
-      <!-- 5 -->
       <section class="doc" id="pads">
         <h2><span class="dot"></span>5. 4×4 Live Chord Launch-Matrix</h2>
         <p>
-          Herzstück für Live-Performance: 16 Pads in 4 Banken (64 Akkorde erreichbar). Jedes Pad speichert
+          Herzstück für Live-Performance: 16 Pads in 4 Banken (64 Akkorde). Jedes Pad speichert
           Akkord, Voicing, Sound-Ziel, MIDI-Routing, optional Sample und Arp-Schalter.
         </p>
 
         <h3 id="pads-spielen">5.1 Pads spielen</h3>
         <ul>
-          <li><strong>Maus/Touch:</strong> Pad drücken/halten (je nach Trigger-Logik One-Shot oder Hold).</li>
+          <li><strong>Maus/Touch:</strong> Pad drücken/halten (One-Shot oder Hold je nach Trigger).</li>
           <li><strong>Tastatur:</strong> Zeilen 1–4 / Q–R / A–F / Y–V.</li>
-          <li><strong>MIDI:</strong> zugewiesene Note oder CC (siehe Learn).</li>
+          <li><strong>MIDI:</strong> zugewiesene Note oder CC (Learn).</li>
           <li><strong>−½ / +½:</strong> transponiert alle Pads der aktiven Bank um einen Halbton.</li>
           <li><strong>Pad zu Spur:</strong> schreibt den aktuellen Pad-Akkord als Clip auf die gewählte Sequencer-Spur.</li>
+          <li><strong>REL</strong> (oben an der Matrix und am Keyboard): gemeinsamer Ausklang beim Loslassen (10–3000 ms).</li>
         </ul>
         <p>
-          Rechtsklick auf ein Pad öffnet das Kontextmenü: Zufallsakkord, Vorschlag (passend zum Vorgänger),
-          zufällige Umkehrung, Pad-Farbe, Testton.
+          Rechtsklick: Zufallsakkord, Vorschlag (passend zum Vorgänger), zufällige Umkehrung, Pad-Farbe, Testton.
         </p>
 
-        <h3 id="pads-inspector">5.2 Pad-Inspector (rechte Seite)</h3>
+        <h3 id="pads-inspector">5.2 Pad-Inspector</h3>
         <table class="ref">
           <thead><tr><th>Parameter</th><th>Beschreibung</th></tr></thead>
           <tbody>
-            <tr><td>GRUNDTON</td><td>Root der Akkordformel (C–B).</td></tr>
-            <tr><td>AKKORD-TYP</td><td>Große Bibliothek: Dur/Moll, 7/9/11/13, Sus, Dim, Aug, Slash-Akkorde (z. B. Maj/3, Min7/5) u. v. m.</td></tr>
-            <tr><td>UMKEHRUNG</td><td>0–3; verschiebt Töne für bessere Stimmführung.</td></tr>
-            <tr><td>OKTAVE</td><td>Gesamter Akkord ±3 Oktaven relativ zur Standardlage.</td></tr>
-            <tr><td>DAUER</td><td>Auskling-/Hold-Zeit des Pads (0,1–15 s). „Alle“ = auf alle 16 Pads der Bank.</td></tr>
-            <tr><td>STRUM</td><td>Staffelung der Noten in ms (0 = gleichzeitig). Ebenfalls „Alle“ möglich.</td></tr>
-            <tr><td>EXTRA BASS / TREBLE</td><td>Zusätzliche Oktavverdopplung nach unten/oben.</td></tr>
-            <tr><td>PAD ZIEL / SOUND</td><td>Wie Spur 1/2, interner Synth, viele WAF-Instrumente, oder nur MIDI-Out. „Alle“ kopiert auf die Bank.</td></tr>
-            <tr><td>MIDI PORT &amp; CH</td><td>Externer Port und Kanal 1–16. „Alle“ für die ganze Bank.</td></tr>
-            <tr><td>SAMPLE MODUS</td><td>Nur MIDI/Synth · MIDI+Sample · Nur Sample.</td></tr>
-            <tr><td>SAMPLE PLAY</td><td>One-Shot oder Loop bis Stop/Retrigger.</td></tr>
-            <tr><td>SAMPLE DATEI</td><td>WAV/MP3/OGG/FLAC/AIFF laden; VOL regelt Sample-Pegel.</td></tr>
-            <tr><td>TRIGGER</td><td>MIDI Note oder CC; Anzeige der berechneten Noten.</td></tr>
-            <tr><td>ARP</td><td>Pad-lokaler Arp an/aus (Details im Arpeggiator-Modul).</td></tr>
-            <tr><td>TEST / LEARN</td><td>Probehören bzw. nächsten MIDI-Event auf dieses Pad mappen.</td></tr>
+            <tr><td>GRUNDTON / TYP</td><td>Root und Akkordformel inkl. Slash-Akkorde.</td></tr>
+            <tr><td>UMKEHRUNG / OKTAVE</td><td>Voicing und Register.</td></tr>
+            <tr><td>DAUER / STRUM</td><td>Hold-Zeit und Noten-Staffelung; „Alle“ für die Bank.</td></tr>
+            <tr><td>EXTRA BASS / TREBLE</td><td>Oktavverdopplung nach unten/oben.</td></tr>
+            <tr><td>PAD ZIEL / SOUND</td><td>Spur 1/2, Synth, WAF-Instrumente, nur MIDI-Out.</td></tr>
+            <tr><td>MIDI PORT &amp; CH</td><td>Externer Port und Kanal 1–16.</td></tr>
+            <tr><td>SAMPLE</td><td>Modus, Play (One-Shot/Loop), Datei, VOL.</td></tr>
+            <tr><td>TRIGGER / ARP</td><td>MIDI Note/CC; Pad-lokaler Arp.</td></tr>
+            <tr><td>TEST / LEARN</td><td>Probehören bzw. MIDI-Zuordnung.</td></tr>
           </tbody>
         </table>
 
-        <h3 id="pads-banken">5.3 Banken</h3>
+        <h3 id="pads-quantize">5.3 Pad Quantize</h3>
         <p>
-          Buttons <strong>1–4</strong> wechseln die Live-Bank. Beim Wechsel wird die vorherige Bank
-          intern gesichert. Presets und Transpose wirken auf die <em>aktive</em> Bank.
+          <strong>QUANT</strong> (ca. 60 % Breite in der Toolbar) rastet zu früh getriggerte Pads auf die nächste
+          Grid-Grenze: <span class="mono">off</span> · <span class="mono">beat</span> · <span class="mono">bar</span>.
+          Zu späte Trigger feuern sofort. Die Einstellung wirkt auch auf Chord-Vorschläge in der Performance,
+          die über denselben Pad-Klangpfad laufen.
         </p>
 
-        <h3 id="pads-samples">5.4 Samples auf Pads</h3>
+        <h3 id="pads-banken">5.4 Banken</h3>
+        <p>
+          Buttons <strong>1–4</strong> wechseln die Live-Bank. Beim Wechsel wird die vorherige Bank gesichert.
+          Presets und Transpose wirken auf die aktive Bank.
+        </p>
+
+        <h3 id="pads-samples">5.5 Samples auf Pads</h3>
         <ol>
-          <li>Pad wählen → Sample-Datei laden.</li>
+          <li>Pad wählen → Sample-Datei laden (WAV/MP3/OGG/FLAC/AIFF).</li>
           <li>Modus „Nur Sample“ oder „MIDI + Sample“.</li>
-          <li>One-Shot für One-Shots/Hits, Loop für Pads/Drones.</li>
-          <li>Mit × Sample entfernen.</li>
+          <li>One-Shot oder Loop; VOL und × zum Entfernen.</li>
         </ol>
 
-        <h3 id="pads-midi">5.5 MIDI-Trigger &amp; Learn</h3>
+        <h3 id="pads-midi">5.6 MIDI-Trigger &amp; Learn</h3>
         <p>
-          Pro Pad: Typ Note oder CC, Note-Nummer bzw. CC-Nummer. <strong>LEARN</strong> wartet auf
-          eingehendes MIDI und übernimmt die Zuordnung. Globale MIDI-In-Quelle steht im Header.
+          Pro Pad: Typ Note oder CC. <strong>LEARN</strong> übernimmt den nächsten eingehenden Event.
+          Globale MIDI-In-Quelle steht im Header.
         </p>
       </section>
 
-      <!-- 6 -->
       <section class="doc" id="begleitung">
-        <h2><span class="dot"></span>6. Begleitautomatik</h2>
+        <h2><span class="dot"></span>6. Begleitautomatik (Bass)</h2>
         <p>
-          Erzeugt einen automatischen Bass (und verwandte Begleitlogik) aus dem gerade gespielten Akkord —
-          von Pads, Keyboard und/oder MIDI (über die Pad-Pipeline).
+          Erzeugt einen automatischen Bass aus dem gerade gespielten Akkord — von Pads, Keyboard und/oder MIDI
+          (über die Pad-Pipeline). Der Bass läuft auf dem eigenen Bus <strong>Bass Acc</strong> im Mixer.
         </p>
         <table class="ref">
           <thead><tr><th>Parameter</th><th>Bedeutung</th></tr></thead>
           <tbody>
             <tr><td>BEGLEIT AN/AUS</td><td>Hauptschalter mit LED.</td></tr>
-            <tr><td>Quellen</td><td>Checkboxen: Pads, Keyboard, MIDI (via Pads).</td></tr>
-            <tr><td>Bass-Modus</td><td>Root einmal · Root pro Beat · Muster.</td></tr>
-            <tr><td>Muster</td><td>u. a. Root–Quinte, Walking 1–5–8–5, Disco, Latin, Oktaven, Offbeat, Gallop, Pump, Syncop, Dreiklang, Approach.</td></tr>
-            <tr><td>Länge</td><td>Solange gehalten / 1 Takt / 2 Takte / 1× Muster.</td></tr>
-            <tr><td>Bass-Oktave</td><td>Register des Begleitbasses.</td></tr>
-            <tr><td>■ Bass Stop</td><td>Sofortiges Stoppen der Basslinie.</td></tr>
+            <tr><td>Quellen</td><td>Pads, Keyboard, MIDI (via Pads).</td></tr>
+            <tr><td>Bass-Modus / Muster</td><td>Root, Root-pro-Beat, Walking, Disco, Latin, Gallop, Syncop, …</td></tr>
+            <tr><td>Länge / Rate / Swing</td><td>Hold/1–2 Takte/einmal; Tempo-Faktor; Swing.</td></tr>
+            <tr><td>Notenlänge / Humanize</td><td>Gate relativ zum Beat; Timing-/Velo-/dezentes Pitch-Humanize.</td></tr>
+            <tr><td>Engine</td><td>WAF-Bässe und haltende Sounds (inkl. Accordion-Alternativen).</td></tr>
+            <tr><td>ENV</td><td>Eigener Attack-Regler nur für Begleit-Bass (1–210 ms) — unabhängig vom Keyboard-ENV.</td></tr>
+            <tr><td>VOL / MIDI-Out</td><td>Header-Lautstärke; optional eigener MIDI-Port + Kanal.</td></tr>
+            <tr><td>■ Bass Stop</td><td>Sofortiges Stoppen.</td></tr>
           </tbody>
         </table>
         <div class="card tip">
           <div class="label">Tipp</div>
           <p>
-            Für Songwriting: Scale Lock auf die Song-Tonart, Pad-Progression legen, Begleitung auf Walking,
-            Drums im Sync-Modus — dann mit START die Band „mitlaufen“ lassen.
+            Keyboard-ENV beeinflusst Pads/Keyboard; Begleit-ENV nur den Bass. So kannst du den Bass knackig
+            halten, während Pads weich einschwingen.
           </p>
         </div>
       </section>
 
-      <!-- 7 -->
       <section class="doc" id="drums">
         <h2><span class="dot"></span>7. Drum Machine</h2>
         <p>
-          Mehrspur-Step-Sequencer mit Lanes (Kick, Snare, Clap, Toms, Closed/Open HH, Perc),
-          synthetischen Kits, optionalen Samples und MIDI-Out pro Lane.
+          Mehrspur-Step-Sequencer (Kick, Snare, Clap, Toms, HH, Perc) mit Synth-Kits, optionalen Samples
+          und MIDI-Out pro Lane.
         </p>
-
-        <h3>7.1 Power, Presets, globale Parameter</h3>
         <ul>
-          <li><strong>DRUMS AN/AUS</strong> — aktiviert die Engine.</li>
-          <li><strong>Preset</strong> — fertige Beats; <strong>Zufall</strong> wählt ein anderes Preset; <strong>Clear</strong> leert; <strong>Fill</strong> setzt einen Fill am Pattern-Ende.</li>
-          <li><strong>Kit</strong> — Klangfarbe der internen Synth-Drums (acoustic, electronic, lofi, boom, tight …).</li>
-          <li><strong>Length</strong> — 8 / 16 / 32 Steps.</li>
-          <li><strong>Volume, Swing, Humanize, Chance</strong> — Pegel, Swing nur auf Drums, Timing-/Velocity-Humanizing, Trefferwahrscheinlichkeit.</li>
-          <li><strong>Shift « »</strong> — Pattern um einen Step drehen; Copy/Paste zwischen Mustern.</li>
+          <li><strong>DRUMS AN/AUS</strong>, Presets (Groove/Electronic/…), Zufall, Clear, Fill.</li>
+          <li><strong>Kit / Length / Volume / Swing / Humanize / Chance</strong>.</li>
+          <li>Step-Zyklus: aus → an → Akzent → aus; halten + vertikal ziehen = Velocity.</li>
+          <li><strong>Sync AN</strong> folgt dem Transport; Sync AUS = Free-run mit BPM-basierter Clock.</li>
         </ul>
-
-        <h3 id="drums-grid">7.2 Step-Grid &amp; Velocity</h3>
-        <ul>
-          <li><strong>Klick-Zyklus:</strong> aus → an (Vel 100) → Akzent (Vel 127) → aus.</li>
-          <li><strong>Halten + vertikal ziehen:</strong> Velocity stufenlos (Anzeige im Zell-Badge).</li>
-          <li>Pro Lane: <strong>Vol</strong>-Slider, <strong>M</strong>ute, <strong>S</strong>olo.</li>
-          <li>Rechts: Sample laden/löschen, MIDI-Port und Kanal (GM-ähnliche Notennummern pro Lane).</li>
-        </ul>
-
-        <h3 id="drums-sync">7.3 Sync zum Transport</h3>
-        <ul>
-          <li><strong>Sync AN (follow transport):</strong> Drums laufen mit START/STOP und dem globalen Step-Raster (wie Metronom).</li>
-          <li><strong>Sync AUS:</strong> Free-run mit eigener Audio-Clock, gleiche Step-Länge aus dem globalen BPM.</li>
-        </ul>
-        <div class="card warn">
-          <div class="label">Playhead</div>
-          <p>
-            Der Drum-Playhead bewegt sich kontinuierlich (requestAnimationFrame) und wird nur bei starkem Drift
-            neu verankert — das vermeidet „hüpfende“ Betonungen auf Hit-Steps.
-          </p>
-        </div>
       </section>
 
-      <!-- 8 -->
       <section class="doc" id="sequencer">
         <h2><span class="dot"></span>8. 7-Spur MIDI-Sequenzer</h2>
         <p>
-          Arrangement-Timeline mit mehreren Spuren (Instrumente/Rollen). Clips enthalten Akkord- oder Noteninformationen
-          und werden vom globalen Scheduler sample-nah ausgelöst.
+          Arrangement-Timeline mit Spuren (Instrumente/Rollen). Spur-Header: Routing, Mix, Mute/Solo.
+          Clips enthalten Akkord- oder Notendaten und werden vom Scheduler ausgelöst.
         </p>
         <ul>
-          <li>Spur-Header: Name, Mute/Solo-ähnliche Steuerung (je nach UI), Instrument/Ziel.</li>
-          <li><strong>Pad zu Spur</strong> und Import-Hilfen beschleunigen das Arrangieren aus der Matrix.</li>
-          <li>Demo laden / Spuren leeren über die entsprechenden Buttons im Modul.</li>
-          <li>Playhead folgt <span class="mono">currentStep</span>; Loop begrenzt auf BARS.</li>
-        </ul>
-
-        <h3 id="sequencer-clips">8.1 Clips auf der Timeline</h3>
-        <ul>
-          <li>Clips platzieren, verschieben und an SNAP ausrichten.</li>
-          <li>Rechtsklick-Kontextmenü: <strong>Kopieren, Einfügen, Duplizieren, Löschen</strong>.</li>
-          <li>Auswahl öffnet den Clip-Editor für Feindetails.</li>
+          <li><strong>Pad zu Spur</strong>, Demo laden, Spuren leeren, <strong>Clips sync</strong> (an SNAP rasten).</li>
+          <li>Rechtsklick auf Clips: Kopieren, Einfügen, Duplizieren, Löschen.</li>
+          <li>MIDI-Import mit Option „Tracks leeren“; JSON/MIDI-Export über den Header.</li>
         </ul>
       </section>
 
-      <!-- 9 -->
       <section class="doc" id="clip-editor">
-        <h2><span class="dot"></span>9. Clip-Editor</h2>
+        <h2><span class="dot"></span>9. Clip-Editor / Piano Roll</h2>
         <p>
-          Bearbeitet den selektierten Clip: Akkordtyp, Länge, Voicing, Velocity-bezogene Parameter und
-          spurbezogene Einstellungen. Änderungen gelten für die Wiedergabe beim nächsten Durchlauf des Clips.
+          Bearbeitet den selektierten Clip als Piano-Roll: Noten zeichnen, verschieben, Länge am Rand ziehen,
+          Doppelklick löschen, Mausrad vertikal = Velocity. Zusätzlich Akkord-/Clip-Parameter und Preview.
         </p>
+        <ul>
+          <li><strong>Range:</strong> Auto (eng am Akkord) oder feste MIDI-Bereiche.</li>
+          <li><strong>V-ZOOM / Oktaven:</strong> sichtbare Oktaven und Ausschnitt verschieben.</li>
+          <li>Follow-Playhead und Sequenz-Ansicht für Live-Kontrolle.</li>
+        </ul>
         <div class="card tip">
           <div class="label">Workflow</div>
           <p>
-            Progression auf den Pads skizzieren → „Pad zu Spur“ für jeden Schritt → im Clip-Editor Umkehrungen
-            glätten → Drums + Begleitung ergänzen → als .mid exportieren.
+            Progression auf den Pads skizzieren → „Pad zu Spur“ → Piano-Roll glätten → Drums + Begleitung → .mid exportieren.
           </p>
         </div>
       </section>
 
-      <!-- 10 -->
       <section class="doc" id="keyboard">
         <h2><span class="dot"></span>10. 61-Tasten-Keyboard</h2>
         <p>
-          On-Screen-Keyboard über mehrere Oktaven. Tasten zeigen optional <strong>Skalenstufen</strong>
-          und <strong>Akkordtöne</strong> (Root hervorgehoben). Pitch- und Mod-Wheel senden Pitchbend bzw. CC1
-          an den konfigurierten Keyboard-MIDI-Port.
+          On-Screen-Keyboard über mehrere Oktaven. Tasten zeigen optional Skalenstufen und Akkordtöne
+          (Root hervorgehoben). Sound-Ziel, MIDI-Port/Kanal und KB-Volume (mit Mixer-Inst gekoppelt).
         </p>
-        <ul>
-          <li>Pitch-Wheel kehrt beim Loslassen in die Mitte zurück; Doppelklick zentriert/nullt.</li>
-          <li>Mod-Wheel bleibt auf dem letzten Wert (typisch für Vibrato/Filter).</li>
-          <li>Scale Lock färbt diatonische Tasten; gespielte Akkorde markieren Chord-Degrees.</li>
-        </ul>
-      </section>
 
-      <!-- 11 -->
-      <section class="doc" id="arp">
-        <h2><span class="dot"></span>11. Arpeggiator</h2>
-        <p>
-          Zerlegt gehaltene Akkorde in zeitliche Patterns. Es gibt eine <strong>Basis-Konfiguration</strong>
-          (Matrix/Track-Scope) und optionale <strong>Pad-Overrides</strong> (wenn ein Pad ARP: AN hat und eigene Parameter speichert).
-        </p>
+        <h3 id="keyboard-env">10.1 ENV, REL &amp; Spielmodi</h3>
         <table class="ref">
-          <thead><tr><th>Konzept</th><th>Erklärung</th></tr></thead>
+          <thead><tr><th>Steuerung</th><th>Funktion</th></tr></thead>
           <tbody>
-            <tr><td>Mode</td><td>Up, Down, UpDown, Random, Custom u. a. — bestimmt die Tonreihenfolge.</td></tr>
-            <tr><td>Rate / Length</td><td>Schrittgeschwindigkeit relativ zum Grid und Pattern-Länge.</td></tr>
-            <tr><td>Latch</td><td>Pattern läuft weiter, bis Latch gelöst wird (Audio-Clock-Scheduling).</td></tr>
-            <tr><td>Playhead</td><td>Visuelle Hervorhebung des aktuellen Arp-Steps.</td></tr>
+            <tr><td>ENV</td><td>Attack 1–210 ms für Keyboard <em>und</em> Pads (gemeinsam).</td></tr>
+            <tr><td>REL</td><td>Release/Ausklang 10–3000 ms — derselbe Wert wie am Pad-Header.</td></tr>
+            <tr><td>Sustain</td><td>Haltepedal-Verhalten: Noten klingen nach dem Loslassen weiter, bis Sustain aus.</td></tr>
+            <tr><td>Latch / Hold / Glide</td><td>Töne halten, Hold-Modus, Glide über die Tastatur ziehen.</td></tr>
+            <tr><td>Freeze</td><td>Delay Freeze (auch per MIDI Learn belegbar).</td></tr>
+            <tr><td>Pads</td><td>Keyboard triggert Pads statt (nur) Instrument-Noten.</td></tr>
+            <tr><td>Okt ±</td><td>Über den Wheels: Keyboard-Ausschnitt ±1 Oktave.</td></tr>
           </tbody>
         </table>
 
-        <h3 id="arp-custom">11.1 Custom-Pattern-Editor</h3>
-        <p>
-          Im Custom-Modus baust du Sequenzen aus Intervall-Tokens (1, 3, 5, 9+, b7, …), inkl. Oktav-Suffix <span class="mono">+</span>.
-        </p>
+        <h3 id="keyboard-wheels">10.2 Pitch- &amp; Mod-Wheel</h3>
         <ul>
-          <li><strong>Presets:</strong> up, down, updown, tab, travis, folk, alberti, cascade …</li>
-          <li><strong>Textfeld:</strong> Tokens per Leerzeichen/Komma, Enter oder „Apply“.</li>
-          <li><strong>Shift / Reverse / Oct±:</strong> Pattern transformieren.</li>
-          <li><strong>Auf Pad speichern:</strong> Custom-Pattern fest an das gewählte Pad binden; Clear Pad nutzt wieder Matrix/Track.</li>
+          <li><strong>Pitch:</strong> bleibt nach dem Loslassen stehen (Maus/Touch); <strong>Doppelklick = Center</strong>.</li>
+          <li>Standard: MIDI Pitch Bend (14-Bit). In den Einstellungen umschaltbar auf <strong>CC</strong> mit wählbarer Nummer.</li>
+          <li><strong>Mod:</strong> Standard CC 1 (Modulation); CC in den Einstellungen änderbar (z. B. 11 Expression, 74 Cutoff).</li>
         </ul>
       </section>
 
-      <!-- 12 -->
-      <section class="doc" id="midi-mon">
-        <h2><span class="dot"></span>12. MIDI-Monitor</h2>
+      <section class="doc" id="performance">
+        <h2><span class="dot"></span>11. Performance</h2>
         <p>
-          Zeigt eingehende (und ggf. ausgehende) MIDI-Aktivität zur Diagnose: Note-On/Off, CC, Clock-bezogen.
-          Nützlich beim Einrichten von Learn, Controllern und zur Kontrolle, ob der richtige Port aktiv ist.
+          Live-Hilfsmodul mit drei Spalten: MIDI-Fader, Chord-Vorschläge und XY-Macro.
         </p>
+        <h3>11.1 MIDI-Fader</h3>
+        <ul>
+          <li>Sechs vertikale CC-Fader mit gemeinsamem MIDI-Out-Port und Kanal.</li>
+          <li>Pro Fader CC 0–127; Dropdown zeigt <strong>Standard-Belegung</strong> (z. B. <span class="mono">1 · Mod</span>, <span class="mono">7 · Vol</span>, <span class="mono">74 · Cut</span>).</li>
+          <li>Tooltip nennt die volle GM-Bezeichnung.</li>
+        </ul>
+        <h3>11.2 Chord-Vorschläge</h3>
+        <ul>
+          <li>Karten mit Folgeakkorden passend zum zuletzt getriggerten Pad („why“-Text erklärt die Funktion).</li>
+          <li>Klick spielt den Vorschlag mit dem Klang/Setup des letzten Pads (inkl. Arp, Strum, Extras).</li>
+          <li>Unterliegt dem Pad Quantize, wenn aktiv.</li>
+        </ul>
+        <h3>11.3 XY-Macro</h3>
+        <ul>
+          <li>X/Y auf Pad-Parameter mappen (Dauer, Strum, Velocity, Oktave, …).</li>
+          <li>Scope: letztes Pad oder ganze Bank; Apply setzt den Cursor zurück in die Mitte.</li>
+          <li>Zusätzlich Mixer-Ziele (z. B. Peak/Scoop-ähnliche Bus-Anpassungen) je nach Mapping-Liste.</li>
+        </ul>
       </section>
 
-      <!-- 13 -->
-      <section class="doc" id="midi-settings">
-        <h2><span class="dot"></span>13. MIDI-Einstellungen</h2>
+      <section class="doc" id="mixer">
+        <h2><span class="dot"></span>12. Mixer</h2>
         <p>
-          Zentrale Stelle für Port-Zuordnungen, Kanal-Defaults und weiterführende MIDI-Optionen
-          (über die kompakten Header-Selects hinaus). Nach dem Anstecken neuer Geräte Seite ggf. neu laden
-          oder MIDI-Access aktualisieren, damit Ports in den Dropdowns erscheinen.
+          Kanalzüge für <strong>Inst, Pads, Bass Seq, Bass Acc, Drums, Metro, Reverb, Delay, Master</strong>.
+          Pro Bus typischerweise: 3-Band-EQ (LO/MID/HI), Volume-Fader, Pan, Reverb-/Delay-Send,
+          <strong>HPF</strong>, <strong>LPF</strong>, Stereo-Width, Mute / Solo / Phase.
         </p>
+        <ul>
+          <li>Meter mit Peak-Anzeige und dB-Readout.</li>
+          <li>Presets wie Punch betonen z. B. Drums+Bass.</li>
+          <li>Master L/R-Fader; Sync-Delay-Strip für internes Audio vs. früheres MIDI an externes Gear.</li>
+          <li>Doppelklick auf viele Regler setzt Defaults (Vol 100 %, EQ/Pan/Send/HPF 0).</li>
+        </ul>
+      </section>
+
+      <section class="doc" id="arp">
+        <h2><span class="dot"></span>13. Arpeggiator</h2>
+        <p>
+          Zerlegt gehaltene Akkorde in Patterns. Basis-Konfiguration (Matrix/Track) plus optionale Pad-Overrides
+          (wenn Pad ARP: AN).
+        </p>
+        <ul>
+          <li>Mode: Up, Down, UpDown, Random, Custom, … · Rate / Length · Latch · Playhead.</li>
+          <li>Quick-Presets: Euclid, Rolling, Offbeat, Gallop, …</li>
+          <li>Custom-Editor: Intervall-Tokens, Shift/Reverse/Oct±, auf Pad speichern.</li>
+        </ul>
+      </section>
+
+      <section class="doc" id="midi-mon">
+        <h2><span class="dot"></span>14. MIDI-Monitor</h2>
+        <p>
+          Live-Log für eingehende und ausgehende MIDI-Aktivität (Note-On/Off, CC, Pitch, …) mit Zeitstempel.
+        </p>
+        <ul>
+          <li><strong>MIDI Monitor: AN/AUS</strong> — pausiert das Live-Log (wie früher Pause).</li>
+          <li><strong>Export</strong> — aktuelles Log als <span class="mono">.txt</span> herunterladen.</li>
+          <li><strong>Clear</strong> — Log leeren.</li>
+          <li>Die Ansicht <strong>scrollt live</strong> mit dem unteren Ende mit.</li>
+        </ul>
+      </section>
+
+      <section class="doc" id="midi-settings">
+        <h2><span class="dot"></span>15. MIDI- &amp; Wheel-Einstellungen</h2>
+        <p>
+          Zentrale Stelle für Port-Zuordnungen, Learn-Belegungen (Bank Up/Down, Transport, Hold, Freeze, Pads, Drums, …)
+          und die <strong>Keyboard Pitch &amp; Mod Wheel</strong>-Karte:
+        </p>
+        <ul>
+          <li>Pitch-Ausgang: Pitch Bend (Standard) oder CC + CC-Nummer mit Hinweistexten.</li>
+          <li>Mod-CC: Standard 1 Modulation; Alternativen beschriftet (Expression, Brightness, …).</li>
+        </ul>
         <div class="card danger">
           <div class="label">Wichtig</div>
           <p>
-            Ohne Web-MIDI-fähigen Browser bleiben nur interne Audio-Funktionen nutzbar. Virtuelle Kabel
-            (loopMIDI, IAC-Bus) müssen vor dem Start der Seite existieren, um zuverlässig gelistet zu werden.
+            Ohne Web-MIDI-fähigen Browser bleiben nur interne Audio-Funktionen nutzbar.
+            Virtuelle Kabel sollten vor dem Seitenstart existieren.
           </p>
         </div>
       </section>
 
-      <!-- 14 -->
+      <section class="doc" id="text-chords">
+        <h2><span class="dot"></span>16. Text-Chords</h2>
+        <p>
+          Akkordfolgen als Text eingeben (z. B. <span class="mono">Am F C G</span>), aus Datei laden oder aus der Zwischenablage einfügen.
+        </p>
+        <ul>
+          <li><strong>Zu Clips</strong> — schreibt auf die Timeline (optional anhängen).</li>
+          <li><strong>Zu Pads</strong> — füllt die aktive Bank.</li>
+          <li>Vorschau, Zoom und Schriftarten für die Textansicht; Clear leert den Editor.</li>
+        </ul>
+      </section>
+
       <section class="doc" id="pad-hex">
-        <h2><span class="dot"></span>14. Pad-Hex-Export</h2>
+        <h2><span class="dot"></span>17. Pad-Hex-Export</h2>
         <p>
-          Exportiert die 16 Pads der aktiven Bank als hexadezimale MIDI-Message-Listen — z. B. für
-          Hardware-Controller, Scripts oder Dokumentation.
+          Exportiert die 16 Pads der aktiven Bank als hexadezimale MIDI-Message-Listen für Hardware/Scripts.
         </p>
         <ul>
-          <li>Optionen: Note-On, Note-Off, All-Notes-Off (CC 123), Kanal (fix oder pro Pad), Velocity.</li>
-          <li><strong>Refresh</strong> aktualisiert die Textarea; <strong>Copy</strong> kopiert in die Zwischenablage.</li>
-          <li>Meta-Zeile zeigt Message-Anzahl und Banknummer.</li>
+          <li>Optionen: Note-On, Note-Off, All-Notes-Off (CC 123), Kanal, Velocity.</li>
+          <li>Refresh / Copy; Meta-Zeile mit Message-Anzahl und Bank.</li>
         </ul>
       </section>
 
-      <!-- 15 -->
       <section class="doc" id="module">
-        <h2><span class="dot"></span>15. Studio-Module verwalten</h2>
-        <p>
-          Jeder Block (Pads, Begleitung, Drums, Sequencer, …) ist ein <strong>Studio-Module</strong>:
-        </p>
+        <h2><span class="dot"></span>18. Studio-Module verwalten</h2>
         <ul>
-          <li><strong>zuklappen / aufklappen</strong> — spart Platz; Zustand wird gespeichert.</li>
-          <li><strong>▲ / ▼</strong> — Reihenfolge ändern; Order landet in <span class="mono">localStorage</span>.</li>
+          <li><strong>zuklappen / aufklappen</strong> — Zustand wird gespeichert.</li>
+          <li><strong>▲ / ▼</strong> — Reihenfolge; landet in <span class="mono">localStorage</span>.</li>
+          <li><strong>Ausblenden (Hide)</strong> — Modul aus der Ansicht nehmen; wieder einblendbar.</li>
         </ul>
         <p>
-          Standardreihenfolge orientiert sich an: Pads → Keyboard → Begleitung → Sequencer → Clip-Editor →
-          Drums → Arpeggiator → MIDI-Monitor → MIDI-Settings → Pad-Hex.
+          Typische Module: Pads, Performance, Keyboard, Begleitung, Sequencer, Clip-Editor, Drums, Mixer,
+          Arpeggiator, MIDI-Monitor, MIDI-Settings, Text-Chords, Pad-Hex.
         </p>
       </section>
 
-      <!-- 16 -->
       <section class="doc" id="audio-sf2">
-        <h2><span class="dot"></span>16. Audio-Engine, WAF &amp; SF2-Import</h2>
-        <h3>16.1 Audio aktivieren</h3>
+        <h2><span class="dot"></span>19. Audio-Engine, WAF &amp; SF2-Import</h2>
+        <h3>19.1 Audio aktivieren</h3>
         <p>
-          Browser starten AudioContext oft suspendiert. Erster Klick oder Badge <strong>AUDIO</strong>
-          ruft <span class="mono">initAudio()</span> auf: Master-Bus, Instrument-/Bass-Bus, Reverb-Convolution,
-          Delay-Netzwerk, Limiter, Analyser.
+          Erster Klick oder Badge <strong>AUDIO</strong> startet den AudioContext: Busse (Inst/Pads/Bass/BassAcc/Drums),
+          Reverb, Delay, Limiter, Analyser.
         </p>
-        <h3>16.2 WebAudioFont (WAF)</h3>
+        <h3>19.2 WebAudioFont (WAF)</h3>
         <ul>
-          <li>Player-Script wird über mehrere CDN-Fallbacks geladen.</li>
-          <li>Instrumente (Piano, EP, Pad, Strings, Gitarren, Chöre, …) werden bei Bedarf nachgeladen und gecacht (IndexedDB).</li>
-          <li>Badge <strong>SF2 / WAF</strong> zeigt Ladestatus (Anzahl geladen / Fehler).</li>
+          <li>Instrumente werden bei Bedarf von CDN geladen und in IndexedDB gecacht.</li>
+          <li>Badge zeigt Ladestatus (geladen / Fehler).</li>
+          <li><strong>Accordion:</strong> FluidR3 klingt oft phaser-haft — Alternativen im Menü:
+            Accordion (Aspirin / Chaos / GeneralUser / JCLive), Tango Accordion, Reed Organ.
+            Harmonica bleibt separat verfügbar.</li>
         </ul>
-        <h3>16.3 Eigene SF2/SF3-Dateien</h3>
+        <h3>19.3 Eigene SF2/SF3</h3>
         <p>
-          Über <strong>SF2 Import</strong> eigene SoundFonts einbinden. Große Dateien benötigen Zeit und Speicher;
-          bei Fehlern erscheint ein Toast. Der Manager am Status-Badge listet importierte Fonts.
+          Über SF2-Import eigene Fonts einbinden. Der Manager am Status-Badge listet Importe und erlaubt Preview/Load für WAF-Keys.
         </p>
         <div class="card tip">
           <div class="label">Performance</div>
           <p>
-            Weniger gleichzeitige WAF-Stimmen, moderate Reverb/Delay-Werte und gezielte Pad-Dauer entlasten die CPU.
-            Der Spectrum-Analyzer drosselt sich in Hintergrund-Tabs und auf kleinen Viewports.
+            Moderate Reverb/Delay-Werte, gezielte Pad-Dauer und weniger gleichzeitige WAF-Stimmen entlasten die CPU.
+            Der Spectrum-Analyzer drosselt sich in Hintergrund-Tabs.
           </p>
         </div>
       </section>
 
-      <!-- 17 -->
       <section class="doc" id="tasten">
-        <h2><span class="dot"></span>17. Tastatur-Kurzbefehle</h2>
+        <h2><span class="dot"></span>20. Tastatur-Kurzbefehle</h2>
         <table class="ref">
           <thead><tr><th>Eingabe</th><th>Aktion</th></tr></thead>
           <tbody>
-            <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></td><td>Pad-Reihe 1 (Pads 1–4)</td></tr>
-            <tr><td><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd></td><td>Pad-Reihe 2</td></tr>
-            <tr><td><kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd></td><td>Pad-Reihe 3</td></tr>
-            <tr><td><kbd>Y</kbd> <kbd>X</kbd> <kbd>C</kbd> <kbd>V</kbd></td><td>Pad-Reihe 4 (auf QWERTZ; bei QWERTY oft <kbd>Z</kbd> statt Y)</td></tr>
-            <tr><td>Space / Transport-Buttons</td><td>Wiedergabe steuern (primär UI-Buttons)</td></tr>
+            <tr><td><kbd>1</kbd>–<kbd>4</kbd></td><td>Pad-Reihe 1</td></tr>
+            <tr><td><kbd>Q</kbd>–<kbd>R</kbd></td><td>Pad-Reihe 2</td></tr>
+            <tr><td><kbd>A</kbd>–<kbd>F</kbd></td><td>Pad-Reihe 3</td></tr>
+            <tr><td><kbd>Y</kbd>–<kbd>V</kbd></td><td>Pad-Reihe 4 (QWERTZ; bei QWERTY oft <kbd>Z</kbd> statt Y)</td></tr>
             <tr><td>Escape</td><td>u. a. MIDI-Warnung schließen</td></tr>
           </tbody>
         </table>
         <div class="card warn">
           <div class="label">Layout</div>
           <p>
-            Die Pad-Belegung folgt dem im UI genannten Schema und kann je nach OS-Tastaturlayout (QWERTZ/QWERTY)
-            physisch anders liegen — orientiere dich an den Buchstaben, nicht nur an der Tastenposition.
+            Orientier dich an den Buchstaben im UI, nicht nur an der physischen Tastenposition (QWERTZ/QWERTY).
           </p>
         </div>
       </section>
 
-      <!-- 18 -->
       <section class="doc" id="workflows">
-        <h2><span class="dot"></span>18. Praxis-Workflows</h2>
+        <h2><span class="dot"></span>21. Praxis-Workflows</h2>
 
-        <h3>18.1 Live-Band mit einem Controller</h3>
+        <h3>21.1 Live-Band mit Controller</h3>
         <ol class="steps">
-          <li>MIDI-In wählen, 16 Pads per LEARN auf Pads/Noten legen.</li>
-          <li>Bank-Presets (z. B. Neo-Soul) laden, Scale Lock auf Song-Tonart.</li>
-          <li>Begleitautomatik Walking + Drums Sync AN.</li>
-          <li>START vor dem Gig, Pads spielen, Panic bleibt greifbar.</li>
+          <li>MIDI-In wählen, Pads per LEARN belegen; QUANT auf Beat bei Bedarf.</li>
+          <li>Scale Lock + Mute auf Song-Tonart; Bank-Preset laden.</li>
+          <li>Begleitung Walking + eigener ENV; Drums Sync AN.</li>
+          <li>Performance-Fader auf Filter/Vol des Hardware-Synths; START.</li>
         </ol>
 
-        <h3>18.2 Chord-Progression schreiben</h3>
+        <h3>21.2 Progression aus Text</h3>
         <ol class="steps">
-          <li>Scale Lock + Vorschlag/Random für diatonische Ideen.</li>
-          <li>Umkehrungen im Inspector für glatte Basslinie.</li>
-          <li>Jeden Schritt „Pad zu Spur“; Timeline arrangieren.</li>
-          <li>.mid exportieren und in der DAW orchestrieren.</li>
+          <li>Text-Chords: Progression eintippen oder Datei laden.</li>
+          <li>„Zu Pads“ und/oder „Zu Clips“; Piano-Roll glätten.</li>
+          <li>.mid exportieren oder JSON sichern.</li>
         </ol>
 
-        <h3>18.3 Lofi-Beat skizzieren</h3>
+        <h3>21.3 Accordion ohne Phaser-Charakter</h3>
         <ol class="steps">
-          <li>BPM 70–85, Drum-Kit „lofi“, leichtes Humanize, Swing an Drums.</li>
-          <li>Pads: Minor7/9, WAF EP oder Warm Pad, etwas Strum.</li>
-          <li>Arp Custom „folk“/„tab“ in leiser Velocity auf zweiter Spur.</li>
+          <li>Pad/Keyboard-Ziel: Accordion (Aspirin) oder Tango Accordion wählen (nicht FluidR3).</li>
+          <li>ENV kurz (20–60 ms), REL nach Geschmack.</li>
+          <li>Optional Reed Organ für weichere Free-Reed-Färbung.</li>
         </ol>
 
-        <h3>18.4 Hardware-Synth ansteuern</h3>
+        <h3>21.4 Hardware-Synth</h3>
         <ol class="steps">
-          <li>Pad-Ziel „Nur MIDI-Out“, Port &amp; Kanal setzen („Alle“ für die Bank).</li>
-          <li>Optional Hex-Export zur Dokumentation der Note-On-Zeilen.</li>
-          <li>Clock Out an die Hardware, wenn das Gerät MIDI-Clock folgt.</li>
+          <li>Pad-Ziel „Nur MIDI-Out“, Port &amp; Kanal („Alle“ für die Bank).</li>
+          <li>Pitch/Mod-CC in den Einstellungen an die Hardware anpassen.</li>
+          <li>Clock Out + Mixer Sync-Delay, falls Audio intern und MIDI extern zusammenlaufen.</li>
         </ol>
       </section>
 
-      <!-- 19 -->
       <section class="doc" id="faq">
-        <h2><span class="dot"></span>19. FAQ &amp; Troubleshooting</h2>
+        <h2><span class="dot"></span>22. FAQ &amp; Troubleshooting</h2>
         <h3>Kein Sound?</h3>
         <ul>
           <li>Einmal in die Seite klicken (AudioContext).</li>
-          <li>Master &gt; 0, kein versehentlicher Mute, Panik nicht gerade ausgelöst.</li>
-          <li>WAF-Instrument noch am Laden? Status-Badge prüfen.</li>
-          <li>Pad auf „Nur MIDI-Out“ ohne angeschlossenen Synth → intern still.</li>
+          <li>Master &gt; 0; Mixer Mute/Solo prüfen; Panic nicht gerade ausgelöst.</li>
+          <li>WAF noch am Laden? Status-Badge prüfen.</li>
+          <li>Pad auf „Nur MIDI-Out“ ohne Synth → intern still.</li>
         </ul>
         <h3>MIDI-Controller reagiert nicht?</h3>
         <ul>
-          <li>Chrome/Edge/Opera verwenden; HTTPS oder localhost bevorzugen.</li>
-          <li>Richtigen Eintrag unter MIDI In wählen (oder „Alle Ins“).</li>
-          <li>LEARN am Pad; Monitor beobachten, ob Notes ankommen.</li>
-          <li>Browser-Berechtigung für MIDI erteilt?</li>
+          <li>Chrome/Edge/Opera; MIDI In richtig; LEARN; Monitor AN und Export/Clear zur Diagnose.</li>
         </ul>
-        <h3>Drums laufen nicht synchron?</h3>
+        <h3>Pad-REL „klemmt“ oben?</h3>
         <ul>
-          <li>„Follow Transport“ aktivieren und global START drücken.</li>
-          <li>Power muss AN sein; Solo/Mute prüfen.</li>
+          <li>REL an Matrix und Keyboard teilen denselben Wert — beide Slider sollten mitlaufen. Seite neu laden, falls ein alter Cache die Skripte hält.</li>
+        </ul>
+        <h3>Begleit-Bass folgt dem Keyboard-ENV?</h3>
+        <ul>
+          <li>Nein mehr: Begleit-Header hat eigenen ENV (max. 210 ms).</li>
+        </ul>
+        <h3>Drums nicht sync?</h3>
+        <ul>
+          <li>Follow Transport AN + global START; Power AN; Solo/Mute prüfen.</li>
         </ul>
         <h3>Projekt weg nach Reload?</h3>
         <ul>
-          <li>Autosave/LOAD prüfen; private Browser-Modi leeren oft Storage.</li>
-          <li>Lieber JSON-Download als einzige Sicherung nutzen.</li>
-        </ul>
-        <h3>Hohe CPU-Last?</h3>
-        <ul>
-          <li>Reverb/Delay reduzieren, weniger lange Pad-Dauern, WAF-Polyphonie begrenzen.</li>
-          <li>Andere Tabs schließen; Spectrum pausiert im Hintergrundtab.</li>
+          <li>Autosave/LOAD; Private-Modus leert Storage; JSON-Download als Sicherung.</li>
         </ul>
       </section>
 
-      <!-- 20 -->
       <section class="doc" id="glossar">
-        <h2><span class="dot"></span>20. Glossar</h2>
+        <h2><span class="dot"></span>23. Glossar</h2>
         <table class="ref">
           <thead><tr><th>Begriff</th><th>Kurzklärung</th></tr></thead>
           <tbody>
-            <tr><td>Pad</td><td>Ein Trigger-Slot der 4×4-Matrix mit Akkord- und Sound-Daten.</td></tr>
-            <tr><td>Bank</td><td>Satz von 16 Pads; es gibt 4 Live-Banken.</td></tr>
-            <tr><td>Slash-Akkord</td><td>Akkord mit alternativem Bass (z. B. C/E).</td></tr>
-            <tr><td>Strum</td><td>Zeitliche Staffelung der Akkordtöne.</td></tr>
-            <tr><td>Scale Lock</td><td>Begrenzt Random/Vorschläge auf eine Skala.</td></tr>
-            <tr><td>WAF</td><td>WebAudioFont — SoundFont-Wiedergabe im Browser.</td></tr>
-            <tr><td>SF2/SF3</td><td>SoundFont-Dateiformate für Samples/Instrumente.</td></tr>
-            <tr><td>Latch (Arp)</td><td>Arpeggio läuft ohne gehaltene Taste weiter.</td></tr>
-            <tr><td>Humanize</td><td>Absichtliche Timing-/Velocity-Variation.</td></tr>
+            <tr><td>Pad / Bank</td><td>Trigger-Slot der 4×4-Matrix; 4 Banken à 16 Pads.</td></tr>
+            <tr><td>ENV / REL</td><td>Attack- bzw. Release-Zeit der Hüllkurve.</td></tr>
+            <tr><td>Pad Quantize</td><td>Rastet frühe Pad-Trigger auf Beat/Bar.</td></tr>
+            <tr><td>Bass Acc</td><td>Mixer-Bus der Begleitautomatik.</td></tr>
+            <tr><td>XY-Macro</td><td>Performance-Pad: zwei Achsen auf Parameter gemappt.</td></tr>
+            <tr><td>Scale Lock / Mute</td><td>Skalen-Begrenzung bzw. Stummschalten fremder Töne.</td></tr>
+            <tr><td>WAF / SF2</td><td>WebAudioFont bzw. SoundFont-Dateien.</td></tr>
+            <tr><td>Latch</td><td>Arp/Keyboard hält ohne gedrückte Taste.</td></tr>
+            <tr><td>Humanize</td><td>Timing-/Velocity-Variation.</td></tr>
             <tr><td>SNAP</td><td>Quantisierungsraster der Timeline.</td></tr>
-            <tr><td>Panic</td><td>Notfall-Stummschaltung aller hängenden Noten.</td></tr>
+            <tr><td>Panic</td><td>Notfall-Stummschaltung hängender Noten.</td></tr>
           </tbody>
         </table>
       </section>
 
       <footer class="doc-foot">
         <p>
-          <strong>CHORDMATRIX PRO</strong> — Bedienungsanleitung (HTML). Die Anleitung beschreibt den Funktionsumfang
-          der mitgelieferten Application-HTML. UI-Texte können in Detail-Labels leicht abweichen, wenn das Programm
-          weiterentwickelt wird.
+          <strong>CHORDMATRIX PRO</strong> — Bedienungsanleitung (HTML, überarbeitet). Beschreibt den Funktionsumfang
+          der aktuellen Application. UI-Labels können in Details abweichen, wenn das Programm weiterentwickelt wird.
         </p>
         <p>
           <a href="#ueberblick" style="color:var(--cyan)">Nach oben</a>
         </p>
       </footer>
     </main>
+  
   </div>
 
   <script>

@@ -6,6 +6,28 @@ function setupEventListeners() {
     const log = document.getElementById('midi-monitor-log');
     if (log) log.innerHTML = '<div class="text-slate-600">Log geleert</div>';
   });
+  document.getElementById('btn-midi-log-export')?.addEventListener('click', () => {
+    const log = document.getElementById('midi-monitor-log');
+    if (!log) return;
+    const lines = Array.from(log.children || [])
+      .map((el) => (el && el.textContent != null ? String(el.textContent).trim() : ''))
+      .filter((s) => s && s !== 'Warte auf MIDI…' && s !== 'Log geleert');
+    if (!lines.length) {
+      showToast('MIDI-Log ist leer', 'info');
+      return;
+    }
+    const stamp = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const fileStamp = stamp.getFullYear() + pad(stamp.getMonth() + 1) + pad(stamp.getDate()) + '_' + pad(stamp.getHours()) + pad(stamp.getMinutes()) + pad(stamp.getSeconds());
+    const header = 'ChordMatrix MIDI Monitor Export\n' + stamp.toISOString() + '\n' + '-'.repeat(40) + '\n';
+    const blob = new Blob([header + lines.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'midi_monitor_' + fileStamp + '.txt';
+    a.click();
+    try { setTimeout(() => URL.revokeObjectURL(a.href), 2000); } catch (e) {}
+    showToast('MIDI-Log exportiert', 'success');
+  });
   // MIDI Monitor AN/AUS = Pause-Funktion (Checkbox entfernt, Logik bleibt)
   window.__midiLogPaused = false;
   window.isMidiMonitorPaused = function() { return !!window.__midiLogPaused; };
@@ -166,12 +188,12 @@ function setupEventListeners() {
       if (padReleaseVal) padReleaseVal.textContent = v;
     };
     kbReleaseLabel();
-    const relInput = () => {
-      const src = kbReleaseInput || padReleaseInput;
-      // 10..3000 ms (das Keyboard-REL gilt auch für die Pads)
+    const relInput = (e) => {
+      const src = (e && e.target) || kbReleaseInput || padReleaseInput;
+      // 10..3000 ms (Keyboard-REL und Pad-REL teilen denselben Wert)
       state.kbReleaseMs = Math.max(10, Math.min(3000, parseInt(src.value, 10) || 250));
       kbReleaseLabel();
-      try { scheduleAutosave(); } catch (e) {}
+      try { scheduleAutosave(); } catch (e2) {}
     };
     if (kbReleaseInput) kbReleaseInput.addEventListener('input', relInput);
     if (padReleaseInput) padReleaseInput.addEventListener('input', relInput);
@@ -187,7 +209,7 @@ function setupEventListeners() {
     if (state.kbAttackMs == null) state.kbAttackMs = 20;
     syncAttack();
     kbAttackInput.addEventListener('input', () => {
-      state.kbAttackMs = Math.max(1, Math.min(2000, parseInt(kbAttackInput.value, 10) || 20));
+      state.kbAttackMs = Math.max(1, Math.min(210, parseInt(kbAttackInput.value, 10) || 20));
       syncAttack();
       try { scheduleAutosave(); } catch (e) {}
     });
@@ -1307,6 +1329,13 @@ function setupEventListeners() {
     const el = document.getElementById('accomp-notelen-val');
     if (el) el.textContent = v + '%';
   });
+  document.getElementById('accomp-attack-ms')?.addEventListener('input', (e) => {
+    const v = Math.max(1, Math.min(210, parseInt(e.target.value, 10) || 20));
+    getAccompConfig().attackMs = v;
+    e.target.value = String(v);
+    const el = document.getElementById('accomp-attack-ms-val');
+    if (el) el.textContent = v + 'ms';
+  });
   document.getElementById('accomp-volume-hdr')?.addEventListener('input', (e) => {
     const v = parseInt(e.target.value, 10) || 0;
     getAccompConfig().volume = v;
@@ -1409,6 +1438,7 @@ function getAccompConfig() {
       rate: 1,
       swing: 0,
       noteLen: 82,
+      attackMs: 20,
       srcPads: true,
       srcKb: true,
       srcMidi: true,
@@ -1421,6 +1451,7 @@ function getAccompConfig() {
   if (state.accompany.midiCh == null) state.accompany.midiCh = 1;
   if (state.accompany.humanize == null) state.accompany.humanize = 0;
   if (state.accompany.noteLen == null) state.accompany.noteLen = 82;
+  if (state.accompany.attackMs == null) state.accompany.attackMs = 20;
   return state.accompany;
 }
 
@@ -1429,7 +1460,7 @@ function populateAccompEngineSelect() {
   if (!sel) return;
   const cur = (state.accompany && state.accompany.engine) || sel.value || 'waf-bass';
   const BASS_KEYS = ['waf-bass', 'waf-pbass', 'waf-slap', 'waf-synthbass', 'waf-fretless'];
-  const SUSTAIN_KEYS = ['waf-pad', 'waf-strings', 'waf-cello', 'waf-organ', 'waf-rockorgan', 'waf-churchorgan', 'waf-choir', 'waf-voiceoohs', 'waf-brass', 'waf-fhorn', 'waf-trombone', 'waf-accordion', 'waf-violin', 'waf-flute', 'waf-clarinet', 'waf-oboe', 'waf-bassoon', 'waf-panflute', 'waf-synthstrings', 'waf-lead', 'waf-pad-newage', 'waf-pad-poly', 'waf-pad-choir', 'waf-pad-bowed', 'waf-pad-metal', 'waf-pad-halo', 'waf-pad-sweep', 'waf-fx-crystal', 'waf-fx-soundtrack', 'waf-fx-echoes', 'waf-synthstrings2', 'waf-synthvoice'];
+  const SUSTAIN_KEYS = ['waf-pad', 'waf-strings', 'waf-cello', 'waf-organ', 'waf-rockorgan', 'waf-churchorgan', 'waf-choir', 'waf-voiceoohs', 'waf-brass', 'waf-fhorn', 'waf-trombone', 'waf-accordion', 'waf-accordion-aspirin', 'waf-accordion-chaos', 'waf-accordion-gus', 'waf-accordion-jclive', 'waf-tango', 'waf-tango-fluid', 'waf-reedorgan', 'waf-harmonica', 'waf-violin', 'waf-flute', 'waf-clarinet', 'waf-oboe', 'waf-bassoon', 'waf-panflute', 'waf-synthstrings', 'waf-lead', 'waf-pad-newage', 'waf-pad-poly', 'waf-pad-choir', 'waf-pad-bowed', 'waf-pad-metal', 'waf-pad-halo', 'waf-pad-sweep', 'waf-fx-crystal', 'waf-fx-soundtrack', 'waf-fx-echoes', 'waf-synthstrings2', 'waf-synthvoice'];
   const mk = (label, opts) => {
     const opts2 = opts.filter(([k]) => k === 'internal-synth' || k === 'midi-only' || k.startsWith('sf2:') || WAF_INSTRUMENTS[k]);
     if (!opts2.length) return '';
@@ -4831,11 +4862,7 @@ function setupKbWheels() {
         document.removeEventListener('mouseup', up);
         document.removeEventListener('touchmove', move);
         document.removeEventListener('touchend', up);
-        if (kind === 'pitch') {
-          state.kbPitch = 0;
-          updateWheelThumb('pitch', 0);
-          sendKbPitchBend(0);
-        }
+        // Pitch bleibt stehen (Maus/Touch); Center nur per Doppelklick
       };
       document.addEventListener('mousemove', move);
       document.addEventListener('mouseup', up);
@@ -4903,8 +4930,8 @@ function setupKbWheelCcSettings() {
     const mode = state.kbPitchMode === 'cc' ? 'cc' : 'bend';
     if (pitchWrap && pitchWrap.parentElement) {
       pitchWrap.parentElement.title = mode === 'cc'
-        ? ('Pitch → CC ' + (state.kbPitchCC != null ? state.kbPitchCC : 1) + ' (Doppelklick = Center)')
-        : 'Pitch Bend (Standard) – Doppelklick = Center';
+        ? ('Pitch → CC ' + (state.kbPitchCC != null ? state.kbPitchCC : 1) + ' · bleibt stehen · Doppelklick = Center')
+        : 'Pitch Bend · bleibt stehen (Maus) · Doppelklick = Center';
     }
     if (modWrap && modWrap.parentElement) {
       const cc = state.kbModCC != null ? state.kbModCC : 1;

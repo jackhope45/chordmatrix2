@@ -241,6 +241,7 @@ const state = {
     volume: 85,
     rate: 1,
     swing: 0,
+    attackMs: 20,
     srcPads: true,
     srcKb: true,
     srcMidi: true,

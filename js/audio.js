@@ -952,7 +952,7 @@ function playSynthNote(midiNote, durationSec = 0.6, velocity = 100, isBass = fal
   filter.type = 'lowpass';
   filter.frequency.setValueAtTime(isBass ? 380 : 2800, now);
   filter.Q.value = isBass ? 1.2 : 0.8;
-  const atk = kbAttackSec();
+  const atk = noteAttackSec();
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, peakGain), now + atk);
   gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, peakGain * 0.7), now + atk + Math.min(durationSec * 0.3, 0.35));
@@ -995,7 +995,7 @@ function playWafNote(presetKey, midiNote, durationSec = 1.0, velocity = 100, for
   // Ausklang-Handle: eigene Gain-Stufe, damit stop(fadeSec) sanft über REL ausklingen kann
   // ENV Attack: von still auf 1 rampen
   const outGain = audioCtx.createGain();
-  const atk = kbAttackSec();
+  const atk = noteAttackSec();
   outGain.gain.setValueAtTime(0.0001, when);
   outGain.gain.linearRampToValueAtTime(1, when + atk);
   outGain.connect(destBus(isBass));
@@ -1218,7 +1218,7 @@ function playSf2Note(presetIdx, midiNote, durationSec = 1.0, velocity = 100, whe
     const peak = vel * (state.masterVolume || 0.85) * 0.9 * Math.pow(10, -(z.atten * 0.4) / 20);
     const playDur = z.looped ? durationSec : Math.min(durationSec, naturalDur);
     const endT = t + playDur;
-    const atk = kbAttackSec();
+    const atk = noteAttackSec();
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(Math.max(0.0001, peak), t + atk);
     g.gain.setValueAtTime(Math.max(0.0001, peak), Math.max(t + atk, endT - 0.03));
@@ -1551,7 +1551,7 @@ function playHeldNote(engine, midiNote, velocity = 100) {
     const holds = [];
     atGainNode = audioCtx.createGain();
     basePeak = 1;
-    const atkSf = kbAttackSec();
+    const atkSf = noteAttackSec();
     atGainNode.gain.setValueAtTime(0.0001, now);
     atGainNode.gain.linearRampToValueAtTime(1, now + atkSf);
     atGainNode.connect(destBus(false));
@@ -1597,7 +1597,7 @@ function playHeldNote(engine, midiNote, velocity = 100) {
     const isBassEng = engine === 'waf-bass' || engine === 'waf-pbass' || engine === 'waf-slap' || engine === 'waf-synthbass';
     atGainNode = audioCtx.createGain();
     basePeak = velNorm * (state.masterVolume || 0.85) * 0.55;
-    const atkW = kbAttackSec();
+    const atkW = noteAttackSec();
     atGainNode.gain.setValueAtTime(0.0001, now);
     atGainNode.gain.linearRampToValueAtTime(Math.max(0.0001, basePeak), now + atkW);
     atGainNode.connect(destBus(isBassEng));
@@ -1650,7 +1650,7 @@ function playHeldNote(engine, midiNote, velocity = 100) {
   filter.frequency.value = baseFilterHz;
   filter.Q.value = 0.7;
   basePeak = (state.masterVolume || 0.85) * 0.14 * velNorm;
-  const atk = kbAttackSec();
+  const atk = noteAttackSec();
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, basePeak), now + atk);
   atGainNode = gain;
@@ -1756,9 +1756,16 @@ function getPadSampleEntry(idx) {
   return padSampleCache[padSampleKey(idx)] || null;
 }
 
-/* ENV Attack (Anstieg) – Keyboard & Pads teilen state.kbAttackMs. */
+/* ENV Attack: Keyboard & Pads → state.kbAttackMs; Begleit-Bass → state.accompany.attackMs. */
 function kbAttackSec() {
-  return Math.max(0.001, Math.min(2, ((state.kbAttackMs != null ? state.kbAttackMs : 20) | 0) / 1000));
+  return Math.max(0.001, Math.min(0.21, ((state.kbAttackMs != null ? state.kbAttackMs : 20) | 0) / 1000));
+}
+function accompAttackSec() {
+  const ms = (state.accompany && state.accompany.attackMs != null) ? state.accompany.attackMs : 20;
+  return Math.max(0.001, Math.min(0.21, (ms | 0) / 1000));
+}
+function noteAttackSec() {
+  return (typeof window !== 'undefined' && window._accBassActive) ? accompAttackSec() : kbAttackSec();
 }
 
 /* REL für die Pads: derselbe Wert wie das Keyboard-REL (state.kbReleaseMs).

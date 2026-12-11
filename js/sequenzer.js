@@ -3813,7 +3813,7 @@ function serializeProject() {
     kbSustain: !!state.kbSustain,
     kbGlide: !!state.kbGlide,
     kbReleaseMs: Math.max(10, Math.min(3000, state.kbReleaseMs | 0 || 250)),
-    kbAttackMs: Math.max(1, Math.min(2000, state.kbAttackMs | 0 || 20)),
+    kbAttackMs: Math.max(1, Math.min(210, state.kbAttackMs | 0 || 20)),
     padLatch: !!state.padLatch,
     padHold: !!state.padHold,
     kbPadTrigger: !!state.kbPadTrigger,
@@ -3881,6 +3881,12 @@ function syncAccompUi() {
   if (hdrVol && c.volume != null) hdrVol.value = String(c.volume);
   const hdrVolVal = document.getElementById('accomp-vol-hdr-val');
   if (hdrVolVal && c.volume != null) hdrVolVal.textContent = c.volume + '%';
+  const atkMs = Math.max(1, Math.min(210, parseInt(c.attackMs, 10) || 20));
+  c.attackMs = atkMs;
+  const hdrAtk = document.getElementById('accomp-attack-ms');
+  if (hdrAtk) hdrAtk.value = String(atkMs);
+  const hdrAtkVal = document.getElementById('accomp-attack-ms-val');
+  if (hdrAtkVal) hdrAtkVal.textContent = atkMs + 'ms';
   const txt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
   set('accomp-humanize', c.humanize);
   txt('accomp-humanize-val', (c.humanize != null ? c.humanize : 0) + '%');
@@ -3940,7 +3946,7 @@ function applyProject(data, silent) {
     state.kbReleaseMs = Math.max(10, Math.min(3000, parseInt(data.kbReleaseMs, 10) || 250));
   }
   if (data.kbAttackMs != null) {
-    state.kbAttackMs = Math.max(1, Math.min(2000, parseInt(data.kbAttackMs, 10) || 20));
+    state.kbAttackMs = Math.max(1, Math.min(210, parseInt(data.kbAttackMs, 10) || 20));
   }
   if (data.padLatch != null) state.padLatch = !!data.padLatch;
   if (data.padHold != null) state.padHold = !!data.padHold;
@@ -5095,6 +5101,20 @@ function midiStatusName(status, data1) {
   return `0x${status.toString(16)}`;
 }
 
+const MIDI_LOG_MAX = 250;
+function scrollMidiLogToEnd(log) {
+  if (!log) return;
+  const pin = () => {
+    try { log.scrollTop = log.scrollHeight; } catch (e) {}
+  };
+  pin();
+  try {
+    requestAnimationFrame(() => {
+      pin();
+      requestAnimationFrame(pin);
+    });
+  } catch (e) { pin(); }
+}
 function midiLogInfo(text) {
   try {
     const log = document.getElementById('midi-monitor-log');
@@ -5105,7 +5125,7 @@ function midiLogInfo(text) {
     line.textContent = text;
     log.appendChild(line);
     while (log.children.length > MIDI_LOG_MAX) log.removeChild(log.firstChild);
-    log.scrollTop = log.scrollHeight;
+    scrollMidiLogToEnd(log);
   } catch (e) {}
 }
 const MIDI_LOG_BATCH = [];
@@ -5176,7 +5196,7 @@ function flushMidiLogBatch() {
     if (log.querySelector('.text-slate-600')) log.innerHTML = '';
     log.appendChild(frag);
     while (log.children.length > MIDI_LOG_MAX) log.removeChild(log.firstChild);
-    log.scrollTop = log.scrollHeight;
+    scrollMidiLogToEnd(log);
   } catch (e) {}
 }
 
