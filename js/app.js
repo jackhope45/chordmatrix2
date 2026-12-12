@@ -1432,7 +1432,7 @@ function populateAccompEngineSelect() {
   if (!sel) return;
   const cur = (state.accompany && state.accompany.engine) || sel.value || 'waf-bass';
   const BASS_KEYS = ['waf-bass', 'waf-pbass', 'waf-slap', 'waf-synthbass', 'waf-fretless'];
-  const SUSTAIN_KEYS = ['waf-pad', 'waf-strings', 'waf-cello', 'waf-organ', 'waf-rockorgan', 'waf-churchorgan', 'waf-choir', 'waf-voiceoohs', 'waf-brass', 'waf-fhorn', 'waf-trombone', 'waf-accordion', 'waf-accordion-aspirin', 'waf-accordion-chaos', 'waf-accordion-gus', 'waf-accordion-jclive', 'waf-tango', 'waf-tango-fluid', 'waf-reedorgan', 'waf-harmonica', 'waf-violin', 'waf-flute', 'waf-clarinet', 'waf-oboe', 'waf-bassoon', 'waf-panflute', 'waf-synthstrings', 'waf-lead', 'waf-pad-newage', 'waf-pad-poly', 'waf-pad-choir', 'waf-pad-bowed', 'waf-pad-metal', 'waf-pad-halo', 'waf-pad-sweep', 'waf-fx-crystal', 'waf-fx-soundtrack', 'waf-fx-echoes', 'waf-synthstrings2', 'waf-synthvoice'];
+  const SUSTAIN_KEYS = ['waf-pad', 'waf-strings', 'waf-cello', 'waf-organ', 'waf-rockorgan', 'waf-churchorgan', 'waf-choir', 'waf-voiceoohs', 'waf-brass', 'waf-fhorn', 'waf-trombone', 'waf-accordion', 'waf-accordion-aspirin', 'waf-accordion-gus', 'waf-accordion-jclive', 'waf-tango', 'waf-reedorgan', 'waf-harmonica', 'waf-violin', 'waf-flute', 'waf-clarinet', 'waf-oboe', 'waf-bassoon', 'waf-panflute', 'waf-synthstrings', 'waf-lead', 'waf-pad-poly', 'waf-pad-choir', 'waf-pad-metal', 'waf-pad-halo', 'waf-pad-sweep', 'waf-fx-soundtrack', 'waf-fx-echoes', 'waf-synthvoice'];
   const mk = (label, opts) => {
     const opts2 = opts.filter(([k]) => k === 'internal-synth' || k === 'midi-only' || k.startsWith('sf2:') || WAF_INSTRUMENTS[k]);
     if (!opts2.length) return '';
@@ -4300,15 +4300,29 @@ function setupKeymapOverview() {
 const QUIZ_UNLOCK_KEY = 'chordmatrix_quiz_unlocked';
 const QUIZ_HIDDEN_KEY = 'chordmatrix_modules_hidden_v1';
 const QUIZ_LEVEL_KEY = 'chordmatrix_quiz_level';
+const QUIZ_DIFF_KEY = 'chordmatrix_quiz_diff';
 const QUIZ_SOUND_KEY = 'chordmatrix_quiz_sound';
 const QUIZ_HS_KEY = 'chordmatrix_quiz_highscores_v1';
 const QUIZ_HS_MAX = 8;
 /** Level → Anzahl Antwort-Pads auf der Matrix (1=4, 2=8, 3=12, 4=16) */
 const QUIZ_LEVEL_PAD_COUNTS = { 1: 4, 2: 8, 3: 12, 4: 16 };
-const QUIZ_TYPES = [
-  'Maj', 'Min', 'Maj7', 'Min7', '7', 'Add9', '6', 'Min6',
-  'Sus2', 'Sus4', 'Dim', 'Aug', 'm7b5', 'Dim7', '9', 'Min9', 'Maj9', '7sus4'
-];
+/** Schwierigkeit → erlaubte Akkordtypen */
+const QUIZ_DIFF_TYPES = {
+  1: ['Maj'],
+  2: ['Maj', 'Min'],
+  3: ['Maj', 'Min', 'Maj7', 'Min7', '7'],
+  4: [
+    'Maj', 'Min', 'Maj7', 'Min7', '7', 'Add9', '6', 'Min6',
+    'Sus2', 'Sus4', 'Dim', 'Aug', 'm7b5', 'Dim7', '9', 'Min9', 'Maj9', '7sus4'
+  ]
+};
+const QUIZ_TYPES = QUIZ_DIFF_TYPES[4];
+const QUIZ_DIFF_LABELS = {
+  1: 'Nur Dur',
+  2: 'Dur & Moll',
+  3: '+ Septakkorde',
+  4: 'Alle Typen'
+};
 const QUIZ_ENGINES = [
   'waf-piano', 'waf-ep', 'waf-pad', 'waf-strings', 'waf-organ', 'waf-guitar',
   'waf-choir', 'waf-vibes', 'waf-harp', 'waf-brass', 'internal-synth'
@@ -4325,6 +4339,7 @@ const chordQuiz = {
   active: false,
   locked: false,
   level: 1,
+  difficulty: 1,
   soundPref: 'random',
   round: 0,
   score: 0,
@@ -4360,6 +4375,33 @@ function saveQuizLevel(level) {
   const sel = document.getElementById('quiz-level');
   if (sel && String(sel.value) !== String(lv)) sel.value = String(lv);
   return lv;
+}
+
+function getQuizTypesForDiff(diff) {
+  const d = Math.max(1, Math.min(4, parseInt(diff, 10) || chordQuiz.difficulty || 1));
+  return QUIZ_DIFF_TYPES[d] || QUIZ_DIFF_TYPES[1];
+}
+
+function quizDiffLabel(diff) {
+  const d = Math.max(1, Math.min(4, parseInt(diff, 10) || chordQuiz.difficulty || 1));
+  return QUIZ_DIFF_LABELS[d] || QUIZ_DIFF_LABELS[1];
+}
+
+function loadQuizDifficulty() {
+  try {
+    const v = parseInt(localStorage.getItem(QUIZ_DIFF_KEY), 10);
+    if (v >= 1 && v <= 4) return v;
+  } catch (e) {}
+  return 1;
+}
+
+function saveQuizDifficulty(diff) {
+  const d = Math.max(1, Math.min(4, parseInt(diff, 10) || 1));
+  chordQuiz.difficulty = d;
+  try { localStorage.setItem(QUIZ_DIFF_KEY, String(d)); } catch (e) {}
+  const sel = document.getElementById('quiz-diff');
+  if (sel && String(sel.value) !== String(d)) sel.value = String(d);
+  return d;
 }
 
 function loadQuizSoundPref() {
@@ -4496,12 +4538,17 @@ function quizEngineLabel(id) {
 }
 
 function quizPickDistinctChords(n) {
+  const types = getQuizTypesForDiff(chordQuiz.difficulty);
+  const pool = (types && types.length) ? types : ['Maj'];
   const out = [];
   const seen = new Set();
   let guard = 0;
-  while (out.length < n && guard++ < 200) {
+  // Bei wenigen Typen (z. B. nur Dur) gleiche Qualität mit verschiedenen Roots erlauben
+  const maxDistinct = Math.min(n, 12 * pool.length);
+  const target = Math.min(n, Math.max(1, maxDistinct));
+  while (out.length < target && guard++ < 400) {
     const root = Math.floor(Math.random() * 12);
-    const type = QUIZ_TYPES[Math.floor(Math.random() * QUIZ_TYPES.length)];
+    const type = pool[Math.floor(Math.random() * pool.length)];
     const key = root + '|' + type;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -4790,7 +4837,11 @@ function startChordQuizRound() {
   chordQuiz.engine = pickQuizEngineForRound();
   updateChordQuizHud();
   applyQuizChoicesToMatrix();
-  setChordQuizStatus('Level ' + chordQuiz.level + ' · tippe den gehörten Akkord (' + quizLevelHint() + ')', 'play');
+  setChordQuizStatus(
+    'Stufe ' + chordQuiz.difficulty + ' (' + quizDiffLabel(chordQuiz.difficulty) + ') · Level ' + chordQuiz.level +
+      ' · tippe den gehörten Akkord (' + quizLevelHint() + ')',
+    'play'
+  );
   setTimeout(() => playChordQuizAnswer(), 180);
 }
 
@@ -4953,6 +5004,20 @@ function setupChordQuiz() {
         setChordQuizStatus('Level ' + next + ' · neue Runde mit ' + getQuizPadCount(next) + ' Pads', 'play');
         startChordQuizRound();
         try { showToast('Level ' + next + ' · ' + getQuizPadCount(next) + ' Pads', 'info'); } catch (e) {}
+      }
+    });
+  }
+  const diffSel = document.getElementById('quiz-diff');
+  chordQuiz.difficulty = loadQuizDifficulty();
+  if (diffSel) {
+    diffSel.value = String(chordQuiz.difficulty);
+    diffSel.addEventListener('change', () => {
+      const prev = chordQuiz.difficulty;
+      const next = saveQuizDifficulty(diffSel.value);
+      if (next === prev) return;
+      if (chordQuiz.active) {
+        startChordQuizRound();
+        try { showToast('Schwierigkeit ' + next + ' · ' + quizDiffLabel(next), 'info'); } catch (e) {}
       }
     });
   }
@@ -5830,26 +5895,38 @@ function setupStudioModules() {
   const HIDDEN_KEY = 'chordmatrix_modules_hidden_v1';
   const loadHiddenMods = () => { try { const a = JSON.parse(localStorage.getItem(HIDDEN_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
   const saveHiddenMods = (arr) => { try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(arr)); } catch (e) {} };
+  const isChordQuizUnlocked = () => {
+    try { return localStorage.getItem(QUIZ_UNLOCK_KEY) === '1'; } catch (e) { return false; }
+  };
   const applyHiddenMods = () => {
     const hidden = loadHiddenMods();
-    listModules().forEach((m) => { m.style.display = hidden.includes(m.dataset.module) ? 'none' : ''; });
+    const quizOk = isChordQuizUnlocked() && !hidden.includes('chord-quiz');
+    listModules().forEach((m) => {
+      const id = m.dataset.module;
+      if (id === 'chord-quiz') {
+        m.style.display = quizOk ? '' : 'none';
+        return;
+      }
+      m.style.display = hidden.includes(id) ? 'none' : '';
+    });
   };
   const unhideAllMods = () => {
-    saveHiddenMods([]);
-    listModules().forEach((m) => { m.style.display = ''; });
+    // Alles wieder einblenden — Akkord-Quiz bleibt aus (nur START → Spiel)
+    saveHiddenMods(['chord-quiz']);
+    listModules().forEach((m) => {
+      m.style.display = (m.dataset.module === 'chord-quiz') ? 'none' : '';
+    });
   };
-  applyHiddenMods();
-  /* Akkord-Quiz: bis zum ersten „Spiel“-Aufruf ausgeblendet halten */
   try {
-    if (localStorage.getItem(QUIZ_UNLOCK_KEY) !== '1') {
+    if (!isChordQuizUnlocked()) {
       const hidden = loadHiddenMods();
       if (!hidden.includes('chord-quiz')) {
         hidden.push('chord-quiz');
         saveHiddenMods(hidden);
       }
-      applyHiddenMods();
     }
   } catch (e) {}
+  applyHiddenMods();
   listModules().forEach((mod) => {
     const upBtn = mod.querySelector('.module-move-btn[data-move="up"]');
     if (upBtn && !mod.querySelector('.module-move-btn[data-move="top"]')) {

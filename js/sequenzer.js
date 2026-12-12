@@ -4111,7 +4111,20 @@ function applyProject(data, silent) {
     if (lb) lb.textContent = state.swing + '%';
   }
   state.tracks = data.tracks;
-  const remapDeadEngine = (t) => (t === 'waf-egrand' ? 'waf-ep' : t);
+  const remapDeadEngine = (t) => {
+    const map = {
+      'waf-egrand': 'waf-ep',
+      'waf-pad-bowed': 'waf-pad',
+      'waf-accordion-chaos': 'waf-accordion',
+      'waf-tango-fluid': 'waf-tango',
+      'waf-pad-newage': 'waf-pad',
+      'waf-fx-crystal': 'waf-pad',
+      'waf-fx-brightness': 'waf-pad',
+      'waf-synthstrings2': 'waf-synthstrings',
+      'waf-sitar': 'waf-kalimba',
+    };
+    return map[t] || t;
+  };
   if (data.clipPlayPower != null) state.clipPlayPower = !!data.clipPlayPower;
   if (data.clipPlaySlots && Array.isArray(data.clipPlaySlots)) {
     state.clipPlaySlots = data.clipPlaySlots.map(function(s) {
@@ -4134,11 +4147,16 @@ function applyProject(data, silent) {
     state.pads = state.padBanks[state.activeLiveBank];
   } else {
     state.pads = data.pads || state.pads;
+    (state.pads || []).forEach(p => { if (p && p.target) p.target = remapDeadEngine(p.target); });
     if (state.padBanks) state.padBanks[state.activeLiveBank] = state.pads;
   }
   state.matrixArp = data.matrixArp || state.matrixArp;
   state.activeArpScope = data.activeArpScope || 'matrix';
-  state.tracks.forEach(t => { if (!t.midiPort) t.midiPort = 'none'; if (!t.midiCh) t.midiCh = 1; });
+  state.tracks.forEach(t => {
+    if (!t.midiPort) t.midiPort = 'none';
+    if (!t.midiCh) t.midiCh = 1;
+    if (t.engine) t.engine = remapDeadEngine(t.engine);
+  });
   if (data.kbMidiPort) state.kbMidiPort = data.kbMidiPort;
   if (data.kbMidiCh) state.kbMidiCh = data.kbMidiCh;
   if (data.kbPitchMode) state.kbPitchMode = data.kbPitchMode === 'cc' ? 'cc' : 'bend';
@@ -4157,7 +4175,7 @@ function applyProject(data, silent) {
     try { if (typeof window.__syncKbWheelTitles === 'function') window.__syncKbWheelTitles(); } catch (e2) {}
   } catch (e) {}
   if (data.kbSound) {
-    state.kbSound = data.kbSound;
+    state.kbSound = remapDeadEngine(data.kbSound);
     const ks = document.getElementById('select-kb-sound');
     if (ks) ks.value = state.kbSound;
   }
