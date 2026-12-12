@@ -31,7 +31,21 @@ Ausführliche Bedienung: [`Manual_Preview.html`](Manual_Preview.html) (Anleitung
 
 Feedback, Erfahrungen und Ideen sind willkommen.
 
+---
+
+## Akkord-Quiz (Easter Egg)
+
+![Akkord-Quiz](assets/screenshot-quiz.png)
+*Akkord-Quiz: Hörtraining direkt auf der Pad-Matrix – Level, Schwierigkeit und Sound wählbar*
+
+Versteckt, aber schnell gefunden: **Rechtsklick auf START** öffnet das Kontextmenü – dort unter **Spiel** das Akkord-Quiz starten. Es erscheint als eigenes Modul oben, spielt einen Akkord vor, und du tippst die Antwort auf der **4×4 Pad-Matrix**. Level steuert die Anzahl der Antwort-Pads, Schwierigkeit die Akkordtypen (von nur Dur bis alle Typen), Sound den Klang (inkl. Zufall). Highscore, Serie und „Neues Spiel“ / „Beenden“ gehören dazu.
+
+Schöne Feiertage und ein frohes Weihnachtsfest – viel Spaß beim Raten und Musizieren!
+
+---
+
 ## Inhaltsverzeichnis
+- [Akkord-Quiz (Easter Egg)](#akkord-quiz-easter-egg)
 1. [Features & Funktionen](#1-features--funktionen)
 2. [Transport & Musical Control](#2-transport--musical-control)
 3. [Installation & Start](#3-installation--start)
