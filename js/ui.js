@@ -1379,7 +1379,7 @@ function onMidiMessage(event) {
   if (_clipPlayLearnIdx != null && (cmd === 9 || cmd === 11 || cmd === 12)) {
     if (cmd === 9 && d2 === 0) { /* Note off beim Lernen ignorieren */ }
     else {
-      try { if (captureClipPlayLearn(cmd, d1)) { flashMidiLed(); return; } } catch (e) {}
+      try { if (captureClipPlayLearn(cmd, d1, d2)) { flashMidiLed(); return; } } catch (e) {}
     }
   }
   if (typeof midiSuppressInUntil === 'number' && performance.now() < midiSuppressInUntil && !isNoteOff) {
@@ -1403,54 +1403,23 @@ function onMidiMessage(event) {
     handleAftertouchMessage(cmd, d1, d2, channel);
     return;
   }
+  // Bank Select immer merken (Reihenfolge MSB→LSB→PC)
+  if (cmd === 11 && d1 === 0) state._cpBankMsb = d2 | 0;
+  if (cmd === 11 && d1 === 32) state._cpBankLsb = d2 | 0;
+
   if (state.midiLearnMode && state.midiLearnTarget != null) {
     const learnTarget = state.midiLearnTarget;
-    const mapKey = MIDI_LEARN_STATE_KEYS[learnTarget];
     if (cmd === 9 && d2 > 0) {
-      if (mapKey) {
-        state[mapKey] = { type: 'note', value: d1 };
-        clearMidiLearnUi();
-        updateMidiBankLabels();
-        showToast((MIDI_LEARN_LABELS[learnTarget] || learnTarget) + ' → Note ' + midiNoteToName(d1), 'success');
-        flashMidiLed();
-        return;
-      }
-      if (typeof learnTarget === 'number') {
-        const pad = state.pads[learnTarget];
-        if (pad) {
-          pad.midiTriggerType = 'note';
-          pad.midiNote = d1;
-          clearMidiLearnUi();
-          updatePadInspector();
-          renderPadMatrix();
-          showToast(`Pad ${learnTarget + 1} → Note ${midiNoteToName(d1)}`, 'success');
-          flashMidiLed();
-          return;
-        }
-      }
+      if (applyMidiMapLearnCapture(learnTarget, 'note', d1)) { flashMidiLed(); return; }
     }
-    if (cmd === 11) {
-      if (mapKey) {
-        state[mapKey] = { type: 'cc', value: d1 };
-        clearMidiLearnUi();
-        updateMidiBankLabels();
-        showToast((MIDI_LEARN_LABELS[learnTarget] || learnTarget) + ' → CC ' + d1, 'success');
-        flashMidiLed();
-        return;
-      }
-      if (typeof learnTarget === 'number') {
-        const pad = state.pads[learnTarget];
-        if (pad) {
-          pad.midiTriggerType = 'cc';
-          pad.midiCC = d1;
-          clearMidiLearnUi();
-          updatePadInspector();
-          renderPadMatrix();
-          showToast(`Pad ${learnTarget + 1} → CC ${d1}`, 'success');
-          flashMidiLed();
-          return;
-        }
-      }
+    if (cmd === 11 && d1 !== 0 && d1 !== 32) {
+      if (applyMidiMapLearnCapture(learnTarget, 'cc', d1, { ccVal: d2 | 0 })) { flashMidiLed(); return; }
+    }
+    if (cmd === 12) {
+      if (applyMidiMapLearnCapture(learnTarget, 'prog', d1, {
+        msb: state._cpBankMsb != null ? (state._cpBankMsb | 0) : -1,
+        lsb: state._cpBankLsb != null ? (state._cpBankLsb | 0) : -1
+      })) { flashMidiLed(); return; }
     }
   }
   if (state.midiFreeze) {
@@ -1469,7 +1438,35 @@ function onMidiMessage(event) {
       return;
     }
   }
-  if ((cmd === 9 && d2 > 0) || (cmd === 11 && d2 >= 64)) {
+  // Master Vol: continuous CC (any value) or Note/Prog → set/toggle volume
+  if (state.midiMasterVol && midiMapMatches(state.midiMasterVol, cmd, d1, d2, { continuous: true })) {
+    flashMidiLed();
+    if (state.midiMasterVol.type === 'cc' && cmd === 11) {
+      try { if (typeof applyMasterVolumeFromMidi === 'function') applyMasterVolumeFromMidi(d2); } catch (e) {}
+    } else {
+      try { if (typeof applyMasterVolumeFromMidi === 'function') applyMasterVolumeFromMidi(100); } catch (e) {}
+    }
+    return;
+  }
+  if (state.midiReverb && midiMapMatches(state.midiReverb, cmd, d1, d2, { continuous: true })) {
+    flashMidiLed();
+    if (state.midiReverb.type === 'cc' && cmd === 11) {
+      try { applyReverbFromMidi(d2); } catch (e) {}
+    } else {
+      try { applyReverbFromMidi(100); } catch (e) {}
+    }
+    return;
+  }
+  if (state.midiDelay && midiMapMatches(state.midiDelay, cmd, d1, d2, { continuous: true })) {
+    flashMidiLed();
+    if (state.midiDelay.type === 'cc' && cmd === 11) {
+      try { applyDelayFromMidi(d2); } catch (e) {}
+    } else {
+      try { applyDelayFromMidi(100); } catch (e) {}
+    }
+    return;
+  }
+  if ((cmd === 9 && d2 > 0) || (cmd === 11 && d2 >= 64) || cmd === 12) {
     if (midiMapMatches(state.midiBankUp, cmd, d1, d2)) {
       flashMidiLed();
       switchLiveBank(((state.activeLiveBank | 0) + 1) % 4);
@@ -1486,9 +1483,44 @@ function onMidiMessage(event) {
       else togglePlay();
       return;
     }
+    if (midiMapMatches(state.midiTransportStart, cmd, d1, d2)) {
+      flashMidiLed();
+      if (!state.isPlaying) togglePlay();
+      return;
+    }
+    if (midiMapMatches(state.midiTransportStop, cmd, d1, d2)) {
+      flashMidiLed();
+      if (state.isPlaying) stopPlayback();
+      return;
+    }
+    if (midiMapMatches(state.midiTapTempo, cmd, d1, d2)) {
+      flashMidiLed();
+      try { if (typeof onTapTempo === 'function') onTapTempo(); } catch (e) {}
+      return;
+    }
+    if (midiMapMatches(state.midiTransposeUp, cmd, d1, d2)) {
+      flashMidiLed();
+      try { if (typeof transposeAll === 'function') transposeAll(1); } catch (e) {}
+      return;
+    }
+    if (midiMapMatches(state.midiTransposeDown, cmd, d1, d2)) {
+      flashMidiLed();
+      try { if (typeof transposeAll === 'function') transposeAll(-1); } catch (e) {}
+      return;
+    }
     if (midiMapMatches(state.midiHoldToggle, cmd, d1, d2)) {
       flashMidiLed();
       toggleKbHoldFromMidi();
+      return;
+    }
+    if (midiMapMatches(state.midiPadHold, cmd, d1, d2)) {
+      flashMidiLed();
+      togglePadHoldFromMidi();
+      return;
+    }
+    if (midiMapMatches(state.midiPadLatch, cmd, d1, d2)) {
+      flashMidiLed();
+      togglePadLatchFromMidi();
       return;
     }
     if (midiMapMatches(state.midiPadsToggle, cmd, d1, d2)) {
@@ -1511,11 +1543,34 @@ function onMidiMessage(event) {
       toggleDrumsFromMidi();
       return;
     }
+    if (midiMapMatches(state.midiMasterMute, cmd, d1, d2)) {
+      flashMidiLed();
+      try { if (typeof toggleMasterMuteFromMidi === 'function') toggleMasterMuteFromMidi(); } catch (e) {}
+      return;
+    }
+    if (midiMapMatches(state.midiAccompBass, cmd, d1, d2)) {
+      flashMidiLed();
+      try { if (typeof toggleAccompBassFromMidi === 'function') toggleAccompBassFromMidi(); } catch (e) {}
+      return;
+    }
+    if (midiMapMatches(state.midiSustain, cmd, d1, d2)) {
+      flashMidiLed();
+      try { if (typeof toggleKbSustainFromMidi === 'function') toggleKbSustainFromMidi(); } catch (e) {}
+      return;
+    }
+    if (midiMapMatches(state.midiPanic, cmd, d1, d2)) {
+      flashMidiLed();
+      try { if (typeof triggerPanicFromMidi === 'function') triggerPanicFromMidi(); } catch (e) {}
+      return;
+    }
+    // Freeze Note/CC: Hold-Logik oben · Prog (und Fallback) hier als Toggle
+    if (state.midiFreeze && state.midiFreeze.type === 'prog' && midiMapMatches(state.midiFreeze, cmd, d1, d2)) {
+      flashMidiLed();
+      try { if (typeof toggleFreezeFromMidi === 'function') toggleFreezeFromMidi(); } catch (e) {}
+      return;
+    }
   }
   // Clip-Play-Sektionen triggern (Note / CC / Prog Change)
-  // Bank Select (CC 0 / CC 32) merken, damit Prog-Change-Trigger auf MSB/LSB matchen können
-  if (cmd === 11 && d1 === 0) state._cpBankMsb = d2 | 0;
-  if (cmd === 11 && d1 === 32) state._cpBankLsb = d2 | 0;
   // Clip Play MIDI-Empfang: bei AUS triggern keine Note/CC/PC mehr (Learn bleibt aktiv)
   if (state.clipPlayPower !== false && cmd === 12 && typeof clipPlayHasMatch === 'function' && clipPlayHasMatch('prog', d1, state._cpBankMsb, state._cpBankLsb)) {
     handleClipPlayMidi('prog', d1, 0, state._cpBankMsb, state._cpBankLsb);
@@ -1534,7 +1589,7 @@ function onMidiMessage(event) {
     if (typeof isUiKbOrigin === 'function' && isUiKbOrigin(d1)) {
       return;
     }
-    const padIdx = state.pads.findIndex(p => (p.midiTriggerType || 'note') === 'note' && p.midiNote === d1);
+    const padIdx = state.pads.findIndex(p => (p.midiTriggerType || 'note') === 'note' && p.midiNote != null && (p.midiNote | 0) === (d1 | 0));
     if (padIdx >= 0) {
       if (typeof isRecentMidiOutNote === 'function' && isRecentMidiOutNote(d1)) return;
       if (typeof midiSuppressInUntil === 'number' && performance.now() < midiSuppressInUntil) return;
@@ -1561,12 +1616,31 @@ function onMidiMessage(event) {
     }
   } else if (cmd === 11) {
     flashMidiLed();
-    const padIdx = state.pads.findIndex(p => p.midiTriggerType === 'cc' && p.midiCC === d1);
-    if (padIdx >= 0 && d2 >= 64) {
+    const padIdx = state.pads.findIndex(p => {
+      if (p.midiTriggerType !== 'cc' || p.midiCC == null || (p.midiCC | 0) !== (d1 | 0)) return false;
+      const thr = (p.midiCCVal != null) ? (p.midiCCVal | 0) : 64;
+      return (d2 | 0) >= thr;
+    });
+    if (padIdx >= 0) {
       if (typeof _padMidiSuppressUntil === 'number' && performance.now() < _padMidiSuppressUntil) return;
       if (typeof isRecentMidiOutNote === 'function' && isRecentMidiOutNote(d1)) return;
       const raw = Math.max(80, d2);
       const velP = (typeof mapVelocity === 'function') ? mapVelocity(raw, 'pads') : raw;
+      triggerPad(padIdx, velP);
+    }
+  } else if (cmd === 12) {
+    flashMidiLed();
+    const padIdx = state.pads.findIndex(p => {
+      if (p.midiTriggerType !== 'prog' || p.midiProg == null || (p.midiProg | 0) !== (d1 | 0)) return false;
+      const sm = (p.midiProgMsb == null || p.midiProgMsb < 0) ? null : (p.midiProgMsb | 0);
+      const sl = (p.midiProgLsb == null || p.midiProgLsb < 0) ? null : (p.midiProgLsb | 0);
+      if (sm != null && state._cpBankMsb != null && sm !== (state._cpBankMsb | 0)) return false;
+      if (sl != null && state._cpBankLsb != null && sl !== (state._cpBankLsb | 0)) return false;
+      return true;
+    });
+    if (padIdx >= 0) {
+      if (typeof _padMidiSuppressUntil === 'number' && performance.now() < _padMidiSuppressUntil) return;
+      const velP = (typeof mapVelocity === 'function') ? mapVelocity(110, 'pads') : 110;
       triggerPad(padIdx, velP);
     }
   } else if (cmd === 8 || (cmd === 9 && d2 === 0)) {
@@ -1578,52 +1652,702 @@ function onMidiMessage(event) {
     try { atPolyMap.delete(d1 | 0); } catch (e) {}
   }
 }
-const MIDI_LEARN_STATE_KEYS = {
-  'bank-up': 'midiBankUp',
-  'bank-down': 'midiBankDown',
-  'transport': 'midiTransport',
-  'hold-toggle': 'midiHoldToggle',
-  'freeze': 'midiFreeze',
-  'pads-toggle': 'midiPadsToggle',
-  'drum-bank-up': 'midiDrumBankUp',
-  'drum-bank-down': 'midiDrumBankDown',
-  'drums-toggle': 'midiDrumsToggle'
-};
-const MIDI_LEARN_LABELS = {
-  'bank-up': 'Bank hoch',
-  'bank-down': 'Bank runter',
-  'transport': 'Start/Stop',
-  'hold-toggle': 'Hold Toggle',
-  'freeze': 'Freeze',
-  'pads-toggle': 'Pads on/off',
-  'drum-bank-up': 'Drum-Bank hoch',
-  'drum-bank-down': 'Drum-Bank runter',
-  'drums-toggle': 'Drums an/aus'
-};
-const MIDI_LEARN_BTN_IDS = {
-  'bank-up': 'btn-midi-learn-bank-up',
-  'bank-down': 'btn-midi-learn-bank-down',
-  'transport': 'btn-midi-learn-transport',
-  'hold-toggle': 'btn-midi-learn-hold',
-  'freeze': 'btn-midi-learn-freeze',
-  'pads-toggle': 'btn-midi-learn-pads',
-  'drum-bank-up': 'btn-midi-learn-drum-bank-up',
-  'drum-bank-down': 'btn-midi-learn-drum-bank-down',
-  'drums-toggle': 'btn-midi-learn-drums-toggle'
-};
+const MIDI_MAP_GLOBAL_DEFS = [
+  { id: 'transport', key: 'midiTransport', label: 'Seq Start/Stop', section: 'control' },
+  { id: 'transport-start', key: 'midiTransportStart', label: 'Seq Start', section: 'control' },
+  { id: 'transport-stop', key: 'midiTransportStop', label: 'Seq Stop', section: 'control' },
+  { id: 'tap-tempo', key: 'midiTapTempo', label: 'Tap Tempo', section: 'control' },
+  { id: 'transpose-up', key: 'midiTransposeUp', label: 'Halbton +', section: 'control' },
+  { id: 'transpose-down', key: 'midiTransposeDown', label: 'Halbton −', section: 'control' },
+  { id: 'drums-toggle', key: 'midiDrumsToggle', label: 'Drum ON/OFF', section: 'control' },
+  { id: 'bank-up', key: 'midiBankUp', label: 'Seq Bank hoch', section: 'control' },
+  { id: 'bank-down', key: 'midiBankDown', label: 'Seq Bank runter', section: 'control' },
+  { id: 'drum-bank-up', key: 'midiDrumBankUp', label: 'Drum Bank hoch', section: 'control' },
+  { id: 'drum-bank-down', key: 'midiDrumBankDown', label: 'Drum Bank runter', section: 'control' },
+  { id: 'master-mute', key: 'midiMasterMute', label: 'Master Mute', section: 'control' },
+  { id: 'accomp-bass', key: 'midiAccompBass', label: 'Begleit Bass on/off', section: 'control' },
+  { id: 'hold-toggle', key: 'midiHoldToggle', label: 'Hold', section: 'control' },
+  { id: 'pad-hold', key: 'midiPadHold', label: 'Pad Hold', section: 'control' },
+  { id: 'pad-latch', key: 'midiPadLatch', label: 'Pad Latch', section: 'control' },
+  { id: 'sustain', key: 'midiSustain', label: 'Sustain', section: 'control' },
+  { id: 'panic', key: 'midiPanic', label: 'Panic', section: 'control' },
+  { id: 'freeze', key: 'midiFreeze', label: 'Freeze', section: 'control' },
+  { id: 'master-vol', key: 'midiMasterVol', label: 'Master Vol', continuous: true, section: 'cc', ccOnly: true, defCc: 7, hint: 'Standard: CC 7 (Volume)' },
+  { id: 'reverb', key: 'midiReverb', label: 'Reverb', continuous: true, section: 'cc', ccOnly: true, defCc: 91, hint: 'Send-Level 0–100% · Standard-Vorschlag: CC 91' },
+  { id: 'delay', key: 'midiDelay', label: 'Delay', continuous: true, section: 'cc', ccOnly: true, defCc: 94, hint: 'Send-Level 0–100% · Standard-Vorschlag: CC 94' },
+  { id: 'pitch-wheel', key: 'midiPitchWheel', label: 'Pitch Wheel', continuous: true, section: 'cc', ccOnly: true, defCc: 74, hint: 'Leer = Pitch Bend (Standard) · sonst eigener CC' },
+  { id: 'mod-wheel', key: 'midiModWheel', label: 'Mod Wheel', continuous: true, section: 'cc', ccOnly: true, defCc: 1, hint: 'Standard: CC 1 · Löschen = unbelegt' }
+];
 
-function midiMapMatches(map, cmd, d1, d2) {
-  if (!map || map.value == null || !map.type) return false;
-  if (map.type === 'note') return cmd === 9 && d2 > 0 && (map.value | 0) === (d1 | 0);
-  if (map.type === 'cc') return cmd === 11 && d2 >= 64 && (map.value | 0) === (d1 | 0);
+const MIDI_LEARN_STATE_KEYS = Object.fromEntries(MIDI_MAP_GLOBAL_DEFS.map(d => [d.id, d.key]));
+MIDI_LEARN_STATE_KEYS['pads-toggle'] = 'midiPadsToggle';
+
+const MIDI_LEARN_LABELS = Object.fromEntries(MIDI_MAP_GLOBAL_DEFS.map(d => [d.id, d.label]));
+MIDI_LEARN_LABELS['pads-toggle'] = 'Pads on/off';
+
+const MIDI_LEARN_BTN_IDS = {};
+
+const PC_KEY_DEFAULTS = {
+  transport: ' ',
+  'transport-start': null,
+  'transport-stop': null,
+  'tap-tempo': null,
+  'transpose-up': null,
+  'transpose-down': null,
+  'drums-toggle': null,
+  'bank-up': null,
+  'bank-down': null,
+  'drum-bank-up': null,
+  'drum-bank-down': null,
+  'master-mute': null,
+  'accomp-bass': null,
+  'hold-toggle': null,
+  'pad-hold': null,
+  'pad-latch': null,
+  'sustain': null,
+  'panic': null,
+  'freeze': null,
+  'master-vol': null,
+  'reverb': null,
+  'delay': null
+};
+const PC_PAD_KEY_DEFAULTS = ['1', '2', '3', '4', 'q', 'w', 'e', 'r', 'a', 's', 'd', 'f', 'y', 'x', 'c', 'v'];
+
+function pcKeyBindId(kind, id) {
+  if (kind === 'global') return String(id);
+  if (kind === 'pad') return 'pad:' + id;
+  if (kind === 'cpm') return 'cpm:' + id;
+  return String(id);
+}
+
+function ensurePcKeyBinds() {
+  if (!state.pcKeyBinds || typeof state.pcKeyBinds !== 'object') state.pcKeyBinds = {};
+  Object.keys(PC_KEY_DEFAULTS).forEach(k => {
+    if (!(k in state.pcKeyBinds)) state.pcKeyBinds[k] = PC_KEY_DEFAULTS[k];
+  });
+  for (let i = 0; i < 16; i++) {
+    const id = 'pad:' + i;
+    if (!(id in state.pcKeyBinds)) state.pcKeyBinds[id] = PC_PAD_KEY_DEFAULTS[i] || null;
+  }
+  try { if (typeof ensureClipPlaySlots === 'function') ensureClipPlaySlots(); } catch (e) {}
+  const n = (state.clipPlaySlots && state.clipPlaySlots.length) ? state.clipPlaySlots.length : 12;
+  for (let i = 0; i < n; i++) {
+    const id = 'cpm:' + i;
+    if (!(id in state.pcKeyBinds)) state.pcKeyBinds[id] = null;
+  }
+  return state.pcKeyBinds;
+}
+
+function getPcKeyBind(kind, id) {
+  const binds = ensurePcKeyBinds();
+  const key = binds[pcKeyBindId(kind, id)];
+  return (key == null || key === '') ? null : String(key);
+}
+
+function formatPcKeyLabel(key) {
+  if (key == null || key === '') return '— keine Taste —';
+  if (key === ' ') return 'Space';
+  if (key === 'Escape') return 'Esc';
+  if (key === 'ArrowUp') return '↑';
+  if (key === 'ArrowDown') return '↓';
+  if (key === 'ArrowLeft') return '←';
+  if (key === 'ArrowRight') return '→';
+  if (key.length === 1) return key.toUpperCase();
+  return key;
+}
+
+function normalizePcKeyFromEvent(e) {
+  if (!e) return null;
+  if (e.key === 'Escape') return null; // cancel sentinel handled by caller
+  if (e.code === 'Space' || e.key === ' ') return ' ';
+  if (e.key && e.key.length === 1) return e.key.toLowerCase();
+  if (e.key && e.key !== 'Unidentified') return e.key;
+  return null;
+}
+
+function syncPadKeyMapsFromBinds() {
+  const binds = ensurePcKeyBinds();
+  const map = {};
+  const labels = [];
+  for (let i = 0; i < 16; i++) {
+    const k = binds['pad:' + i];
+    labels[i] = k ? formatPcKeyLabel(k) : '—';
+    if (k) map[String(k).toLowerCase()] = i;
+  }
+  try {
+    if (typeof PAD_KEY_MAP !== 'undefined') {
+      Object.keys(PAD_KEY_MAP).forEach(k => { delete PAD_KEY_MAP[k]; });
+      Object.assign(PAD_KEY_MAP, map);
+    }
+    if (typeof PAD_KEY_LABELS !== 'undefined' && Array.isArray(PAD_KEY_LABELS)) {
+      for (let i = 0; i < 16; i++) PAD_KEY_LABELS[i] = labels[i];
+    }
+  } catch (e) {}
+  return { map: map, labels: labels };
+}
+
+function findPcKeyBindOwner(key) {
+  if (key == null || key === '') return null;
+  const binds = ensurePcKeyBinds();
+  const needle = String(key);
+  for (const id of Object.keys(binds)) {
+    if (binds[id] != null && String(binds[id]) === needle) return id;
+  }
+  return null;
+}
+
+function setPcKeyBind(kind, id, key) {
+  const binds = ensurePcKeyBinds();
+  const bindId = pcKeyBindId(kind, id);
+  if (key != null && key !== '') {
+    const owner = findPcKeyBindOwner(key);
+    if (owner && owner !== bindId) binds[owner] = null;
+    binds[bindId] = key;
+  } else {
+    binds[bindId] = null;
+  }
+  syncPadKeyMapsFromBinds();
+  try { scheduleAutosave(); } catch (e) {}
+  return binds[bindId];
+}
+
+function clearPcKeyLearnUi() {
+  state.pcKeyLearnTarget = null;
+  document.querySelectorAll('.midi-map-pckey-learn').forEach(btn => {
+    btn.classList.remove('midi-learning');
+    btn.textContent = 'Taste';
+  });
+}
+
+function startPcKeyLearn(kind, id, toastMsg) {
+  try { clearMidiLearnUi(); } catch (e) {}
+  clearPcKeyLearnUi();
+  state.pcKeyLearnTarget = pcKeyBindId(kind, id);
+  syncPcKeyLearnButtons();
+  showToast(toastMsg || 'PC-Taste drücken (Esc = Abbruch)', 'warn');
+}
+
+function syncPcKeyLearnButtons() {
+  document.querySelectorAll('.midi-map-pckey-learn').forEach(btn => {
+    btn.classList.remove('midi-learning');
+    btn.textContent = 'Taste';
+  });
+  if (!state.pcKeyLearnTarget) return;
+  const t = state.pcKeyLearnTarget;
+  let sel = null;
+  if (t.indexOf('pad:') === 0) sel = '.midi-map-card[data-mm-kind="pad"][data-mm-id="' + t.slice(4) + '"] .midi-map-pckey-learn';
+  else if (t.indexOf('cpm:') === 0) sel = '.midi-map-card[data-mm-kind="cpm"][data-mm-id="' + t.slice(4) + '"] .midi-map-pckey-learn';
+  else sel = '.midi-map-card[data-mm-kind="global"][data-mm-id="' + t + '"] .midi-map-pckey-learn';
+  const btn = sel ? document.querySelector(sel) : null;
+  if (btn) { btn.classList.add('midi-learning'); btn.textContent = '…'; }
+}
+
+function capturePcKeyLearn(e) {
+  if (!state.pcKeyLearnTarget) return false;
+  if (e.key === 'Escape') {
+    clearPcKeyLearnUi();
+    showToast('Tasten-Learn abgebrochen', 'info');
+    return true;
+  }
+  const key = normalizePcKeyFromEvent(e);
+  if (key == null) return true;
+  const t = state.pcKeyLearnTarget;
+  let kind = 'global';
+  let id = t;
+  if (t.indexOf('pad:') === 0) { kind = 'pad'; id = t.slice(4); }
+  else if (t.indexOf('cpm:') === 0) { kind = 'cpm'; id = t.slice(4); }
+  setPcKeyBind(kind, id, key);
+  clearPcKeyLearnUi();
+  try { renderMidiMapCards(); } catch (err) {}
+  try { renderPadMatrix(); } catch (err) {}
+  showToast('Taste → ' + formatPcKeyLabel(key), 'success');
+  return true;
+}
+
+function invokePcKeyAction(bindId) {
+  if (!bindId) return false;
+  if (bindId.indexOf('pad:') === 0) {
+    const i = parseInt(bindId.slice(4), 10);
+    if (i >= 0 && i < 16) { triggerPad(i, 110); return true; }
+    return false;
+  }
+  if (bindId.indexOf('cpm:') === 0) {
+    const i = parseInt(bindId.slice(4), 10);
+    const slot = (state.clipPlaySlots || [])[i];
+    if (slot && typeof triggerClipPlaySlot === 'function') {
+      triggerClipPlaySlot(slot, i);
+      return true;
+    }
+    return false;
+  }
+  switch (bindId) {
+    case 'transport':
+      if (state.isPlaying) stopPlayback();
+      else togglePlay();
+      return true;
+    case 'transport-start':
+      if (!state.isPlaying) togglePlay();
+      return true;
+    case 'transport-stop':
+      if (state.isPlaying) stopPlayback();
+      return true;
+    case 'tap-tempo':
+      if (typeof onTapTempo === 'function') onTapTempo();
+      return true;
+    case 'transpose-up':
+      if (typeof transposeAll === 'function') transposeAll(1);
+      return true;
+    case 'transpose-down':
+      if (typeof transposeAll === 'function') transposeAll(-1);
+      return true;
+    case 'drums-toggle':
+      if (typeof toggleDrumsFromMidi === 'function') toggleDrumsFromMidi();
+      return true;
+    case 'bank-up':
+      switchLiveBank(((state.activeLiveBank | 0) + 1) % 4);
+      return true;
+    case 'bank-down':
+      switchLiveBank(((state.activeLiveBank | 0) + 3) % 4);
+      return true;
+    case 'drum-bank-up':
+      if (typeof switchDrumBank === 'function' && typeof getDrumConfig === 'function') {
+        switchDrumBank(((getDrumConfig().activeBank | 0) + 1) % 4);
+      }
+      return true;
+    case 'drum-bank-down':
+      if (typeof switchDrumBank === 'function' && typeof getDrumConfig === 'function') {
+        switchDrumBank(((getDrumConfig().activeBank | 0) + 3) % 4);
+      }
+      return true;
+    case 'master-mute':
+      if (typeof toggleMasterMuteFromMidi === 'function') toggleMasterMuteFromMidi();
+      return true;
+    case 'accomp-bass':
+      if (typeof toggleAccompBassFromMidi === 'function') toggleAccompBassFromMidi();
+      return true;
+    case 'hold-toggle':
+      if (typeof toggleKbHoldFromMidi === 'function') toggleKbHoldFromMidi();
+      return true;
+    case 'pad-hold':
+      if (typeof togglePadHoldFromMidi === 'function') togglePadHoldFromMidi();
+      return true;
+    case 'pad-latch':
+      if (typeof togglePadLatchFromMidi === 'function') togglePadLatchFromMidi();
+      return true;
+    case 'sustain':
+      if (typeof toggleKbSustainFromMidi === 'function') toggleKbSustainFromMidi();
+      return true;
+    case 'panic':
+      if (typeof triggerPanicFromMidi === 'function') triggerPanicFromMidi();
+      return true;
+    case 'freeze':
+      if (typeof toggleFreezeFromMidi === 'function') toggleFreezeFromMidi();
+      return true;
+    case 'master-vol':
+    case 'reverb':
+    case 'delay':
+    case 'pitch-wheel':
+    case 'mod-wheel':
+      return false;
+    default:
+      return false;
+  }
+}
+
+function applyReverbFromMidi(ccVal) {
+  const pct = Math.round((Math.max(0, Math.min(127, ccVal | 0)) / 127) * 100);
+  try {
+    if (typeof AudioService !== 'undefined' && typeof AudioService.setReverb === 'function') {
+      AudioService.setReverb(pct);
+    } else {
+      state.fxReverb = pct;
+      try { if (typeof initAudio === 'function') initAudio(); } catch (e) {}
+      const RT = (typeof FX_REV_TYPES !== 'undefined' && FX_REV_TYPES[state.fxReverbPreset || 'hall']) || { wet: 0.55 };
+      if (typeof fxReverbSend !== 'undefined' && fxReverbSend) {
+        fxReverbSend.gain.value = (pct / 100) * (RT.wet != null ? RT.wet : 0.55);
+      }
+      const el = document.getElementById('input-reverb');
+      const lab = document.getElementById('val-reverb');
+      if (el && document.activeElement !== el) el.value = String(pct);
+      if (lab) lab.textContent = pct + '%';
+    }
+  } catch (e) {}
+  const m = document.getElementById('mix-reverb-vol');
+  const mv = document.getElementById('mix-reverb-vol-val');
+  if (m && document.activeElement !== m) m.value = String(pct);
+  if (mv) mv.textContent = pct + '%';
+  try { scheduleAutosave(); } catch (e) {}
+}
+
+function applyDelayFromMidi(ccVal) {
+  const pct = Math.round((Math.max(0, Math.min(127, ccVal | 0)) / 127) * 100);
+  try {
+    if (typeof AudioService !== 'undefined' && typeof AudioService.setDelay === 'function') {
+      AudioService.setDelay(pct);
+    } else {
+      state.fxDelay = pct;
+      try { if (typeof initAudio === 'function') initAudio(); } catch (e) {}
+      if (typeof fxDelaySend !== 'undefined' && fxDelaySend) fxDelaySend.gain.value = (pct / 100) * 0.8;
+      const el = document.getElementById('input-delay');
+      const lab = document.getElementById('val-delay');
+      if (el && document.activeElement !== el) el.value = String(pct);
+      if (lab) lab.textContent = pct + '%';
+    }
+  } catch (e) {}
+  const m = document.getElementById('mix-delay-vol');
+  const mv = document.getElementById('mix-delay-vol-val');
+  if (m && document.activeElement !== m) m.value = String(pct);
+  if (mv) mv.textContent = pct + '%';
+  try { scheduleAutosave(); } catch (e) {}
+}
+
+function handlePcKeyBindingEvent(e) {
+  if (state.pcKeyLearnTarget) {
+    if (capturePcKeyLearn(e)) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    return true;
+  }
+  if (state.pcKeyboardEnabled === false) return false;
+  const tag = (e.target && e.target.tagName) ? e.target.tagName : '';
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'BUTTON') return false;
+  if (e.target && e.target.isContentEditable) return false;
+  if (e.ctrlKey || e.metaKey || e.altKey) return false;
+  const key = normalizePcKeyFromEvent(e);
+  if (key == null) return false;
+  const owner = findPcKeyBindOwner(key);
+  if (!owner) return false;
+  if (e.repeat) {
+    e.preventDefault();
+    return true;
+  }
+  e.preventDefault();
+  invokePcKeyAction(owner);
+  return true;
+}
+
+function normalizeMidiMap(map) {
+  if (!map || map.value == null || !map.type) return null;
+  const out = { type: map.type, value: map.value | 0 };
+  if (out.type === 'cc') {
+    out.ccVal = (map.ccVal != null && map.ccVal >= 0) ? (map.ccVal | 0) : 64;
+  }
+  if (out.type === 'prog') {
+    out.msb = (map.msb != null) ? (map.msb | 0) : -1;
+    out.lsb = (map.lsb != null) ? (map.lsb | 0) : -1;
+    if (out.msb < -1) out.msb = -1;
+    if (out.lsb < -1) out.lsb = -1;
+    if (out.msb > 127) out.msb = 127;
+    if (out.lsb > 127) out.lsb = 127;
+  }
+  return out;
+}
+
+function midiMapMatches(map, cmd, d1, d2, opts) {
+  const m = normalizeMidiMap(map);
+  if (!m) return false;
+  const continuous = !!(opts && opts.continuous);
+  if (m.type === 'note') return cmd === 9 && d2 > 0 && (m.value | 0) === (d1 | 0);
+  if (m.type === 'cc') {
+    if (cmd !== 11 || (m.value | 0) !== (d1 | 0)) return false;
+    if (continuous) return true;
+    const thr = (m.ccVal != null) ? (m.ccVal | 0) : 64;
+    return (d2 | 0) >= thr;
+  }
+  if (m.type === 'prog') {
+    if (cmd !== 12 || (m.value | 0) !== (d1 | 0)) return false;
+    const curMsb = (opts && opts.msb != null) ? (opts.msb | 0) : (state._cpBankMsb != null ? (state._cpBankMsb | 0) : null);
+    const curLsb = (opts && opts.lsb != null) ? (opts.lsb | 0) : (state._cpBankLsb != null ? (state._cpBankLsb | 0) : null);
+    if (m.msb != null && m.msb >= 0 && curMsb != null && (m.msb | 0) !== (curMsb | 0)) return false;
+    if (m.lsb != null && m.lsb >= 0 && curLsb != null && (m.lsb | 0) !== (curLsb | 0)) return false;
+    return true;
+  }
   return false;
 }
 
 function formatMidiMapLabel(map) {
-  if (!map || map.value == null) return '— nicht belegt —';
-  if (map.type === 'note') return 'Note ' + midiNoteToName(map.value) + ' (' + map.value + ')';
-  if (map.type === 'cc') return 'CC ' + map.value;
+  const m = normalizeMidiMap(map);
+  if (!m) return '— nicht belegt —';
+  if (m.type === 'note') return 'Note ' + midiNoteToName(m.value) + ' (' + m.value + ')';
+  if (m.type === 'cc') return 'CC ' + m.value + ' ≥' + ((m.ccVal != null) ? m.ccVal : 64);
+  if (m.type === 'prog') {
+    let s = 'PC ' + ((m.value | 0) + 1);
+    if (m.msb != null && m.msb >= 0) s += ' MSB' + m.msb;
+    if (m.lsb != null && m.lsb >= 0) s += ' LSB' + m.lsb;
+    return s;
+  }
   return '— nicht belegt —';
+}
+
+function midiValueOptionsHtml(type, selected) {
+  const sel = selected != null ? (selected | 0) : -1;
+  let html = '';
+  for (let i = 0; i <= 127; i++) {
+    let label;
+    if (type === 'note') label = midiNoteToName(i) + ' (' + i + ')';
+    else if (type === 'prog') label = 'PC ' + (i + 1) + ' (' + i + ')';
+    else label = 'CC ' + i;
+    html += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + label + '</option>';
+  }
+  return html;
+}
+
+function midiCcValOptionsHtml(selected) {
+  const sel = selected != null ? (selected | 0) : 64;
+  let html = '';
+  for (let i = 0; i <= 127; i++) {
+    html += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + i + '</option>';
+  }
+  return html;
+}
+
+function midiBankSelectOptionsHtml(selected) {
+  const sel = (selected != null) ? (selected | 0) : -1;
+  let html = '<option value="-1"' + (sel < 0 ? ' selected' : '') + '>— egal —</option>';
+  for (let i = 0; i <= 127; i++) {
+    html += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + i + '</option>';
+  }
+  return html;
+}
+
+/** MIDI Out: immer MSB (CC0) → LSB (CC32) → Program Change */
+function sendMidiProgramChange(portId, channel, prog, msb, lsb, timestampMs) {
+  if (!portId || portId === 'none') return false;
+  const ch = ((Math.max(1, channel | 0) - 1) & 0x0f);
+  const p = Math.max(0, Math.min(127, prog | 0));
+  let ok = true;
+  if (msb != null && (msb | 0) >= 0) {
+    ok = midiSendRaw(portId, [0xB0 | ch, 0, (msb | 0) & 0x7f], timestampMs) && ok;
+  }
+  if (lsb != null && (lsb | 0) >= 0) {
+    ok = midiSendRaw(portId, [0xB0 | ch, 32, (lsb | 0) & 0x7f], timestampMs) && ok;
+  }
+  ok = midiSendRaw(portId, [0xC0 | ch, p], timestampMs) && ok;
+  return ok;
+}
+
+function getPadMidiMap(pad) {
+  if (!pad) return null;
+  const t = pad.midiTriggerType || 'note';
+  if (t === 'cc') {
+    if (pad.midiCC == null) return null;
+    return normalizeMidiMap({ type: 'cc', value: pad.midiCC | 0, ccVal: pad.midiCCVal != null ? pad.midiCCVal : 64 });
+  }
+  if (t === 'prog') {
+    if (pad.midiProg == null) return null;
+    return normalizeMidiMap({
+      type: 'prog',
+      value: pad.midiProg | 0,
+      msb: pad.midiProgMsb != null ? pad.midiProgMsb : -1,
+      lsb: pad.midiProgLsb != null ? pad.midiProgLsb : -1
+    });
+  }
+  return pad.midiNote == null ? null : normalizeMidiMap({ type: 'note', value: pad.midiNote | 0 });
+}
+
+function setPadMidiMap(pad, map) {
+  if (!pad) return;
+  const m = normalizeMidiMap(map);
+  if (!m) {
+    pad.midiTriggerType = 'note';
+    pad.midiNote = null;
+    pad.midiCC = null;
+    pad.midiCCVal = 64;
+    pad.midiProg = null;
+    pad.midiProgMsb = -1;
+    pad.midiProgLsb = -1;
+    return;
+  }
+  pad.midiTriggerType = m.type;
+  if (m.type === 'cc') {
+    pad.midiCC = m.value | 0;
+    pad.midiCCVal = m.ccVal != null ? (m.ccVal | 0) : 64;
+  } else if (m.type === 'prog') {
+    pad.midiProg = m.value | 0;
+    pad.midiProgMsb = m.msb != null ? (m.msb | 0) : -1;
+    pad.midiProgLsb = m.lsb != null ? (m.lsb | 0) : -1;
+  } else {
+    pad.midiNote = m.value | 0;
+    pad.midiTriggerType = 'note';
+  }
+}
+
+function getCpmMidiMap(slot) {
+  if (!slot) return null;
+  const t = slot.triggerType || 'note';
+  if (t === 'cc') {
+    if (slot.cc == null) return null;
+    return normalizeMidiMap({ type: 'cc', value: slot.cc | 0, ccVal: slot.ccVal != null ? slot.ccVal : 64 });
+  }
+  if (t === 'prog') {
+    if (slot.prog == null) return null;
+    return normalizeMidiMap({
+      type: 'prog',
+      value: slot.prog | 0,
+      msb: slot.progMsb != null ? slot.progMsb : -1,
+      lsb: slot.progLsb != null ? slot.progLsb : -1
+    });
+  }
+  return slot.note == null ? null : normalizeMidiMap({ type: 'note', value: slot.note | 0 });
+}
+
+function setCpmMidiMap(slot, map) {
+  if (!slot) return;
+  const m = normalizeMidiMap(map);
+  if (!m) {
+    slot.triggerType = 'note';
+    slot.note = null;
+    slot.cc = null;
+    slot.ccVal = 64;
+    slot.prog = null;
+    slot.progMsb = -1;
+    slot.progLsb = -1;
+    return;
+  }
+  slot.triggerType = m.type;
+  if (m.type === 'cc') {
+    slot.cc = m.value | 0;
+    slot.ccVal = m.ccVal != null ? (m.ccVal | 0) : 64;
+  } else if (m.type === 'prog') {
+    slot.prog = m.value | 0;
+    slot.progMsb = m.msb != null ? (m.msb | 0) : -1;
+    slot.progLsb = m.lsb != null ? (m.lsb | 0) : -1;
+  } else {
+    slot.note = m.value | 0;
+    slot.triggerType = 'note';
+  }
+}
+
+function midiMapExtraFieldsHtml(type, map, continuous, ccOnly) {
+  if (ccOnly) return '<div class="midi-map-extra is-empty" data-mm-extra="none"></div>';
+  if (type === 'cc') {
+    const cv = (map && map.ccVal != null) ? (map.ccVal | 0) : 64;
+    return (
+      '<div class="midi-map-extra" data-mm-extra="cc">' +
+        '<label class="midi-map-extra-lab">CC-Wert' + (continuous ? ' <span class="midi-map-hint">(Learn)</span>' : ' <span class="midi-map-hint">(≥)</span>') + '</label>' +
+        '<select class="midi-map-value" data-mm-act="ccVal" title="CC-Wert / Schwellwert">' + midiCcValOptionsHtml(cv) + '</select>' +
+      '</div>'
+    );
+  }
+  if (type === 'prog') {
+    const msb = (map && map.msb != null) ? (map.msb | 0) : -1;
+    const lsb = (map && map.lsb != null) ? (map.lsb | 0) : -1;
+    return (
+      '<div class="midi-map-extra midi-map-extra-prog" data-mm-extra="prog">' +
+        '<div class="midi-map-extra-col">' +
+          '<label class="midi-map-extra-lab">MSB</label>' +
+          '<select class="midi-map-value" data-mm-act="msb" title="Bank Select MSB (CC 0)">' + midiBankSelectOptionsHtml(msb) + '</select>' +
+        '</div>' +
+        '<div class="midi-map-extra-col">' +
+          '<label class="midi-map-extra-lab">LSB</label>' +
+          '<select class="midi-map-value" data-mm-act="lsb" title="Bank Select LSB (CC 32)">' + midiBankSelectOptionsHtml(lsb) + '</select>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+  return '<div class="midi-map-extra is-empty" data-mm-extra="none"></div>';
+}
+
+function readMidiMapFromCardControls(card) {
+  const typeSel = card.querySelector('[data-mm-act="type"]');
+  const valSel = card.querySelector('[data-mm-act="value"]');
+  if (!typeSel || !valSel) return null;
+  const type = typeSel.value === 'cc' ? 'cc' : (typeSel.value === 'prog' ? 'prog' : 'note');
+  const value = parseInt(valSel.value, 10);
+  if (!(value >= 0 && value <= 127)) return null;
+  const map = { type: type, value: value };
+  if (type === 'cc') {
+    const cv = card.querySelector('[data-mm-act="ccVal"]');
+    map.ccVal = cv ? (parseInt(cv.value, 10) | 0) : 64;
+  }
+  if (type === 'prog') {
+    const msbEl = card.querySelector('[data-mm-act="msb"]');
+    const lsbEl = card.querySelector('[data-mm-act="lsb"]');
+    map.msb = msbEl ? (parseInt(msbEl.value, 10) | 0) : -1;
+    map.lsb = lsbEl ? (parseInt(lsbEl.value, 10) | 0) : -1;
+  }
+  return normalizeMidiMap(map);
+}
+
+function midiMapCardHtml(kind, id, label, map, opts) {
+  const m = normalizeMidiMap(map);
+  const continuous = !!(opts && opts.continuous);
+  const ccOnly = !!(opts && opts.ccOnly);
+  const type = ccOnly ? 'cc' : ((m && m.type) || 'note');
+  const val = (m && m.value != null) ? (m.value | 0) : (type === 'cc' ? ((opts && opts.defCc != null) ? opts.defCc : 1) : 36);
+  const bound = !!(m && m.value != null);
+  const pcKey = getPcKeyBind(kind, id);
+  const pcBound = !!pcKey;
+  const typeSelHtml = ccOnly
+    ? '<select class="midi-map-type" data-mm-act="type" title="Typ"><option value="cc" selected>CC</option></select>'
+    : ('<select class="midi-map-type" data-mm-act="type" title="Typ">' +
+        '<option value="note"' + (type === 'note' ? ' selected' : '') + '>Note</option>' +
+        '<option value="cc"' + (type === 'cc' ? ' selected' : '') + '>CC</option>' +
+        '<option value="prog"' + (type === 'prog' ? ' selected' : '') + '>Prog</option>' +
+      '</select>');
+  return (
+    '<div class="midi-map-card' + (bound ? ' is-bound' : '') + '" data-mm-kind="' + kind + '" data-mm-id="' + id + '"' + (continuous ? ' data-mm-continuous="1"' : '') + (ccOnly ? ' data-mm-cconly="1"' : '') + '>' +
+      '<div class="midi-map-card-top">' +
+        '<span class="midi-map-card-title">' + label + '</span>' +
+        (continuous ? '<span class="midi-map-card-badge">CC Cont.</span>' : '') +
+      '</div>' +
+      '<div class="midi-map-card-row">' +
+        typeSelHtml +
+        '<select class="midi-map-value" data-mm-act="value" title="CC-Nr">' + midiValueOptionsHtml(type, val) + '</select>' +
+      '</div>' +
+      midiMapExtraFieldsHtml(type, m, continuous, ccOnly) +
+      '<div class="midi-map-card-actions">' +
+        '<button type="button" class="midi-map-btn midi-map-learn" data-mm-act="learn">Learn</button>' +
+        '<button type="button" class="midi-map-btn midi-map-clear" data-mm-act="clear">Löschen</button>' +
+      '</div>' +
+      '<div class="midi-map-card-status">' + formatMidiMapLabel(m) + '</div>' +
+      (opts && opts.hint ? '<div class="midi-map-hint" title="' + String(opts.hint).replace(/"/g, '&quot;') + '">' + opts.hint + '</div>' : '') +
+      (ccOnly ? '' :
+      '<div class="midi-map-pckey">' +
+        '<span class="midi-map-pckey-lab">PC-Taste</span>' +
+        '<span class="midi-map-pckey-val' + (pcBound ? '' : ' is-empty') + '">' + formatPcKeyLabel(pcKey) + '</span>' +
+        '<button type="button" class="midi-map-btn midi-map-pckey-learn" data-mm-act="pckey-learn" title="PC-Taste anlernen">Taste</button>' +
+        '<button type="button" class="midi-map-btn midi-map-pckey-clear" data-mm-act="pckey-clear" title="PC-Taste löschen">×</button>' +
+      '</div>') +
+    '</div>'
+  );
+}
+
+function renderMidiMapCards() {
+  const root = document.getElementById('midi-map-cards-root');
+  if (!root) return;
+  try { ensurePcKeyBinds(); syncPadKeyMapsFromBinds(); } catch (e) {}
+  try { syncWheelMapsFromKb(); } catch (e) {}
+  let html = '<div class="midi-map-section"><div class="midi-map-section-h">Transport &amp; Steuerung</div><div class="midi-map-grid">';
+  MIDI_MAP_GLOBAL_DEFS.filter(d => (d.section || 'control') === 'control').forEach(def => {
+    html += midiMapCardHtml('global', def.id, def.label, state[def.key], { continuous: !!def.continuous, ccOnly: !!def.ccOnly });
+  });
+  html += '</div></div>';
+
+  html += '<div class="midi-map-section"><div class="midi-map-section-h">CC Controller</div><div class="midi-map-grid">';
+  MIDI_MAP_GLOBAL_DEFS.filter(d => d.section === 'cc').forEach(def => {
+    html += midiMapCardHtml("global", def.id, def.label, state[def.key], { continuous: !!def.continuous, ccOnly: !!def.ccOnly, defCc: def.defCc, hint: def.hint });
+  });
+  html += '</div></div>';
+
+  html += '<div class="midi-map-section"><div class="midi-map-section-h">Pads 1–16</div><div class="midi-map-grid">';
+  for (let i = 0; i < 16; i++) {
+    const pad = (state.pads || [])[i];
+    html += midiMapCardHtml('pad', String(i), 'Pad ' + (i + 1), getPadMidiMap(pad));
+  }
+  html += '</div></div>';
+
+  try { if (typeof ensureClipPlaySlots === 'function') ensureClipPlaySlots(); } catch (e) {}
+  const slots = state.clipPlaySlots || [];
+  html += '<div class="midi-map-section"><div class="midi-map-section-h">CPM Karten</div><div class="midi-map-grid">';
+  for (let i = 0; i < slots.length; i++) {
+    html += midiMapCardHtml('cpm', String(i), 'CPM' + (i + 1), getCpmMidiMap(slots[i]));
+  }
+  html += '</div></div>';
+  root.innerHTML = html;
+  syncMidiMapLearnButtons();
+  syncPcKeyLearnButtons();
 }
 
 function updateMidiBankLabels() {
@@ -1637,6 +2361,24 @@ function updateMidiBankLabels() {
   set('midi-drum-bank-up-label', state.midiDrumBankUp);
   set('midi-drum-bank-down-label', state.midiDrumBankDown);
   set('midi-drums-toggle-label', state.midiDrumsToggle);
+  try { renderMidiMapCards(); } catch (e) {}
+}
+
+function syncMidiMapLearnButtons() {
+  document.querySelectorAll('.midi-map-card .midi-map-learn').forEach(btn => {
+    btn.classList.remove('midi-learning');
+    btn.textContent = 'Learn';
+  });
+  if (!state.midiLearnMode || state.midiLearnTarget == null) return;
+  const t = state.midiLearnTarget;
+  let sel = null;
+  if (typeof t === 'number') sel = '.midi-map-card[data-mm-kind="pad"][data-mm-id="' + t + '"] .midi-map-learn';
+  else if (typeof t === 'string' && t.indexOf('cpm:') === 0) sel = '.midi-map-card[data-mm-kind="cpm"][data-mm-id="' + t.slice(4) + '"] .midi-map-learn';
+  else if (typeof t === 'string') sel = '.midi-map-card[data-mm-kind="global"][data-mm-id="' + t + '"] .midi-map-learn';
+  if (sel) {
+    const btn = document.querySelector(sel);
+    if (btn) { btn.classList.add('midi-learning'); btn.textContent = '…'; }
+  }
 }
 
 function clearMidiLearnUi() {
@@ -1644,19 +2386,229 @@ function clearMidiLearnUi() {
   state.midiLearnTarget = null;
   document.getElementById('btn-pad-learn-mode')?.classList.remove('midi-learning');
   document.getElementById('btn-single-pad-learn')?.classList.remove('midi-learning');
-  Object.values(MIDI_LEARN_BTN_IDS).forEach(id => document.getElementById(id)?.classList.remove('midi-learning'));
+  try { syncMidiMapLearnButtons(); } catch (e) {}
 }
 
 function startMidiLearn(target, toastMsg) {
+  try { clearPcKeyLearnUi(); } catch (e) {}
   clearMidiLearnUi();
   state.midiLearnMode = true;
   state.midiLearnTarget = target;
-  if (MIDI_LEARN_BTN_IDS[target]) document.getElementById(MIDI_LEARN_BTN_IDS[target])?.classList.add('midi-learning');
-  else {
+  if (typeof target === 'number') {
     document.getElementById('btn-pad-learn-mode')?.classList.add('midi-learning');
     document.getElementById('btn-single-pad-learn')?.classList.add('midi-learning');
   }
-  showToast(toastMsg || 'MIDI Learn: Note oder CC senden', 'warn');
+  try { syncMidiMapLearnButtons(); } catch (e) {}
+  showToast(toastMsg || 'MIDI Learn: Note, CC oder Prog (MSB→LSB→PC) senden', 'warn');
+}
+
+function applyMidiMapLearnCapture(learnTarget, type, value, extra) {
+  const raw = { type: type, value: value | 0 };
+  if (type === 'cc') raw.ccVal = (extra && extra.ccVal != null) ? (extra.ccVal | 0) : 64;
+  if (type === 'prog') {
+    raw.msb = (extra && extra.msb != null) ? (extra.msb | 0) : -1;
+    raw.lsb = (extra && extra.lsb != null) ? (extra.lsb | 0) : -1;
+  }
+  const map = normalizeMidiMap(raw);
+  const mapKey = MIDI_LEARN_STATE_KEYS[learnTarget];
+  if (mapKey) {
+    state[mapKey] = map;
+    if (mapKey === 'midiPitchWheel' || mapKey === 'midiModWheel') {
+      try { syncWheelMapsFromGlobalState(); } catch (e) {}
+    }
+    clearMidiLearnUi();
+    updateMidiBankLabels();
+    try { scheduleAutosave(); } catch (e) {}
+    showToast((MIDI_LEARN_LABELS[learnTarget] || learnTarget) + ' → ' + formatMidiMapLabel(map), 'success');
+    return true;
+  }
+  if (typeof learnTarget === 'number') {
+    const pad = state.pads[learnTarget];
+    if (pad) {
+      setPadMidiMap(pad, map);
+      clearMidiLearnUi();
+      try { updatePadInspector(); } catch (e) {}
+      try { renderPadMatrix(); } catch (e) {}
+      updateMidiBankLabels();
+      try { scheduleAutosave(); } catch (e) {}
+      showToast('Pad ' + (learnTarget + 1) + ' → ' + formatMidiMapLabel(map), 'success');
+      return true;
+    }
+  }
+  if (typeof learnTarget === 'string' && learnTarget.indexOf('cpm:') === 0) {
+    const i = parseInt(learnTarget.slice(4), 10);
+    const slot = (state.clipPlaySlots || [])[i];
+    if (slot) {
+      setCpmMidiMap(slot, map);
+      clearMidiLearnUi();
+      try { renderClipPlaySlots(); } catch (e) {}
+      updateMidiBankLabels();
+      try { scheduleAutosave(); } catch (e) {}
+      showToast('CPM' + (i + 1) + ' → ' + formatMidiMapLabel(map), 'success');
+      return true;
+    }
+  }
+  return false;
+}
+
+function readMidiMapFromCard(card) {
+  const kind = card.getAttribute('data-mm-kind');
+  const id = card.getAttribute('data-mm-id');
+  if (kind === 'global') {
+    const def = MIDI_MAP_GLOBAL_DEFS.find(d => d.id === id);
+    return def ? state[def.key] : null;
+  }
+  if (kind === 'pad') return getPadMidiMap((state.pads || [])[+id]);
+  if (kind === 'cpm') return getCpmMidiMap((state.clipPlaySlots || [])[+id]);
+  return null;
+}
+
+/* Pitch/Mod Wheel: neue Karten schreiben die klassischen KB-Einstellungen
+   (kbPitchMode/kbPitchCC/kbModCC) weiter, damit Sende-Logik und Speicherung
+   unverändert bleiben. Leere Pitch-Karte = Pitch Bend (Standard). */
+function syncWheelMapsFromGlobalState() {
+  const pm = normalizeMidiMap(state.midiPitchWheel);
+  if (pm && pm.type === 'cc') {
+    state.kbPitchMode = 'cc';
+    state.kbPitchCC = Math.max(0, Math.min(127, pm.value | 0));
+  } else if (!pm) {
+    state.kbPitchMode = 'bend';
+  }
+  const mm = normalizeMidiMap(state.midiModWheel);
+  if (mm && mm.type === 'cc') {
+    state.kbModCC = Math.max(0, Math.min(127, mm.value | 0));
+  } else if (!mm) {
+    // Karte gelöscht → wirklich unbelegt (nicht wieder CC 1 erzwingen)
+    state.kbModCC = null;
+  }
+  try { if (window.__syncKbWheelTitles) window.__syncKbWheelTitles(); } catch (e) {}
+}
+
+function syncWheelMapsFromKb() {
+  state.midiPitchWheel = (state.kbPitchMode === 'cc')
+    ? { type: 'cc', value: Math.max(0, Math.min(127, (state.kbPitchCC != null ? state.kbPitchCC : 1) | 0)), ccVal: 64 }
+    : null;
+  // Mod Wheel: null/negativ = bewusst gelöscht, Karte bleibt leer
+  if (state.kbModCC == null || state.kbModCC < 0) {
+    state.midiModWheel = null;
+  } else {
+    state.midiModWheel = {
+      type: 'cc',
+      value: Math.max(0, Math.min(127, state.kbModCC | 0)),
+      ccVal: 64
+    };
+  }
+}
+
+function writeMidiMapToCard(card, map) {
+  const kind = card.getAttribute('data-mm-kind');
+  const id = card.getAttribute('data-mm-id');
+  if (kind === 'global') {
+    const def = MIDI_MAP_GLOBAL_DEFS.find(d => d.id === id);
+    if (def) {
+      state[def.key] = map;
+      if (def.id === 'pitch-wheel' || def.id === 'mod-wheel') {
+        try { syncWheelMapsFromGlobalState(); } catch (e) {}
+        try { scheduleAutosave(); } catch (e) {}
+      }
+    }
+  } else if (kind === 'pad') {
+    setPadMidiMap((state.pads || [])[+id], map);
+    try { updatePadInspector(); } catch (e) {}
+    try { renderPadMatrix(); } catch (e) {}
+  } else if (kind === 'cpm') {
+    setCpmMidiMap((state.clipPlaySlots || [])[+id], map);
+    try { renderClipPlaySlots(); } catch (e) {}
+  }
+}
+
+function setupMidiMapCards() {
+  const root = document.getElementById('midi-map-cards-root');
+  if (!root || root.dataset.wired === '1') {
+    try { renderMidiMapCards(); } catch (e) {}
+    return;
+  }
+  root.dataset.wired = '1';
+  root.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-mm-act]');
+    if (!btn || !root.contains(btn)) return;
+    const card = btn.closest('.midi-map-card');
+    if (!card) return;
+    const act = btn.getAttribute('data-mm-act');
+    const kind = card.getAttribute('data-mm-kind');
+    const id = card.getAttribute('data-mm-id');
+    if (act === 'learn') {
+      e.preventDefault();
+      if (kind === 'global') startMidiLearn(id, (MIDI_LEARN_LABELS[id] || id) + ': Note, CC oder Prog senden');
+      else if (kind === 'pad') startMidiLearn(+id, 'Pad ' + (+id + 1) + ': Note, CC oder Prog senden');
+      else if (kind === 'cpm') {
+        startMidiLearn('cpm:' + id, 'CPM' + (+id + 1) + ': Note, CC oder Prog senden');
+        try { if (typeof startClipPlayLearn === 'function') { /* keep dual path off; unified learn */ } } catch (err) {}
+      }
+      return;
+    }
+    if (act === 'clear') {
+      e.preventDefault();
+      writeMidiMapToCard(card, null);
+      clearMidiLearnUi();
+      updateMidiBankLabels();
+      try { scheduleAutosave(); } catch (err) {}
+      showToast((card.querySelector('.midi-map-card-title')?.textContent || 'Mapping') + ' gelöscht', 'info');
+      return;
+    }
+    if (act === 'pckey-learn') {
+      e.preventDefault();
+      const title = card.querySelector('.midi-map-card-title')?.textContent || 'Funktion';
+      startPcKeyLearn(kind, id, title + ': PC-Taste drücken (Esc = Abbruch)');
+      return;
+    }
+    if (act === 'pckey-clear') {
+      e.preventDefault();
+      setPcKeyBind(kind, id, null);
+      clearPcKeyLearnUi();
+      try { renderMidiMapCards(); } catch (err) {}
+      try { renderPadMatrix(); } catch (err) {}
+      showToast('PC-Taste gelöscht', 'info');
+    }
+  });
+  root.addEventListener('change', (e) => {
+    const el = e.target;
+    if (!el || !el.getAttribute) return;
+    const act = el.getAttribute('data-mm-act');
+    if (act !== 'type' && act !== 'value' && act !== 'ccVal' && act !== 'msb' && act !== 'lsb') return;
+    const card = el.closest('.midi-map-card');
+    if (!card) return;
+    const typeSel = card.querySelector('[data-mm-act="type"]');
+    const valSel = card.querySelector('[data-mm-act="value"]');
+    if (!typeSel || !valSel) return;
+    const type = typeSel.value === 'cc' ? 'cc' : (typeSel.value === 'prog' ? 'prog' : 'note');
+    const continuous = card.getAttribute('data-mm-continuous') === '1';
+    const ccOnly = card.getAttribute('data-mm-cconly') === '1';
+    if (act === 'type') {
+      const prev = readMidiMapFromCard(card);
+      const keep = (prev && prev.value != null) ? (prev.value | 0) : (type === 'cc' ? 1 : 36);
+      valSel.innerHTML = midiValueOptionsHtml(type, keep);
+      valSel.value = String(keep);
+      const extraHost = card.querySelector('[data-mm-extra]') || card.querySelector('.midi-map-extra');
+      const tmpMap = prev ? Object.assign({}, prev, { type: type, value: keep }) : { type: type, value: keep, ccVal: 64, msb: -1, lsb: -1 };
+      const extraHtml = midiMapExtraFieldsHtml(type, tmpMap, continuous, ccOnly);
+      if (extraHost) {
+        const wrap = document.createElement('div');
+        wrap.innerHTML = extraHtml;
+        extraHost.replaceWith(wrap.firstChild);
+      } else {
+        valSel.parentElement.insertAdjacentHTML('afterend', extraHtml);
+      }
+    }
+    const map = readMidiMapFromCardControls(card);
+    if (!map) return;
+    writeMidiMapToCard(card, map);
+    try { scheduleAutosave(); } catch (err) {}
+    const st = card.querySelector('.midi-map-card-status');
+    if (st) st.textContent = formatMidiMapLabel(map);
+    card.classList.add('is-bound');
+  });
+  renderMidiMapCards();
 }
 
 function toggleKbHoldFromMidi() {
@@ -1679,6 +2631,57 @@ function toggleKbHoldFromMidi() {
     try { stopAllKbHolds(); } catch (e) {}
   }
   showToast(state.kbHold ? 'Hold AN – Keyboard & Pads' : 'Hold AUS', 'info');
+}
+
+function toggleKbSustainFromMidi() {
+  state.kbSustain = !state.kbSustain;
+  if (!state.kbSustain) {
+    try { if (typeof stopAllKbSustains === 'function') stopAllKbSustains(); } catch (e) {}
+  }
+  const s = document.getElementById('btn-kb-sustain');
+  if (s) {
+    s.className = state.kbSustain ?
+      'px-2 py-1 rounded bg-emerald-500/30 text-emerald-100 text-[11px] font-mono border border-emerald-400/60 transition' :
+      'px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-mono border border-slate-700 transition';
+  }
+  showToast(state.kbSustain ? 'Sustain AN – Noten klingen weiter (Haltepedal)' : 'Sustain AUS', 'info');
+}
+
+function triggerPanicFromMidi() {
+  try { if (typeof initAudio === 'function') initAudio(); } catch (e) {}
+  try { if (typeof panicAudio === 'function') panicAudio(); } catch (e) {}
+  showToast('PANIC', 'warn');
+}
+
+function toggleFreezeFromMidi() {
+  try { if (typeof initAudio === 'function') initAudio(); } catch (e) {}
+  const next = !state.delayFrozen;
+  try { if (typeof setDelayFreeze === 'function') setDelayFreeze(next); } catch (e) {}
+  showToast(next ? 'Freeze AN' : 'Freeze AUS', 'info');
+}
+
+/* PAD HOLD / PAD LATCH: gemeinsame Toggle-Logik für Buttons, MIDI und PC-Tasten.
+   Die Button-Optik updated app.js über window.__updatePadLatchHoldButtons. */
+function togglePadHoldFromMidi() {
+  state.padHold = !state.padHold;
+  if (state.padHold) state.padLatch = false;
+  else {
+    try { if (typeof stopPadHolds === 'function') stopPadHolds(); } catch (e) {}
+    try { if (typeof arpLatchState !== 'undefined' && arpLatchState && arpLatchState.fromGlobalHold && typeof stopArpLatch === 'function') stopArpLatch(); } catch (e) {}
+  }
+  try { if (window.__updatePadLatchHoldButtons) window.__updatePadLatchHoldButtons(); } catch (e) {}
+  showToast(state.padHold ? 'PAD Hold AN – Pad-Noten bleiben gehalten' : 'PAD Hold AUS', 'info');
+}
+
+function togglePadLatchFromMidi() {
+  state.padLatch = !state.padLatch;
+  if (state.padLatch) state.padHold = false;
+  else {
+    try { if (typeof stopPadHolds === 'function') stopPadHolds(); } catch (e) {}
+    try { if (typeof stopArpLatch === 'function') stopArpLatch(); } catch (e) {}
+  }
+  try { if (window.__updatePadLatchHoldButtons) window.__updatePadLatchHoldButtons(); } catch (e) {}
+  showToast(state.padLatch ? 'PAD Latch AN – Pad bleibt aktiv bis zum erneuten Auslösen' : 'PAD Latch AUS', 'info');
 }
 
 function toggleKbPadsFromMidi() {
@@ -1724,10 +2727,18 @@ function applyPadCellStyle(div, pad, idx, isSelected) {
 function padCellInnerHtml(pad, idx) {
   const chordNotes = pad.kill ? [] : buildChordMidiNotes(pad.root, pad.type, 3, pad.inv, 'close', pad.customNotes);
   const notesStr = pad.kill ? 'B0 7B 00' : chordNotes.map(n => midiNoteToName(n)).join(', ');
-  const trigLabel = (pad.midiTriggerType === 'cc') ?
-    `CC${pad.midiCC ?? 0}` :
-    midiNoteToName(pad.midiNote);
-  const pcKey = (typeof PAD_KEY_LABELS !== 'undefined' && PAD_KEY_LABELS[idx]) ? PAD_KEY_LABELS[idx] : '';
+  const trigLabel = (pad.midiTriggerType === 'cc')
+    ? (pad.midiCC == null ? '—' : `CC${pad.midiCC}≥${pad.midiCCVal != null ? pad.midiCCVal : 64}`)
+    : (pad.midiTriggerType === 'prog')
+      ? (pad.midiProg == null ? '—' : (
+          `PC${(pad.midiProg | 0) + 1}` +
+          ((pad.midiProgMsb != null && pad.midiProgMsb >= 0) ? `M${pad.midiProgMsb}` : '') +
+          ((pad.midiProgLsb != null && pad.midiProgLsb >= 0) ? `L${pad.midiProgLsb}` : '')
+        ))
+      : (pad.midiNote == null ? '—' : midiNoteToName(pad.midiNote));
+  const pcKey = (typeof getPcKeyBind === 'function')
+    ? formatPcKeyLabel(getPcKeyBind('pad', idx)).replace('— keine Taste —', '—')
+    : ((typeof PAD_KEY_LABELS !== 'undefined' && PAD_KEY_LABELS[idx]) ? PAD_KEY_LABELS[idx] : '');
   const padColor = pad.color || null;
   return `
                 <div class="pad-fill" style="position:absolute;left:0;top:0;bottom:0;width:0;opacity:0;pointer-events:none;z-index:0;"></div>

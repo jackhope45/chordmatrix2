@@ -2089,7 +2089,15 @@ function buildMidiFileBytes() {
     if (!track.arp) track.arp = createDefaultArpConfig();
     const ev = [{ tick: 0, order: 1, bytes: smfMetaText(0x03, track.name) }];
     const prog = (ch !== 9) ? gmProgramFor(track.engine) : null;
-    if (prog != null) ev.push({ tick: 0, order: 1, bytes: [0xC0 | ch, prog] });
+    if (prog != null) {
+      // Reihenfolge: MSB (CC0) → LSB (CC32) → Program Change
+      const msb = (track.progMsb != null && track.progMsb >= 0) ? (track.progMsb | 0) : null;
+      const lsb = (track.progLsb != null && track.progLsb >= 0) ? (track.progLsb | 0) : null;
+      let ord = 1;
+      if (msb != null) ev.push({ tick: 0, order: ord++, bytes: [0xB0 | ch, 0, msb & 0x7f] });
+      if (lsb != null) ev.push({ tick: 0, order: ord++, bytes: [0xB0 | ch, 32, lsb & 0x7f] });
+      ev.push({ tick: 0, order: ord++, bytes: [0xC0 | ch, prog & 0x7f] });
+    }
     const addNote = (note, vel, start, dur) => {
       const n = clampN(Math.round(note), 0, 127);
       const v = clampN(Math.round(vel), 1, 127);
@@ -3456,6 +3464,10 @@ const PAD_KEY_MAP = {
 };
 const PAD_KEY_LABELS = ['1', '2', '3', '4', 'Q', 'W', 'E', 'R', 'A', 'S', 'D', 'F', 'Y', 'X', 'C', 'V'];
 document.addEventListener('keydown', (e) => {
+  try {
+    if (typeof handlePcKeyBindingEvent === 'function' && handlePcKeyBindingEvent(e)) return;
+  } catch (err) {}
+  // Fallback (falls PC-Key-System noch nicht geladen)
   if (state.pcKeyboardEnabled === false) return;
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'BUTTON') return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -3470,6 +3482,7 @@ document.addEventListener('keydown', (e) => {
     togglePlay();
   }
 });
+try { if (typeof ensurePcKeyBinds === 'function') { ensurePcKeyBinds(); syncPadKeyMapsFromBinds(); } } catch (e) {}
 
 function wafInstrumentOptionsHtml(prefix) {
   const p = prefix || 'WAF: ';
@@ -3537,6 +3550,29 @@ function populateDropdowns() {
     }
     ccSel.innerHTML = opts;
   }
+  const progSel = document.getElementById('pad-edit-midi-prog');
+  if (progSel) {
+    let opts = '';
+    for (let p = 0; p <= 127; p++) {
+      opts += `<option value="${p}">PC ${p + 1} (${p})</option>`;
+    }
+    progSel.innerHTML = opts;
+  }
+  const ccValSel = document.getElementById('pad-edit-midi-cc-val');
+  if (ccValSel) {
+    let opts = '';
+    for (let v = 0; v <= 127; v++) opts += `<option value="${v}">${v}</option>`;
+    ccValSel.innerHTML = opts;
+  }
+  const bankHtml = (() => {
+    let opts = '<option value="-1">— egal —</option>';
+    for (let b = 0; b <= 127; b++) opts += `<option value="${b}">${b}</option>`;
+    return opts;
+  })();
+  const msbSel = document.getElementById('pad-edit-midi-prog-msb');
+  if (msbSel) msbSel.innerHTML = bankHtml;
+  const lsbSel = document.getElementById('pad-edit-midi-prog-lsb');
+  if (lsbSel) lsbSel.innerHTML = bankHtml;
 }
 const HISTORY = {
   undo: [],
@@ -3784,12 +3820,29 @@ function serializeProject() {
     midiBankUp: state.midiBankUp,
     midiBankDown: state.midiBankDown,
     midiTransport: state.midiTransport,
+    midiTransportStart: state.midiTransportStart,
+    midiTransportStop: state.midiTransportStop,
+    midiTapTempo: state.midiTapTempo,
+    midiTransposeUp: state.midiTransposeUp,
+    midiTransposeDown: state.midiTransposeDown,
     midiHoldToggle: state.midiHoldToggle,
+    midiSustain: state.midiSustain,
+    midiPanic: state.midiPanic,
     midiFreeze: state.midiFreeze,
     midiPadsToggle: state.midiPadsToggle,
     midiDrumBankUp: state.midiDrumBankUp,
     midiDrumBankDown: state.midiDrumBankDown,
     midiDrumsToggle: state.midiDrumsToggle,
+    midiMasterMute: state.midiMasterMute,
+    midiAccompBass: state.midiAccompBass,
+    midiMasterVol: state.midiMasterVol,
+    midiReverb: state.midiReverb,
+    midiDelay: state.midiDelay,
+    midiPadHold: state.midiPadHold,
+    midiPadLatch: state.midiPadLatch,
+    midiPitchWheel: state.midiPitchWheel,
+    midiModWheel: state.midiModWheel,
+    masterMuted: !!state.masterMuted,
     aftertouchEnabled: state.aftertouchEnabled !== false,
     aftertouchTarget: state.aftertouchTarget || 'both',
     aftertouchDepth: state.aftertouchDepth != null ? state.aftertouchDepth : 70,
@@ -3820,11 +3873,12 @@ function serializeProject() {
     padHold: !!state.padHold,
     kbPadTrigger: !!state.kbPadTrigger,
     pcKeyboardEnabled: state.pcKeyboardEnabled !== false,
+    pcKeyBinds: state.pcKeyBinds ? JSON.parse(JSON.stringify(state.pcKeyBinds)) : null,
     kbMidiPort: state.kbMidiPort,
     kbMidiCh: state.kbMidiCh,
     kbPitchMode: state.kbPitchMode || 'bend',
     kbPitchCC: state.kbPitchCC != null ? state.kbPitchCC : 1,
-    kbModCC: state.kbModCC != null ? state.kbModCC : 1,
+    kbModCC: (state.kbModCC != null && state.kbModCC >= 0) ? state.kbModCC : null,
     kbSound: state.kbSound,
     accompany: state.accompany,
     mixer: (typeof mixerState !== 'undefined' && mixerState) ? JSON.parse(JSON.stringify(mixerState)) : null,
@@ -3834,8 +3888,18 @@ function serializeProject() {
 let _autosaveTimer = null;
 let _autosaveLast = '';
 let _autosaveProjectAt = 0;
+let _autosaveDisabled = false;
+
+function disableAutosave(reason) {
+  _autosaveDisabled = true;
+  try { clearTimeout(_autosaveTimer); } catch (e) {}
+  _autosaveTimer = null;
+  try { window.__cmAutosaveDisabled = true; } catch (e) {}
+  try { if (reason) console.info('[autosave] disabled:', reason); } catch (e) {}
+}
 
 function runAutosave(force) {
+  if (_autosaveDisabled || window.__cmAutosaveDisabled) return;
   try {
     const data = serializeProject();
     const json = JSON.stringify(data);
@@ -3862,7 +3926,9 @@ function runAutosave(force) {
   }
 }
 
-function scheduleAutosave() { try { if (typeof syncActiveSeqBank === "function") syncActiveSeqBank(); } catch (e) {}
+function scheduleAutosave() {
+  if (_autosaveDisabled || window.__cmAutosaveDisabled) return;
+  try { if (typeof syncActiveSeqBank === "function") syncActiveSeqBank(); } catch (e) {}
   try { clearTimeout(_autosaveTimer); } catch (e) {}
   // 2.2s debounce – avoids serialize+JSON on every slider tick / pointerup
   _autosaveTimer = setTimeout(() => runAutosave(false), 2200);
@@ -3954,6 +4020,11 @@ function applyProject(data, silent) {
   if (data.padHold != null) state.padHold = !!data.padHold;
   if (data.kbPadTrigger != null) state.kbPadTrigger = !!data.kbPadTrigger;
   if (data.pcKeyboardEnabled != null) state.pcKeyboardEnabled = !!data.pcKeyboardEnabled;
+  if (data.pcKeyBinds && typeof data.pcKeyBinds === 'object') {
+    state.pcKeyBinds = Object.assign({}, data.pcKeyBinds);
+    try { if (typeof ensurePcKeyBinds === 'function') ensurePcKeyBinds(); } catch (e) {}
+    try { if (typeof syncPadKeyMapsFromBinds === 'function') syncPadKeyMapsFromBinds(); } catch (e) {}
+  }
   state.masterVolume = data.masterVolume != null ? data.masterVolume : 0.85;
   if (data.masterVolumeL != null) state.masterVolumeL = Math.max(0, Math.min(1, +data.masterVolumeL));
   if (data.masterVolumeR != null) state.masterVolumeR = Math.max(0, Math.min(1, +data.masterVolumeR));
@@ -4053,6 +4124,8 @@ function applyProject(data, silent) {
       return s;
     });
     try { ensureClipPlaySlots(); renderClipPlaySlots(); try { updateClipPlayPowerUi(); } catch (e2) {} } catch (e) {}
+  } else {
+    try { ensureClipPlaySlots({ seedIfEmpty: true }); } catch (e) {}
   }
   if (data.padBanks && data.padBanks.length === 4) {
     state.padBanks = data.padBanks;
@@ -4070,14 +4143,17 @@ function applyProject(data, silent) {
   if (data.kbMidiCh) state.kbMidiCh = data.kbMidiCh;
   if (data.kbPitchMode) state.kbPitchMode = data.kbPitchMode === 'cc' ? 'cc' : 'bend';
   if (data.kbPitchCC != null) state.kbPitchCC = Math.max(0, Math.min(127, parseInt(data.kbPitchCC, 10) || 1));
-  if (data.kbModCC != null) state.kbModCC = Math.max(0, Math.min(127, parseInt(data.kbModCC, 10) || 1));
+  if ('kbModCC' in (data || {})) {
+    if (data.kbModCC == null || data.kbModCC < 0) state.kbModCC = null;
+    else state.kbModCC = Math.max(0, Math.min(127, parseInt(data.kbModCC, 10) || 1));
+  }
   try {
     const modeEl = document.getElementById('kb-pitch-mode');
     if (modeEl) modeEl.value = state.kbPitchMode === 'cc' ? 'cc' : 'bend';
     const pitchCcEl = document.getElementById('kb-pitch-cc');
     if (pitchCcEl) pitchCcEl.value = String(state.kbPitchCC != null ? state.kbPitchCC : 1);
     const modCcEl = document.getElementById('kb-mod-cc');
-    if (modCcEl) modCcEl.value = String(state.kbModCC != null ? state.kbModCC : 1);
+    if (modCcEl) modCcEl.value = String((state.kbModCC != null && state.kbModCC >= 0) ? state.kbModCC : 1);
     try { if (typeof window.__syncKbWheelTitles === 'function') window.__syncKbWheelTitles(); } catch (e2) {}
   } catch (e) {}
   if (data.kbSound) {
@@ -4085,16 +4161,51 @@ function applyProject(data, silent) {
     const ks = document.getElementById('select-kb-sound');
     if (ks) ks.value = state.kbSound;
   }
-  const loadMap = (src) => (src && src.type && src.value != null) ? { type: src.type, value: src.value | 0 } : null;
+  const loadMap = (src) => {
+    if (!src || !src.type || src.value == null) return null;
+    if (typeof normalizeMidiMap === 'function') return normalizeMidiMap(src);
+    const m = { type: src.type, value: src.value | 0 };
+    if (m.type === 'cc') m.ccVal = src.ccVal != null ? (src.ccVal | 0) : 64;
+    if (m.type === 'prog') {
+      m.msb = src.msb != null ? (src.msb | 0) : -1;
+      m.lsb = src.lsb != null ? (src.lsb | 0) : -1;
+    }
+    return m;
+  };
   state.midiBankUp = loadMap(data.midiBankUp);
   state.midiBankDown = loadMap(data.midiBankDown);
   state.midiTransport = loadMap(data.midiTransport);
+  state.midiTransportStart = loadMap(data.midiTransportStart);
+  state.midiTransportStop = loadMap(data.midiTransportStop);
+  state.midiTapTempo = loadMap(data.midiTapTempo);
+  state.midiTransposeUp = loadMap(data.midiTransposeUp);
+  state.midiTransposeDown = loadMap(data.midiTransposeDown);
   state.midiHoldToggle = loadMap(data.midiHoldToggle);
+  state.midiSustain = loadMap(data.midiSustain);
+  state.midiPanic = loadMap(data.midiPanic);
   state.midiFreeze = loadMap(data.midiFreeze);
   state.midiPadsToggle = loadMap(data.midiPadsToggle);
   state.midiDrumBankUp = loadMap(data.midiDrumBankUp);
   state.midiDrumBankDown = loadMap(data.midiDrumBankDown);
   state.midiDrumsToggle = loadMap(data.midiDrumsToggle);
+  state.midiMasterMute = loadMap(data.midiMasterMute);
+  state.midiAccompBass = loadMap(data.midiAccompBass);
+  state.midiMasterVol = loadMap(data.midiMasterVol);
+  state.midiReverb = loadMap(data.midiReverb);
+  state.midiDelay = loadMap(data.midiDelay);
+  state.midiPadHold = loadMap(data.midiPadHold);
+  state.midiPadLatch = loadMap(data.midiPadLatch);
+  // Pitch/Mod Wheel: Karten spiegeln die KB-Einstellungen (kbPitchMode/kbPitchCC/kbModCC)
+  state.midiPitchWheel = loadMap(data.midiPitchWheel);
+  state.midiModWheel = loadMap(data.midiModWheel);
+  // Gelöschte Mod-Wheel-Karte bleibt leer (nicht wieder auf CC 1 setzen)
+  if (!state.midiModWheel) state.kbModCC = null;
+  else if (state.midiModWheel.type === 'cc') state.kbModCC = Math.max(0, Math.min(127, state.midiModWheel.value | 0));
+  if (data.masterMuted != null) {
+    state.masterMuted = !!data.masterMuted;
+    try { if (typeof applyMasterMute === 'function') applyMasterMute(state.masterMuted); } catch (e) {}
+  }
+  try { if (typeof renderMidiMapCards === 'function') renderMidiMapCards(); } catch (e) {}
   if (data.aftertouchEnabled != null) state.aftertouchEnabled = !!data.aftertouchEnabled;
   if (data.aftertouchTarget) state.aftertouchTarget = data.aftertouchTarget;
   if (data.aftertouchDepth != null) state.aftertouchDepth = Math.max(0, Math.min(100, data.aftertouchDepth | 0));
@@ -6570,27 +6681,81 @@ function noteName(n) {
 }
 
 
-// Always have 12 Clip Play slots ready
-function ensureClipPlaySlots() {
+const CLIP_PLAY_MAX = 24;
+const CLIP_PLAY_DEFAULT_COUNT = 12;
+
+function createDefaultClipPlaySlot(i) {
+  const idx = Math.max(0, i | 0);
+  return {
+    bank: 0,
+    fromBar: 1,
+    toBar: 16,
+    mode: 'loop',
+    triggerType: 'note', // 'note' | 'cc' | 'prog'
+    note: Math.min(127, 36 + idx),
+    cc: Math.min(127, idx),
+    ccVal: 64,
+    prog: Math.min(127, idx),
+    progMsb: -1,
+    progLsb: -1,
+    drumBank: -1 // -1 = Drum aus, 0..3 = Drum1..4
+  };
+}
+
+/** Clip-Play-Slots normalisieren. seedIfEmpty: beim ersten Start 12 Karten anlegen. */
+function ensureClipPlaySlots(opts) {
   if (!state.clipPlaySlots) state.clipPlaySlots = [];
-  while (state.clipPlaySlots.length < 12) {
-    const i = state.clipPlaySlots.length;
-    state.clipPlaySlots.push({
-      bank: 0,
-      fromBar: 1,
-      toBar: 16,
-      mode: 'loop',
-      triggerType: 'note', // 'note' | 'cc' | 'prog'
-      note: 36 + i,        // C1, C#1, D1 ...
-      cc: i,
-      ccVal: 64,
-      prog: i,
-      progMsb: -1,
-      progLsb: -1,
-      drumBank: -1         // -1 = Drum aus, 0..3 = Drum1..4
-    });
+  if ((opts && opts.seedIfEmpty) && state.clipPlaySlots.length === 0) {
+    for (let i = 0; i < CLIP_PLAY_DEFAULT_COUNT; i++) {
+      state.clipPlaySlots.push(createDefaultClipPlaySlot(i));
+    }
   }
-  if (state.clipPlaySlots.length > 12) state.clipPlaySlots.length = 12;
+  if (state.clipPlaySlots.length > CLIP_PLAY_MAX) state.clipPlaySlots.length = CLIP_PLAY_MAX;
+  state.clipPlaySlots.forEach((slot, i) => {
+    if (!slot || typeof slot !== 'object') {
+      state.clipPlaySlots[i] = createDefaultClipPlaySlot(i);
+      return;
+    }
+    if (!slot.mode) slot.mode = 'loop';
+    if (slot.ccVal == null) slot.ccVal = 64;
+    if (slot.progMsb == null) slot.progMsb = -1;
+    if (slot.progLsb == null) slot.progLsb = -1;
+    if (slot.drumBank == null) slot.drumBank = slot.drumOn ? 0 : -1;
+    if (!slot.triggerType) slot.triggerType = 'note';
+  });
+}
+
+function addClipPlaySlot() {
+  ensureClipPlaySlots();
+  if (state.clipPlaySlots.length >= CLIP_PLAY_MAX) {
+    try { showToast('Maximal ' + CLIP_PLAY_MAX + ' CPM-Karten', 'warn'); } catch (e) {}
+    return false;
+  }
+  state.clipPlaySlots.push(createDefaultClipPlaySlot(state.clipPlaySlots.length));
+  renderClipPlaySlots();
+  try { if (typeof ensurePcKeyBinds === 'function') ensurePcKeyBinds(); } catch (e) {}
+  try { if (typeof renderMidiMapCards === 'function') renderMidiMapCards(); } catch (e) {}
+  try { scheduleAutosave(); } catch (e) {}
+  try { showToast('CPM' + state.clipPlaySlots.length + ' hinzugefügt', 'success'); } catch (e) {}
+  return true;
+}
+
+function removeClipPlaySlot(idx) {
+  ensureClipPlaySlots();
+  const i = idx | 0;
+  if (i < 0 || i >= state.clipPlaySlots.length) return false;
+  if (state._clipPlayRange && state._clipPlayRange.active && state._clipPlayRange.slotIdx === i) {
+    try { if (typeof stopClipPlaySlot === 'function') stopClipPlaySlot(state.clipPlaySlots[i], i); } catch (e) {}
+  } else if (state._clipPlayRange && state._clipPlayRange.slotIdx != null && state._clipPlayRange.slotIdx > i) {
+    state._clipPlayRange.slotIdx -= 1;
+  }
+  state.clipPlaySlots.splice(i, 1);
+  renderClipPlaySlots();
+  try { if (typeof ensurePcKeyBinds === 'function') ensurePcKeyBinds(); } catch (e) {}
+  try { if (typeof renderMidiMapCards === 'function') renderMidiMapCards(); } catch (e) {}
+  try { scheduleAutosave(); } catch (e) {}
+  try { showToast('CPM-Karte gelöscht', 'info'); } catch (e) {}
+  return true;
 }
 
 function clipPlayTriggerLabel(slot) {
@@ -6746,6 +6911,9 @@ function renderClipPlaySlots() {
         try { applyClipPlayDrumSetting(slot.drumBank); } catch (e) {}
       }
       renderClipPlaySlots();
+      if (k === 'triggerType' || k === 'note' || k === 'cc' || k === 'prog' || k === 'progMsb' || k === 'progLsb') {
+        try { if (typeof renderMidiMapCards === 'function') renderMidiMapCards(); } catch (e) {}
+      }
       try { scheduleAutosave(); } catch (e) {}
     });
   });
@@ -6762,10 +6930,10 @@ function renderClipPlaySlots() {
     });
   });
   box.querySelectorAll('[data-cp-del]').forEach(btn => {
-    btn.addEventListener('click', function() {
-      state.clipPlaySlots.splice(+btn.dataset.cpDel, 1);
-      renderClipPlaySlots();
-      try { scheduleAutosave(); } catch (e) {}
+    btn.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      removeClipPlaySlot(+btn.dataset.cpDel);
     });
   });
   updateClipPlayActiveLabel();
@@ -6860,19 +7028,36 @@ function startClipPlayLearn(i) {
 }
 
 // Wird vom zentralen MIDI-In-Handler (onMidiMessage in ui.js) aufgerufen
-function captureClipPlayLearn(cmd, d1) {
+function captureClipPlayLearn(cmd, d1, d2) {
   if (_clipPlayLearnIdx == null) return false;
   const i = _clipPlayLearnIdx;
   const slot = (state.clipPlaySlots || [])[i];
   if (!slot) { _clipPlayLearnIdx = null; return false; }
   if (cmd === 9) { slot.triggerType = 'note'; slot.note = d1 | 0; }
-  else if (cmd === 11) { slot.triggerType = 'cc'; slot.cc = d1 | 0; }
-  else if (cmd === 12) { slot.triggerType = 'prog'; slot.prog = d1 | 0; }
+  else if (cmd === 11) {
+    if ((d1 | 0) === 0 || (d1 | 0) === 32) return false;
+    slot.triggerType = 'cc';
+    slot.cc = d1 | 0;
+    slot.ccVal = (d2 != null) ? (d2 | 0) : 64;
+  }
+  else if (cmd === 12) {
+    slot.triggerType = 'prog';
+    slot.prog = d1 | 0;
+    slot.progMsb = (state._cpBankMsb != null) ? (state._cpBankMsb | 0) : -1;
+    slot.progLsb = (state._cpBankLsb != null) ? (state._cpBankLsb | 0) : -1;
+  }
   else return false;
   _clipPlayLearnIdx = null;
   renderClipPlaySlots();
+  try { if (typeof renderMidiMapCards === 'function') renderMidiMapCards(); } catch (e) {}
   try { scheduleAutosave(); } catch (e) {}
-  const typeLabel = slot.triggerType === 'cc' ? 'CC ' + slot.cc : slot.triggerType === 'prog' ? 'PC ' + (slot.prog + 1) : 'Note ' + noteName(slot.note);
+  let typeLabel = slot.triggerType === 'cc' ? 'CC ' + slot.cc + '≥' + (slot.ccVal != null ? slot.ccVal : 64)
+    : slot.triggerType === 'prog' ? 'PC ' + (slot.prog + 1) : 'Note ' + noteName(slot.note);
+  try {
+    if (typeof getCpmMidiMap === 'function' && typeof formatMidiMapLabel === 'function') {
+      typeLabel = formatMidiMapLabel(getCpmMidiMap(slot));
+    }
+  } catch (e) {}
   try { showToast('CPM' + (i + 1) + ' → ' + typeLabel + ' gelernt', 'success'); } catch (e) {}
   return true;
 }
@@ -7085,14 +7270,12 @@ function stopClipPlaySlot(slot, idx) {
 }
 
 // Add slot button
-document.getElementById('btn-clip-play-add')?.addEventListener('click', function() {
-  if (!state.clipPlaySlots) state.clipPlaySlots = [];
-  if (state.clipPlaySlots.length < 12) state.clipPlaySlots.push({ bank: 0, fromBar: 1, toBar: 16, mode: 'loop', triggerType: 'note', note: 36 + state.clipPlaySlots.length, cc: state.clipPlaySlots.length, ccVal: 64, prog: state.clipPlaySlots.length, progMsb: -1, progLsb: -1, drumBank: -1 });
-  renderClipPlaySlots();
-  try { scheduleAutosave(); } catch (e) {}
+document.getElementById('btn-clip-play-add')?.addEventListener('click', function(e) {
+  e.preventDefault();
+  addClipPlaySlot();
 });
 
-setTimeout(function(){ ensureClipPlaySlots(); renderClipPlaySlots(); try { updateClipPlayPowerUi(); } catch (e) {} }, 100);
+setTimeout(function(){ ensureClipPlaySlots({ seedIfEmpty: true }); renderClipPlaySlots(); try { updateClipPlayPowerUi(); } catch (e) {} }, 100);
 setTimeout(function(){ ensureClipPlaySlots(); renderClipPlaySlots(); try { updateClipPlayPowerUi(); } catch (e) {} }, 500);
 
 function applySeqBankColor(idx) {

@@ -13,6 +13,10 @@ function createDefaultPad(i, bankKey, bankIdx = 0) {
     midiNote: Math.min(127, 36 + i + bankIdx * 16),
     midiTriggerType: 'note',
     midiCC: Math.min(127, 20 + i + bankIdx * 16),
+    midiCCVal: 64,
+    midiProg: Math.min(127, i + bankIdx * 16),
+    midiProgMsb: -1,
+    midiProgLsb: -1,
     arpOn: false,
     customNotes: null,
     duration: 1.4,
@@ -132,7 +136,7 @@ function saveCurrentPadsAsPreset() {
 }
 
 function restoreFactoryPadPresets() {
-  if (!confirm('Alle gespeicherten Pad-Presets löschen und auf Werkseinstellung zurücksetzen?')) return;
+  if (!confirm('Alle gespeicherten Pad-Presets löschen und auf Werkseinstellung zurücksetzen?')) return false;
   _userPadPresets = {};
   try { localStorage.removeItem(USER_PAD_PRESETS_KEY); } catch (e) {}
   updatePadPresetUserStatus();
@@ -141,6 +145,58 @@ function restoreFactoryPadPresets() {
     applyPadBankPreset(sel.value, true);
   }
   showToast('Pad-Presets wiederhergestellt (Factory)', 'info');
+  return true;
+}
+
+/* Liste der gespeicherten (User-)Pad-Presets anzeigen + Factory-Reset */
+function toggleRestorePresetsList() {
+  const wrap = document.getElementById('restore-presets-list');
+  if (!wrap) return;
+  if (wrap.classList.contains('hidden')) {
+    renderRestorePresetsList();
+    wrap.classList.remove('hidden');
+  } else {
+    wrap.classList.add('hidden');
+  }
+}
+
+function padPresetLabel(key) {
+  const sel = document.getElementById('select-pad-bank');
+  if (sel && sel.options) {
+    for (const o of sel.options) {
+      if (o.value === key) return o.text.replace(/\s*\*$/, '');
+    }
+  }
+  return key;
+}
+
+function renderRestorePresetsList() {
+  const wrap = document.getElementById('restore-presets-list');
+  if (!wrap) return;
+  const u = loadUserPadPresets();
+  const keys = Object.keys(u || {});
+  let html = '<div class="text-[9px] font-mono uppercase tracking-widest text-slate-400 mb-1.5">Gespeicherte Presets (lokal)</div>';
+  if (!keys.length) {
+    html += '<div class="text-[10px] font-mono text-slate-500 mb-2">Keine eigenen Presets gespeichert – alle Presets sind auf Factory-Stand.</div>';
+  } else {
+    html += '<div class="flex flex-col gap-1 mb-2">' + keys.map(k =>
+      '<div class="flex items-center justify-between gap-2 rounded bg-studio-900/70 border border-slate-800 px-2 py-1">' +
+        '<span class="text-[10px] font-mono text-emerald-300/90 truncate">' + padPresetLabel(k) + '</span>' +
+        '<span class="text-[9px] font-mono text-slate-500 shrink-0">Override</span>' +
+      '</div>'
+    ).join('') + '</div>';
+  }
+  html += '<div class="flex flex-wrap items-center gap-2">' +
+      '<button type="button" id="btn-restore-presets-confirm" class="px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 font-mono text-[10px] font-bold" title="Alle gespeicherten Pad-Presets löschen und Factory-Presets laden">' + (keys.length ? 'Alle auf Factory zurücksetzen' : 'Trotzdem zurücksetzen') + '</button>' +
+      '<button type="button" id="btn-restore-presets-close" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-mono text-[10px]">Schließen</button>' +
+    '</div>';
+  wrap.innerHTML = html;
+  const conf = document.getElementById('btn-restore-presets-confirm');
+  if (conf) conf.addEventListener('click', () => {
+    if (restoreFactoryPadPresets()) renderRestorePresetsList();
+  });
+  const close = document.getElementById('btn-restore-presets-close');
+  if (close) close.addEventListener('click', () => wrap.classList.add('hidden'));
 }
 
 function updatePadPresetUserStatus() {

@@ -160,6 +160,8 @@ window.onload = function() {
   try { updateAccompPowerUi(); } catch (e) {}
   updateScaleLockUi();
   updateKbPadsButtonUi();
+  try { if (typeof ensurePcKeyBinds === 'function') { ensurePcKeyBinds(); syncPadKeyMapsFromBinds(); } } catch (e) {}
+  try { setupMidiMapCards(); } catch (e) {}
   updateMidiBankLabels();
   openWafIdb();
   // Offline-Cache läuft über den Root-Service-Worker (service-worker.js).

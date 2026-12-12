@@ -22,6 +22,11 @@ function renderPadMatrix() {
       applyPadCellStyle(div, pad, idx, state.selectedPadIdx === idx);
     }
     if (typeof repaintPadFills === 'function') repaintPadFills();
+    try {
+      if (typeof chordQuiz !== 'undefined' && chordQuiz.active && typeof markQuizMatrixPads === 'function') {
+        markQuizMatrixPads();
+      }
+    } catch (e) {}
     return;
   }
   grid.innerHTML = '';
@@ -35,6 +40,11 @@ function renderPadMatrix() {
   });
   if (typeof repaintPadFills === 'function') repaintPadFills();
   try { if (typeof Dom !== 'undefined') Dom.invalidateAfterRender('pads'); } catch (e) {}
+  try {
+    if (typeof chordQuiz !== 'undefined' && chordQuiz.active && typeof markQuizMatrixPads === 'function') {
+      markQuizMatrixPads();
+    }
+  } catch (e) {}
 }
 const padArpTimers = {};
 let arpLatchState = null;
@@ -123,7 +133,10 @@ function padFillFrame() {
     const f = padFills[k];
     const el = now - f.t0;
     if (f.loop) {
-      const ok = arpLatchState && arpLatchState.padIdx === f.idx && arpLatchState.bank === f.bank;
+      // Loop-Füllung bleibt aktiv, solange ein Arp-Latch ODER ein Pad-Hold
+      // zu diesem Pad/Bank läuft (sonst verschwand die Hold-Sanduhr sofort).
+      const ok = (arpLatchState && arpLatchState.padIdx === f.idx && arpLatchState.bank === f.bank) ||
+        (typeof padHoldState !== 'undefined' && padHoldState.some(h => h.idx === f.idx && h.bank === f.bank));
       if (!ok) { resetPadFillEl(f);
         delete padFills[k]; continue; }
       f.pct = ((el % f.dur) / f.dur) * 100;
@@ -218,6 +231,15 @@ function startArpLatch(notes, engine, arp, midiOut) {
 function stopArpLatch() {
   const st = arpLatchState;
   if (!st) return;
+  // Zugehörigen Arp-Hold-Eintrag in padHoldState entfernen, sonst bleibt
+  // ein verwaister Eintrag zurück: Pad klingt schon, gilt aber weiter als
+  // "gehalten" und ein erneutes Tippen würde nur ("Hold aus") freigeben.
+  try {
+    for (let i = padHoldState.length - 1; i >= 0; i--) {
+      const h = padHoldState[i];
+      if (h && h.arpHold && h.idx === st.padIdx && (st.bank == null || h.bank === st.bank)) padHoldState.splice(i, 1);
+    }
+  } catch (e) {}
   arpLatchState = null; // zuerst: laufende Callbacks erkennen den Stop sofort
   if (st.timerId) { clearInterval(st.timerId);
     st.timerId = null; }
@@ -550,7 +572,7 @@ function triggerPadImpl(idx, velocity = 100, opts = null) {
       highlightKeyboardNotes(notes, 800, pad.root);
       showToast('Hold+Arp: Pad ' + (idx + 1), 'success');
     } else {
-      startPadHold(idx, notes, engine, velocity, midiOut);
+      startPadHold(idx, notes, engine, velocity, midiOut, pad.strum != null ? pad.strum : 12);
       highlightKeyboardNotes(notes, 800, pad.root);
       showToast('Pad Hold: Pad ' + (idx + 1), 'info');
     }
@@ -576,7 +598,7 @@ function triggerPadImpl(idx, velocity = 100, opts = null) {
     try { stopPadHolds(); } catch (e) {}
     try { stopArpLatch(); } catch (e) {}
     if (!(shouldArp && arp)) {
-      startPadHold(idx, notes, engine, velocity, midiOut);
+      startPadHold(idx, notes, engine, velocity, midiOut, pad.strum != null ? pad.strum : 12);
       highlightKeyboardNotes(notes, 800, pad.root);
       showToast('Pad Latch: Pad ' + (idx + 1), 'info');
       if (state.isRecording) capturePadToTrack(idx);
@@ -585,7 +607,7 @@ function triggerPadImpl(idx, velocity = 100, opts = null) {
   }
   if (shouldArp && arp) {
     if (latchOn || state.padLatch) {
-      if (arpLatchState && arpLatchState.padIdx === idx) {
+      if (arpLatchState && arpLatchState.padIdx === idx && arpLatchState.bank === state.activeLiveBank) {
         stopArpLatch();
         showToast('Latch gestoppt', 'info');
       } else {
@@ -951,27 +973,41 @@ function updatePadInspector() {
     }
   }
   const trigType = document.getElementById('pad-edit-trig-type');
-  if (trigType) trigType.value = pad.midiTriggerType;
+  if (trigType) trigType.value = pad.midiTriggerType || 'note';
   const noteSel = document.getElementById('pad-edit-midi-note');
-  if (noteSel) noteSel.value = pad.midiNote;
+  if (noteSel && pad.midiNote != null) noteSel.value = pad.midiNote;
   const ccSel = document.getElementById('pad-edit-midi-cc');
-  if (ccSel) ccSel.value = pad.midiCC;
+  if (ccSel && pad.midiCC != null) ccSel.value = pad.midiCC;
+  const ccValSel = document.getElementById('pad-edit-midi-cc-val');
+  if (ccValSel) ccValSel.value = String(pad.midiCCVal != null ? pad.midiCCVal : 64);
+  const progSel = document.getElementById('pad-edit-midi-prog');
+  if (progSel && pad.midiProg != null) progSel.value = pad.midiProg;
+  const msbSel = document.getElementById('pad-edit-midi-prog-msb');
+  if (msbSel) msbSel.value = String(pad.midiProgMsb != null ? pad.midiProgMsb : -1);
+  const lsbSel = document.getElementById('pad-edit-midi-prog-lsb');
+  if (lsbSel) lsbSel.value = String(pad.midiProgLsb != null ? pad.midiProgLsb : -1);
   const noteWrap = document.getElementById('pad-trig-note-wrap');
   const ccWrap = document.getElementById('pad-trig-cc-wrap');
-  if (noteWrap && ccWrap) {
-    if (pad.midiTriggerType === 'cc') {
-      noteWrap.classList.add('hidden');
-      ccWrap.classList.remove('hidden');
-    } else {
-      noteWrap.classList.remove('hidden');
-      ccWrap.classList.add('hidden');
-    }
-  }
+  const progWrap = document.getElementById('pad-trig-prog-wrap');
+  const tt = pad.midiTriggerType || 'note';
+  if (noteWrap) noteWrap.classList.toggle('hidden', tt !== 'note');
+  if (ccWrap) ccWrap.classList.toggle('hidden', tt !== 'cc');
+  if (progWrap) progWrap.classList.toggle('hidden', tt !== 'prog');
   const readout = document.getElementById('pad-inspector-trigger-note');
   if (readout) {
-    readout.textContent = pad.midiTriggerType === 'cc' ?
-      `CC ${pad.midiCC}` :
-      `${midiNoteToName(pad.midiNote)} (${pad.midiNote})`;
+    if (tt === 'cc') {
+      readout.textContent = pad.midiCC == null ? '—' : `CC ${pad.midiCC} ≥${pad.midiCCVal != null ? pad.midiCCVal : 64}`;
+    } else if (tt === 'prog') {
+      if (pad.midiProg == null) readout.textContent = '—';
+      else {
+        let s = `PC ${(pad.midiProg | 0) + 1}`;
+        if (pad.midiProgMsb != null && pad.midiProgMsb >= 0) s += ` M${pad.midiProgMsb}`;
+        if (pad.midiProgLsb != null && pad.midiProgLsb >= 0) s += ` L${pad.midiProgLsb}`;
+        readout.textContent = s;
+      }
+    } else {
+      readout.textContent = pad.midiNote == null ? '—' : `${midiNoteToName(pad.midiNote)} (${pad.midiNote})`;
+    }
   }
   const notes = pad.kill ? [] : buildChordMidiNotes(pad.root, pad.type, 3, pad.inv, 'close', pad.customNotes);
   document.getElementById('pad-notes-readout').textContent = pad.kill ? 'MIDI: B0 7B 00 (All Notes Off)' : notes.map(n => midiNoteToName(n)).join(', ');

@@ -1512,8 +1512,11 @@ function playNoteByEngine(engine, midiNote, durationSec, velocity, isBass = fals
 function playHeldNote(engine, midiNote, velocity = 100) {
   if (!noteAllowedByScale(midiNote)) return { stop() {}, setPressure() {} };
   if (!audioCtx) initAudio();
-  _audioRoute = 'inst';
-  const now = audioCtx.currentTime;
+  // Pad-Route nicht überschreiben (sonst landet Strum/Hold fälschlich im Inst-Bus)
+  if (_audioRoute !== 'pad') _audioRoute = 'inst';
+  // Strum/Lead: Audio-Clock statt setTimeout (sample-genau, kein Main-Thread-Jitter)
+  const delay = (typeof schedDelaySec === 'number' && isFinite(schedDelaySec)) ? Math.max(0, schedDelaySec) : 0;
+  const now = audioCtx.currentTime + delay;
   const velNorm = Math.max(0.05, (velocity || 100) / 127);
   const handles = [];
   let alive = true;
@@ -1555,10 +1558,13 @@ function playHeldNote(engine, midiNote, velocity = 100) {
     atGainNode.gain.setValueAtTime(0.0001, now);
     atGainNode.gain.linearRampToValueAtTime(1, now + atkSf);
     atGainNode.connect(destBus(false));
+    let firstFire = true;
     const fire = () => {
       if (!alive) return;
       try {
-        const h = playSf2Note(presetIdx, midiNote, HOLD_DUR, velocity, audioCtx.currentTime);
+        const tFire = firstFire ? now : audioCtx.currentTime;
+        firstFire = false;
+        const h = playSf2Note(presetIdx, midiNote, HOLD_DUR, velocity, tFire);
         if (h) {
           holds.push(h);
           if (holds.length > 4) holds.shift();
@@ -1566,13 +1572,19 @@ function playHeldNote(engine, midiNote, velocity = 100) {
       } catch (e) {}
     };
     fire();
-    retriggerTimer = setInterval(fire, (HOLD_DUR - 0.4) * 1000);
+    // Retrigger erst nach dem geplanten Start + HOLD_DUR (nicht sofort nach setInterval-Takt)
+    const retriggerLeadMs = Math.max(0, delay * 1000) + (HOLD_DUR - 0.4) * 1000;
+    retriggerTimer = setTimeout(() => {
+      if (!alive) return;
+      fire();
+      retriggerTimer = setInterval(fire, (HOLD_DUR - 0.4) * 1000);
+    }, retriggerLeadMs);
     try { applyPressureLocal(resolveNoteAftertouch(midiNote)); } catch (e) {}
     return {
       midiNote,
       stop(fadeSec) {
         alive = false;
-        if (retriggerTimer) clearInterval(retriggerTimer);
+        if (retriggerTimer) { try { clearTimeout(retriggerTimer); clearInterval(retriggerTimer); } catch (e) {} retriggerTimer = null; }
         const fd = Math.max(0.01, (fadeSec != null ? fadeSec : 0.12));
         try {
           const t = audioCtx.currentTime;
@@ -1587,7 +1599,7 @@ function playHeldNote(engine, midiNote, velocity = 100) {
       },
       release(fadeSec) {
         alive = false;
-        if (retriggerTimer) clearInterval(retriggerTimer);
+        if (retriggerTimer) { try { clearTimeout(retriggerTimer); clearInterval(retriggerTimer); } catch (e) {} retriggerTimer = null; }
       },
       setPressure: applyPressureLocal
     };
@@ -1601,21 +1613,29 @@ function playHeldNote(engine, midiNote, velocity = 100) {
     atGainNode.gain.setValueAtTime(0.0001, now);
     atGainNode.gain.linearRampToValueAtTime(Math.max(0.0001, basePeak), now + atkW);
     atGainNode.connect(destBus(isBassEng));
+    let firstFire = true;
     const fire = () => {
       if (!alive) return;
       try {
         try { if (currentEnv && typeof currentEnv.cancel === 'function') currentEnv.cancel(); } catch (e) {}
-        currentEnv = wafPlayer.queueWaveTable(audioCtx, atGainNode, wafPresets[engine], audioCtx.currentTime, midiNote, HOLD_DUR, Math.max(0.05, Math.min(1, velNorm)));
+        const tFire = firstFire ? now : audioCtx.currentTime;
+        firstFire = false;
+        currentEnv = wafPlayer.queueWaveTable(audioCtx, atGainNode, wafPresets[engine], tFire, midiNote, HOLD_DUR, Math.max(0.05, Math.min(1, velNorm)));
       } catch (e) {}
     };
     fire();
-    retriggerTimer = setInterval(fire, (HOLD_DUR - 0.4) * 1000);
+    const retriggerLeadMs = Math.max(0, delay * 1000) + (HOLD_DUR - 0.4) * 1000;
+    retriggerTimer = setTimeout(() => {
+      if (!alive) return;
+      fire();
+      retriggerTimer = setInterval(fire, (HOLD_DUR - 0.4) * 1000);
+    }, retriggerLeadMs);
     try { applyPressureLocal(resolveNoteAftertouch(midiNote)); } catch (e) {}
     return {
       midiNote,
       stop(fadeSec) {
         alive = false;
-        if (retriggerTimer) clearInterval(retriggerTimer);
+        if (retriggerTimer) { try { clearTimeout(retriggerTimer); clearInterval(retriggerTimer); } catch (e) {} retriggerTimer = null; }
         const fd = Math.max(0.01, (fadeSec != null ? fadeSec : 0.12));
         try {
           const t = audioCtx.currentTime;
@@ -1630,7 +1650,7 @@ function playHeldNote(engine, midiNote, velocity = 100) {
       },
       release(fadeSec) {
         alive = false;
-        if (retriggerTimer) clearInterval(retriggerTimer);
+        if (retriggerTimer) { try { clearTimeout(retriggerTimer); clearInterval(retriggerTimer); } catch (e) {} retriggerTimer = null; }
       },
       setPressure: applyPressureLocal
     };
@@ -2050,34 +2070,48 @@ function startPadHold(idx, notes, engine, velocity, midiOut, strumMs) {
   const handles = [];
   const token = { alive: true };
   const strumStep = (strumMs != null && strumMs >= 0) ? strumMs : 10;
-  (notes || []).forEach((n, i) => {
-    const midi = Math.round(Number(n));
-    if (!(midi >= 0 && midi <= 127)) return;
-    const startLater = () => {
-      if (!token.alive) return;
-      const audioHandle = (engine === 'midi-only') ? null : playHeldNote(engine, midi, velocity);
+  // Audio-Clock-Strum: alle Stimmen synchron einplanen (kein setTimeout-Kaskade → weniger Stottern bei hohem Strum)
+  const baseDelay = (typeof schedDelaySec === 'number' && isFinite(schedDelaySec)) ? Math.max(0, schedDelaySec) : 0;
+  const t0Perf = performance.now();
+  const list = notes || [];
+  const prevDelay = schedDelaySec;
+  try {
+    for (let i = 0; i < list.length; i++) {
+      const midi = Math.round(Number(list[i]));
+      if (!(midi >= 0 && midi <= 127)) continue;
+      const delaySec = (i === 0 || strumStep <= 0) ? 0 : (i * strumStep) / 1000;
+      const delayMs = delaySec * 1000;
       let moOn = false;
       if (midiOut) {
-        moOn = midiSendRaw(midiOut.port, [0x90 | ((midiOut.ch - 1) & 0x0f), midi, Math.max(1, Math.min(127, velocity | 0))]);
+        const ch = ((midiOut.ch - 1) & 0x0f);
+        const vel = Math.max(1, Math.min(127, velocity | 0));
+        const ts = t0Perf + (baseDelay * 1000) + delayMs;
+        moOn = !!midiSendRaw(midiOut.port, [0x90 | ch, midi, vel], ts);
+      }
+      let audioHandle = null;
+      if (engine !== 'midi-only') {
+        schedDelaySec = baseDelay + delaySec;
+        try { audioHandle = playHeldNote(engine, midi, velocity); } catch (e) { audioHandle = null; }
       }
       handles.push({
         stop(fadeSec) {
+          if (!token.alive && !audioHandle && !moOn) return;
           const fd = Math.max(0.01, fadeSec != null ? fadeSec : padRelFadeSec());
           const relSec = padRelFadeSec();
-          const off = () => { if (moOn && midiOut) midiSendRaw(midiOut.port, [0x80 | ((midiOut.ch - 1) & 0x0f), midi, 0]); };
+          const off = () => {
+            if (moOn && midiOut) midiSendRaw(midiOut.port, [0x80 | ((midiOut.ch - 1) & 0x0f), midi, 0]);
+          };
           if (audioHandle && audioHandle.stop) audioHandle.stop(fd);
           if (moOn && midiOut) {
-            // MIDI-Out kann nicht ausklingen: beim REL-Ausklang wird das Note-Off um die
-            // Release-Zeit nachgeschoben; ein bewusst kurzer Cut (fd < REL) geht sofort.
             if (fd >= relSec) setTimeout(off, fd * 1000);
             else off();
           }
         }
       });
-    };
-    if (i === 0 || strumStep <= 0) startLater(); // strum 0: alle Noten synchron im selben Tick (exakt gleiche Audio-Zeit)
-    else setTimeout(startLater, i * strumStep);
-  });
+    }
+  } finally {
+    schedDelaySec = prevDelay;
+  }
   padHoldState.push({ idx, bank: state.activeLiveBank, handles, midiOut, token });
   const el = document.querySelector(`[data-pad="${idx}"]`);
   if (el && (typeof animationsEnabled === 'function' ? animationsEnabled() : true)) el.classList.add('pad-held');
@@ -2092,32 +2126,43 @@ function highlightKeyboardNotes(midiNotes, durationMs = 400, colorRoot = null) {
     if (state && state.animationsEnabled === false) return;
     const container = document.getElementById('studio-keyboard-container');
     if (!container || !midiNotes || !midiNotes.length) return;
-    // Perf: während Sequenzer-Playback Highlights drosseln (max ~16/s), damit viele Clips/Spuren die UI nicht fluten
+    // Perf: Highlights drosseln (Seq + schnelle Pad-/Strum-Trigger)
     const nowT = performance.now();
-    if (state && state.isPlaying && (nowT - kbHiLastT) < 60) return;
+    const minGap = (state && state.isPlaying) ? 60 : 28;
+    if ((nowT - kbHiLastT) < minGap) return;
     kbHiLastT = nowT;
-    const notes = midiNotes.map(n => Math.round(Number(n)));
-    const set = new Set(notes);
-    // Fix: bewusst kein Cache mehr – ein veralteter Cache (Neuaufbau der Tastatur mit
-    // gleicher Kinderanzahl) hat sonst tote Elemente behalten und das Highlight war weg.
-    // 61 Knoten pro Aufruf sind billig; das Throttling oben schützt die Performance.
-    kbHiKeyEls = container.querySelectorAll('[data-midi]');
-    kbHiKeyKidCount = container.childElementCount;
+    const notes = [];
+    const seen = new Set();
+    for (let i = 0; i < midiNotes.length; i++) {
+      const m = Math.round(Number(midiNotes[i]));
+      if (m < 0 || m > 127 || seen.has(m)) continue;
+      seen.add(m);
+      notes.push(m);
+    }
+    if (!notes.length) return;
     const rootPc = (colorRoot != null) ?
       ((colorRoot % 12) + 12) % 12 :
       ((notes[0] % 12) + 12) % 12;
-    kbHiKeyEls.forEach(key => {
-      const m = parseInt(key.dataset.midi, 10);
-      if (!set.has(m)) return;
+    const lit = [];
+    // Nur die Akkordtöne suchen (O(Noten)), nicht alle 61 Tasten scannen
+    for (let i = 0; i < notes.length; i++) {
+      const m = notes[i];
+      const key = container.querySelector('[data-midi="' + m + '"]');
+      if (!key) continue;
       key.classList.remove('chord-degree', 'chord-root');
       const pc = ((m % 12) + 12) % 12;
       if (pc === rootPc) key.classList.add('chord-root');
       else key.classList.add('chord-degree');
       key.classList.add('piano-key-pressed');
-      setTimeout(() => {
-        key.classList.remove('chord-degree', 'chord-root', 'piano-key-pressed');
-      }, Math.max(80, durationMs));
-    });
+      lit.push(key);
+    }
+    if (!lit.length) return;
+    const clearMs = Math.max(80, durationMs | 0);
+    setTimeout(() => {
+      for (let i = 0; i < lit.length; i++) {
+        try { lit[i].classList.remove('chord-degree', 'chord-root', 'piano-key-pressed'); } catch (e) {}
+      }
+    }, clearMs);
   } catch (e) {}
 }
 const CHORD_AUDIO_OVERLAP = 0.05;

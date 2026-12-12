@@ -126,8 +126,7 @@ function setupEventListeners() {
   document.getElementById('input-master').addEventListener('input', (e) => {
     const v = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
     state.masterVolume = v / 100;
-    if (masterGain) masterGain.gain.value = state.masterVolume;
-    if (drumOut) drumOut.gain.value = state.masterVolume;
+    applyMasterMute(!!state.masterMuted);
     const label = document.getElementById('val-master');
     if (label) label.textContent = v + '%';
     // Mix-Master-Fader 1/2 sind jetzt L/R-Regler und werden hier nicht mehr mitverschoben.
@@ -308,6 +307,7 @@ function setupEventListeners() {
     if (l) l.className = state.padLatch ? on : off;
     if (h) h.className = state.padHold ? on : off;
   }
+  try { window.__updatePadLatchHoldButtons = updatePadLatchHoldButtons; } catch (e) {}
 
   function updateKbOctLabel() {
     const start = Math.max(12, Math.min(60, 36 + (state.keyboardOctave || 0) * 12));
@@ -358,8 +358,14 @@ function setupEventListeners() {
     applyPadBankPreset(e.target.value);
   });
   document.getElementById('btn-save-pad-preset')?.addEventListener('click', () => saveCurrentPadsAsPreset());
-  document.getElementById('btn-restore-pad-presets')?.addEventListener('click', () => restoreFactoryPadPresets());
+  document.getElementById('btn-restore-pad-presets')?.addEventListener('click', () => {
+    try { if (typeof toggleRestorePresetsList === 'function') { toggleRestorePresetsList(); return; } } catch (e) {}
+    restoreFactoryPadPresets();
+  });
+  document.getElementById('btn-restore-settings')?.addEventListener('click', () => restoreFactorySettings());
+
   try { updatePadPresetUserStatus(); } catch (e) {}
+  try { if (typeof renderRestorePresetsList === 'function') renderRestorePresetsList(); } catch (e) {}
   document.querySelectorAll('.pad-bank-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       switchLiveBank(parseInt(btn.dataset.liveBank, 10));
@@ -505,6 +511,7 @@ function setupEventListeners() {
       pad.midiTriggerType = e.target.value;
       updatePadInspector();
       renderPadMatrix();
+      try { if (typeof renderMidiMapCards === 'function') renderMidiMapCards(); } catch (err) {}
     });
   }
   const midiNoteEl = document.getElementById('pad-edit-midi-note');
@@ -516,6 +523,7 @@ function setupEventListeners() {
       updatePadInspector();
       renderPadMatrix();
       if (state.kbPadTrigger) renderStudioKeyboard();
+      try { if (typeof renderMidiMapCards === 'function') renderMidiMapCards(); } catch (err) {}
     });
   }
   const midiCcEl = document.getElementById('pad-edit-midi-cc');
@@ -526,8 +534,44 @@ function setupEventListeners() {
       pad.midiTriggerType = 'cc';
       updatePadInspector();
       renderPadMatrix();
+      try { if (typeof renderMidiMapCards === 'function') renderMidiMapCards(); } catch (err) {}
     });
   }
+  document.getElementById('pad-edit-midi-cc-val')?.addEventListener('change', (e) => {
+    const pad = state.pads[state.selectedPadIdx];
+    if (!pad) return;
+    pad.midiCCVal = Math.max(0, Math.min(127, parseInt(e.target.value, 10) | 0));
+    pad.midiTriggerType = 'cc';
+    updatePadInspector();
+    try { if (typeof renderMidiMapCards === 'function') renderMidiMapCards(); } catch (err) {}
+  });
+  const midiProgEl = document.getElementById('pad-edit-midi-prog');
+  if (midiProgEl) {
+    midiProgEl.addEventListener('change', (e) => {
+      const pad = state.pads[state.selectedPadIdx];
+      pad.midiProg = parseInt(e.target.value, 10);
+      pad.midiTriggerType = 'prog';
+      updatePadInspector();
+      renderPadMatrix();
+      try { if (typeof renderMidiMapCards === 'function') renderMidiMapCards(); } catch (err) {}
+    });
+  }
+  document.getElementById('pad-edit-midi-prog-msb')?.addEventListener('change', (e) => {
+    const pad = state.pads[state.selectedPadIdx];
+    if (!pad) return;
+    pad.midiProgMsb = parseInt(e.target.value, 10) | 0;
+    pad.midiTriggerType = 'prog';
+    updatePadInspector();
+    try { if (typeof renderMidiMapCards === 'function') renderMidiMapCards(); } catch (err) {}
+  });
+  document.getElementById('pad-edit-midi-prog-lsb')?.addEventListener('change', (e) => {
+    const pad = state.pads[state.selectedPadIdx];
+    if (!pad) return;
+    pad.midiProgLsb = parseInt(e.target.value, 10) | 0;
+    pad.midiTriggerType = 'prog';
+    updatePadInspector();
+    try { if (typeof renderMidiMapCards === 'function') renderMidiMapCards(); } catch (err) {}
+  });
   document.getElementById('pad-edit-midi-port')?.addEventListener('change', (e) => {
     const pad = state.pads[state.selectedPadIdx];
     pad.midiPort = e.target.value;
@@ -586,80 +630,7 @@ function setupEventListeners() {
       startMidiLearn(state.selectedPadIdx, `MIDI Learn Pad ${state.selectedPadIdx + 1}: Note oder CC senden`);
     });
   }
-  document.getElementById('btn-midi-learn-bank-up')?.addEventListener('click', () => {
-    startMidiLearn('bank-up', 'MIDI Learn: Bank hoch – Note oder CC senden');
-  });
-  document.getElementById('btn-midi-learn-bank-down')?.addEventListener('click', () => {
-    startMidiLearn('bank-down', 'MIDI Learn: Bank runter – Note oder CC senden');
-  });
-  document.getElementById('btn-midi-learn-transport')?.addEventListener('click', () => {
-    startMidiLearn('transport', 'MIDI Learn: Start/Stop – Note oder CC senden');
-  });
-  document.getElementById('btn-midi-learn-hold')?.addEventListener('click', () => {
-    startMidiLearn('hold-toggle', 'MIDI Learn: Hold Toggle – Note oder CC senden');
-  });
-  document.getElementById('btn-midi-learn-freeze')?.addEventListener('click', () => {
-    startMidiLearn('freeze', 'MIDI Learn: Freeze Momentary – Note oder CC senden');
-  });
-  document.getElementById('btn-midi-learn-pads')?.addEventListener('click', () => {
-    startMidiLearn('pads-toggle', 'MIDI Learn: Pads on/off – Note oder CC senden');
-  });
-  document.getElementById('btn-midi-clear-bank-up')?.addEventListener('click', () => {
-    state.midiBankUp = null;
-    updateMidiBankLabels();
-    showToast('Bank hoch: Belegung gelöscht', 'info');
-  });
-  document.getElementById('btn-midi-clear-bank-down')?.addEventListener('click', () => {
-    state.midiBankDown = null;
-    updateMidiBankLabels();
-    showToast('Bank runter: Belegung gelöscht', 'info');
-  });
-  document.getElementById('btn-midi-clear-transport')?.addEventListener('click', () => {
-    state.midiTransport = null;
-    updateMidiBankLabels();
-    showToast('Start/Stop: Belegung gelöscht', 'info');
-  });
-  document.getElementById('btn-midi-clear-hold')?.addEventListener('click', () => {
-    state.midiHoldToggle = null;
-    updateMidiBankLabels();
-    showToast('Hold Toggle: Belegung gelöscht', 'info');
-  });
-  document.getElementById('btn-midi-clear-freeze')?.addEventListener('click', () => {
-    state.midiFreeze = null;
-    if (state.midiFreezeHeld) { state.midiFreezeHeld = false;
-      setDelayFreeze(false); }
-    updateMidiBankLabels();
-    showToast('Freeze: Belegung gelöscht', 'info');
-  });
-  document.getElementById('btn-midi-clear-pads')?.addEventListener('click', () => {
-    state.midiPadsToggle = null;
-    updateMidiBankLabels();
-    showToast('Pads on/off: Belegung gelöscht', 'info');
-  });
-  document.getElementById('btn-midi-learn-drum-bank-up')?.addEventListener('click', () => {
-    startMidiLearn('drum-bank-up', 'MIDI Learn: Drum-Bank hoch – Note oder CC senden');
-  });
-  document.getElementById('btn-midi-learn-drum-bank-down')?.addEventListener('click', () => {
-    startMidiLearn('drum-bank-down', 'MIDI Learn: Drum-Bank runter – Note oder CC senden');
-  });
-  document.getElementById('btn-midi-learn-drums-toggle')?.addEventListener('click', () => {
-    startMidiLearn('drums-toggle', 'MIDI Learn: Drums an/aus – Note oder CC senden');
-  });
-  document.getElementById('btn-midi-clear-drum-bank-up')?.addEventListener('click', () => {
-    state.midiDrumBankUp = null;
-    updateMidiBankLabels();
-    showToast('Drum-Bank hoch: Belegung gelöscht', 'info');
-  });
-  document.getElementById('btn-midi-clear-drum-bank-down')?.addEventListener('click', () => {
-    state.midiDrumBankDown = null;
-    updateMidiBankLabels();
-    showToast('Drum-Bank runter: Belegung gelöscht', 'info');
-  });
-  document.getElementById('btn-midi-clear-drums-toggle')?.addEventListener('click', () => {
-    state.midiDrumsToggle = null;
-    updateMidiBankLabels();
-    showToast('Drums an/aus: Belegung gelöscht', 'info');
-  });
+  try { setupMidiMapCards(); } catch (e) { console.warn('midi map cards', e); }
   document.getElementById('btn-pad-arp-toggle').addEventListener('click', () => {
     const pad = state.pads[state.selectedPadIdx];
     pad.arpOn = !pad.arpOn;
@@ -2378,6 +2349,42 @@ function toggleDrumsFromMidi() {
     'Drums AUS',
     c.power ? 'success' : 'info'
   );
+}
+
+function applyMasterMute(muted) {
+  state.masterMuted = !!muted;
+  const vol = state.masterMuted ? 0 : (state.masterVolume != null ? state.masterVolume : 0.85);
+  try { if (masterGain) masterGain.gain.value = vol; } catch (e) {}
+  try { if (drumOut) drumOut.gain.value = vol; } catch (e) {}
+  const btn = document.getElementById('btn-master-mute');
+  if (btn) btn.classList.toggle('is-muted', !!state.masterMuted);
+}
+
+function toggleMasterMuteFromMidi() {
+  applyMasterMute(!state.masterMuted);
+  showToast(state.masterMuted ? 'Master Mute AN' : 'Master Mute AUS', state.masterMuted ? 'warn' : 'success');
+}
+
+function applyMasterVolumeFromMidi(ccVal) {
+  const v = Math.max(0, Math.min(127, ccVal | 0));
+  state.masterVolume = v / 127;
+  applyMasterMute(!!state.masterMuted);
+  const pct = Math.round(state.masterVolume * 100);
+  const mi = document.getElementById('input-master');
+  if (mi) mi.value = String(pct);
+  const label = document.getElementById('val-master');
+  if (label) label.textContent = pct + '%';
+  try { scheduleAutosave(); } catch (e) {}
+}
+
+function toggleAccompBassFromMidi() {
+  const cfg = getAccompConfig();
+  cfg.power = !cfg.power;
+  if (!cfg.power) {
+    try { stopAccompany(); } catch (e) {}
+  }
+  try { updateAccompPowerUi(); } catch (e) {}
+  showToast(cfg.power ? 'Begleit Bass AN' : 'Begleit Bass AUS', cfg.power ? 'success' : 'info');
 }
 
 function getDrumConfig() {
@@ -4132,11 +4139,880 @@ function setupTextChordModule() {
   try { setupTextChordFullscreen(); } catch (e) { console.warn('text fs', e); }
 }
 
-/* ========== MODULE: START Rechtsklick → Text Fullscreen ========== */
+/* ========== MODULE: START Rechtsklick → Tastaturbelegung / Text Fullscreen ========== */
+function formatKeymapMidiValue(map) {
+  try {
+    if (typeof formatMidiMapLabel === 'function') return formatMidiMapLabel(map);
+  } catch (e) {}
+  if (!map || map.value == null) return '— nicht belegt —';
+  if (map.type === 'note') {
+    const name = (typeof midiNoteToName === 'function') ? midiNoteToName(map.value) : String(map.value);
+    return 'Note ' + name + ' (' + map.value + ')';
+  }
+  if (map.type === 'cc') return 'CC ' + map.value;
+  return '— nicht belegt —';
+}
+
+function formatKeymapPadTrigger(pad) {
+  if (!pad) return '—';
+  if (typeof getPadMidiMap === 'function') {
+    try { return formatMidiMapLabel(getPadMidiMap(pad)); } catch (e) {}
+  }
+  if (pad.midiTriggerType === 'cc') {
+    const cc = (pad.midiCC != null) ? pad.midiCC : '—';
+    return 'CC ' + cc;
+  }
+  if (pad.midiTriggerType === 'prog') {
+    return pad.midiProg == null ? '— nicht belegt —' : ('PC ' + ((pad.midiProg | 0) + 1));
+  }
+  const n = pad.midiNote;
+  if (n == null || n === '') return '— nicht belegt —';
+  const name = (typeof midiNoteToName === 'function') ? midiNoteToName(n) : String(n);
+  return 'Note ' + name + ' (' + n + ')';
+}
+
+function refreshKeymapOverview() {
+  try { if (typeof ensurePcKeyBinds === 'function') ensurePcKeyBinds(); } catch (e) {}
+  try { if (typeof syncPadKeyMapsFromBinds === 'function') syncPadKeyMapsFromBinds(); } catch (e) {}
+  const labels = [];
+  for (let i = 0; i < 16; i++) {
+    if (typeof getPcKeyBind === 'function' && typeof formatPcKeyLabel === 'function') {
+      labels[i] = formatPcKeyLabel(getPcKeyBind('pad', i)).replace('— keine Taste —', '—');
+    } else if (typeof PAD_KEY_LABELS !== 'undefined' && PAD_KEY_LABELS[i]) {
+      labels[i] = PAD_KEY_LABELS[i];
+    } else {
+      labels[i] = '—';
+    }
+  }
+  const grid = document.getElementById('keymap-pad-grid');
+  if (grid) {
+    grid.innerHTML = labels.map((lab, i) =>
+      '<div class="keymap-pad-cell">' +
+        '<span class="keymap-key">' + lab + '</span>' +
+        '<span class="keymap-pad-num">Pad ' + (i + 1) + '</span>' +
+      '</div>'
+    ).join('');
+  }
+
+  const spaceKey = (typeof getPcKeyBind === 'function') ? getPcKeyBind('global', 'transport') : ' ';
+  const spaceRow = document.querySelector('.keymap-space-row .keymap-key-wide');
+  if (spaceRow && typeof formatPcKeyLabel === 'function') {
+    spaceRow.textContent = formatPcKeyLabel(spaceKey);
+  }
+
+  const globalEl = document.getElementById('keymap-midi-global');
+  if (globalEl && typeof state !== 'undefined') {
+    const defs = (typeof MIDI_MAP_GLOBAL_DEFS !== 'undefined' && MIDI_MAP_GLOBAL_DEFS)
+      ? MIDI_MAP_GLOBAL_DEFS
+      : [
+          { id: 'transport', label: 'Seq Start/Stop', key: 'midiTransport' },
+          { id: 'transport-start', label: 'Seq Start', key: 'midiTransportStart' },
+          { id: 'transport-stop', label: 'Seq Stop', key: 'midiTransportStop' },
+          { id: 'drums-toggle', label: 'Drum ON/OFF', key: 'midiDrumsToggle' },
+          { id: 'bank-up', label: 'Seq Bank hoch', key: 'midiBankUp' },
+          { id: 'bank-down', label: 'Seq Bank runter', key: 'midiBankDown' },
+          { id: 'drum-bank-up', label: 'Drum Bank hoch', key: 'midiDrumBankUp' },
+          { id: 'drum-bank-down', label: 'Drum Bank runter', key: 'midiDrumBankDown' },
+          { id: 'master-mute', label: 'Master Mute', key: 'midiMasterMute' },
+          { id: 'accomp-bass', label: 'Begleit Bass on/off', key: 'midiAccompBass' },
+          { id: 'hold-toggle', label: 'Hold', key: 'midiHoldToggle' },
+          { id: 'pad-hold', label: 'Pad Hold', key: 'midiPadHold' },
+          { id: 'pad-latch', label: 'Pad Latch', key: 'midiPadLatch' },
+          { id: 'master-vol', label: 'Master Vol CC', key: 'midiMasterVol' }
+        ];
+    globalEl.innerHTML = defs.map((def) => {
+      const map = state[def.key];
+      const val = formatKeymapMidiValue(map);
+      const empty = !map || map.value == null;
+      const pc = (typeof getPcKeyBind === 'function' && typeof formatPcKeyLabel === 'function')
+        ? formatPcKeyLabel(getPcKeyBind('global', def.id || def.key))
+        : '—';
+      return '<div class="keymap-row-label">' + def.label + '</div>' +
+        '<div class="keymap-row-value' + (empty ? ' is-empty' : '') + '">' + val + ' · <span class="text-cyan-300">' + pc + '</span></div>';
+    }).join('');
+  }
+
+  const padsEl = document.getElementById('keymap-midi-pads');
+  if (padsEl && typeof state !== 'undefined' && Array.isArray(state.pads)) {
+    let html = state.pads.slice(0, 16).map((pad, i) => {
+      const pc = (typeof getPcKeyBind === 'function' && typeof formatPcKeyLabel === 'function')
+        ? formatPcKeyLabel(getPcKeyBind('pad', i)).replace('— keine Taste —', '—')
+        : '—';
+      return '<div class="keymap-pad-midi-cell">' +
+        '<span class="keymap-pad-midi-idx">Pad ' + (i + 1) + ' · ' + pc + '</span>' +
+        '<span class="keymap-pad-midi-val">' + formatKeymapPadTrigger(pad) + '</span>' +
+      '</div>';
+    }).join('');
+    const slots = state.clipPlaySlots || [];
+    if (slots.length) {
+      html += slots.map((slot, i) => {
+        const map = (typeof getCpmMidiMap === 'function') ? getCpmMidiMap(slot) : null;
+        const pc = (typeof getPcKeyBind === 'function' && typeof formatPcKeyLabel === 'function')
+          ? formatPcKeyLabel(getPcKeyBind('cpm', i)).replace('— keine Taste —', '—')
+          : '—';
+        return '<div class="keymap-pad-midi-cell">' +
+          '<span class="keymap-pad-midi-idx">CPM' + (i + 1) + ' · ' + pc + '</span>' +
+          '<span class="keymap-pad-midi-val">' + formatKeymapMidiValue(map) + '</span>' +
+        '</div>';
+      }).join('');
+    }
+    padsEl.innerHTML = html;
+  }
+}
+
+function closeKeymapOverview() {
+  const overlay = document.getElementById('keymap-overlay');
+  if (!overlay) return;
+  overlay.classList.add('hidden');
+  overlay.setAttribute('aria-hidden', 'true');
+}
+
+function openKeymapOverview() {
+  const overlay = document.getElementById('keymap-overlay');
+  if (!overlay) return;
+  refreshKeymapOverview();
+  overlay.classList.remove('hidden');
+  overlay.setAttribute('aria-hidden', 'false');
+  try { document.getElementById('btn-keymap-close')?.focus(); } catch (e) {}
+}
+
+function setupKeymapOverview() {
+  const overlay = document.getElementById('keymap-overlay');
+  if (!overlay || overlay.dataset.wired === '1') return;
+  overlay.dataset.wired = '1';
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) closeKeymapOverview();
+  });
+  document.getElementById('btn-keymap-close')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    closeKeymapOverview();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!overlay.classList.contains('hidden')) {
+      e.stopPropagation();
+      closeKeymapOverview();
+    }
+  });
+}
+
+/* ========== Akkord-Quiz (Osterei: START Rechtsklick → Spiel) ========== */
+const QUIZ_UNLOCK_KEY = 'chordmatrix_quiz_unlocked';
+const QUIZ_HIDDEN_KEY = 'chordmatrix_modules_hidden_v1';
+const QUIZ_LEVEL_KEY = 'chordmatrix_quiz_level';
+const QUIZ_SOUND_KEY = 'chordmatrix_quiz_sound';
+const QUIZ_HS_KEY = 'chordmatrix_quiz_highscores_v1';
+const QUIZ_HS_MAX = 8;
+/** Level → Anzahl Antwort-Pads auf der Matrix (1=4, 2=8, 3=12, 4=16) */
+const QUIZ_LEVEL_PAD_COUNTS = { 1: 4, 2: 8, 3: 12, 4: 16 };
+const QUIZ_TYPES = [
+  'Maj', 'Min', 'Maj7', 'Min7', '7', 'Add9', '6', 'Min6',
+  'Sus2', 'Sus4', 'Dim', 'Aug', 'm7b5', 'Dim7', '9', 'Min9', 'Maj9', '7sus4'
+];
+const QUIZ_ENGINES = [
+  'waf-piano', 'waf-ep', 'waf-pad', 'waf-strings', 'waf-organ', 'waf-guitar',
+  'waf-choir', 'waf-vibes', 'waf-harp', 'waf-brass', 'internal-synth'
+];
+const QUIZ_PAD_COLORS = [
+  '#22d3ee', '#a78bfa', '#f472b6', '#34d399', '#fbbf24', '#60a5fa', '#fb7185', '#2dd4bf',
+  '#c084fc', '#4ade80', '#38bdf8', '#f97316', '#e879f9', '#a3e635', '#f43f5e', '#67e8f9'
+];
+
+const chordQuiz = {
+  wired: false,
+  hookInstalled: false,
+  autosaveWrapped: false,
+  active: false,
+  locked: false,
+  level: 1,
+  soundPref: 'random',
+  round: 0,
+  score: 0,
+  streak: 0,
+  answerIdx: -1,
+  choices: [],
+  padIndices: [0, 1, 2, 3],
+  engine: 'waf-piano',
+  nextTimer: null,
+  bannerTimer: null,
+  padBackup: null,
+  revealCorrectPad: -1,
+  revealWrongPad: -1
+};
+
+function getQuizPadCount(level) {
+  const lv = Math.max(1, Math.min(4, parseInt(level, 10) || chordQuiz.level || 1));
+  return QUIZ_LEVEL_PAD_COUNTS[lv] || 4;
+}
+
+function loadQuizLevel() {
+  try {
+    const v = parseInt(localStorage.getItem(QUIZ_LEVEL_KEY), 10);
+    if (v >= 1 && v <= 4) return v;
+  } catch (e) {}
+  return 1;
+}
+
+function saveQuizLevel(level) {
+  const lv = Math.max(1, Math.min(4, parseInt(level, 10) || 1));
+  chordQuiz.level = lv;
+  try { localStorage.setItem(QUIZ_LEVEL_KEY, String(lv)); } catch (e) {}
+  const sel = document.getElementById('quiz-level');
+  if (sel && String(sel.value) !== String(lv)) sel.value = String(lv);
+  return lv;
+}
+
+function loadQuizSoundPref() {
+  try {
+    const v = localStorage.getItem(QUIZ_SOUND_KEY);
+    if (v === 'random' || (v && QUIZ_ENGINES.indexOf(v) >= 0)) return v;
+  } catch (e) {}
+  return 'random';
+}
+
+function saveQuizSoundPref(pref) {
+  const v = (pref === 'random' || (pref && QUIZ_ENGINES.indexOf(pref) >= 0)) ? pref : 'random';
+  chordQuiz.soundPref = v;
+  try { localStorage.setItem(QUIZ_SOUND_KEY, v); } catch (e) {}
+  const sel = document.getElementById('quiz-sound');
+  if (sel && sel.value !== v) sel.value = v;
+  return v;
+}
+
+function populateQuizSoundSelect() {
+  const sel = document.getElementById('quiz-sound');
+  if (!sel) return;
+  const cur = chordQuiz.soundPref || 'random';
+  let html = '<option value="random">Zufall</option>';
+  QUIZ_ENGINES.forEach((id) => {
+    html += '<option value="' + id + '">' + quizEngineLabel(id) + '</option>';
+  });
+  sel.innerHTML = html;
+  sel.value = (cur === 'random' || QUIZ_ENGINES.indexOf(cur) >= 0) ? cur : 'random';
+}
+
+function pickQuizEngineForRound() {
+  const pref = chordQuiz.soundPref || 'random';
+  if (pref !== 'random' && QUIZ_ENGINES.indexOf(pref) >= 0) return pref;
+  let eng = QUIZ_ENGINES[Math.floor(Math.random() * QUIZ_ENGINES.length)];
+  if (chordQuiz.round > 1 && eng === chordQuiz.engine && QUIZ_ENGINES.length > 1) {
+    eng = QUIZ_ENGINES[(QUIZ_ENGINES.indexOf(eng) + 1 + Math.floor(Math.random() * (QUIZ_ENGINES.length - 1))) % QUIZ_ENGINES.length];
+  }
+  return eng;
+}
+
+function quizLevelHint() {
+  const n = getQuizPadCount(chordQuiz.level);
+  if (n >= 16) return 'allen 16 Pads';
+  if (n >= 12) return '12 Pads (drei Reihen)';
+  if (n >= 8) return '8 Pads (zwei Reihen)';
+  return '4 Pads (obere Reihe)';
+}
+
+function loadQuizHighscores() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(QUIZ_HS_KEY) || '[]');
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .map((e) => ({
+        round: Math.max(0, e && e.round != null ? (e.round | 0) : 0),
+        score: Math.max(0, e && e.score != null ? (e.score | 0) : 0),
+        streak: Math.max(0, e && e.streak != null ? (e.streak | 0) : 0),
+        level: Math.max(1, Math.min(4, e && e.level != null ? (e.level | 0) : 1)),
+        at: e && e.at ? String(e.at) : ''
+      }))
+      .filter((e) => e.score > 0 || e.streak > 0 || e.round > 1)
+      .slice(0, QUIZ_HS_MAX);
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveQuizHighscores(list) {
+  try {
+    localStorage.setItem(QUIZ_HS_KEY, JSON.stringify(Array.isArray(list) ? list.slice(0, QUIZ_HS_MAX) : []));
+  } catch (e) {}
+}
+
+function sortQuizHighscores(list) {
+  return (list || []).slice().sort((a, b) => {
+    if ((b.score | 0) !== (a.score | 0)) return (b.score | 0) - (a.score | 0);
+    if ((b.streak | 0) !== (a.streak | 0)) return (b.streak | 0) - (a.streak | 0);
+    if ((b.round | 0) !== (a.round | 0)) return (b.round | 0) - (a.round | 0);
+    return 0;
+  });
+}
+
+function renderQuizHighscores() {
+  const host = document.getElementById('quiz-highscore-list');
+  if (!host) return;
+  const list = sortQuizHighscores(loadQuizHighscores());
+  if (!list.length) {
+    host.innerHTML = '<li class="quiz-hs-empty">Noch keine Einträge</li>';
+    return;
+  }
+  host.innerHTML = list.map((e, i) => (
+    '<li class="quiz-hs-row' + (i === 0 ? ' is-top' : '') + '">' +
+      '<span>' + (i + 1) + '</span>' +
+      '<span>' + (e.round | 0) + '</span>' +
+      '<span class="quiz-hs-score">' + (e.score | 0) + '</span>' +
+      '<span class="quiz-hs-streak">' + (e.streak | 0) + '</span>' +
+    '</li>'
+  )).join('');
+}
+
+function maybeRecordQuizHighscore() {
+  const score = chordQuiz.score | 0;
+  const streak = chordQuiz.streak | 0;
+  const round = chordQuiz.round | 0;
+  if (score <= 0 && streak <= 0) return false;
+  const entry = {
+    round: Math.max(1, round),
+    score,
+    streak,
+    level: chordQuiz.level | 0,
+    at: new Date().toISOString()
+  };
+  const list = sortQuizHighscores(loadQuizHighscores().concat([entry])).slice(0, QUIZ_HS_MAX);
+  saveQuizHighscores(list);
+  renderQuizHighscores();
+  return true;
+}
+
+function clearQuizHighscores() {
+  saveQuizHighscores([]);
+  renderQuizHighscores();
+  try { showToast('Highscore gelöscht', 'info'); } catch (e) {}
+}
+
+function quizEngineLabel(id) {
+  if (id === 'internal-synth') return 'Internal Synth';
+  try {
+    if (typeof WAF_INSTRUMENTS !== 'undefined' && WAF_INSTRUMENTS[id] && WAF_INSTRUMENTS[id].name) {
+      return WAF_INSTRUMENTS[id].name;
+    }
+  } catch (e) {}
+  return String(id || '—').replace(/^waf-/, '');
+}
+
+function quizPickDistinctChords(n) {
+  const out = [];
+  const seen = new Set();
+  let guard = 0;
+  while (out.length < n && guard++ < 200) {
+    const root = Math.floor(Math.random() * 12);
+    const type = QUIZ_TYPES[Math.floor(Math.random() * QUIZ_TYPES.length)];
+    const key = root + '|' + type;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      root,
+      type,
+      octave: 3 + (Math.random() < 0.35 ? 1 : 0),
+      color: QUIZ_PAD_COLORS[out.length % QUIZ_PAD_COLORS.length]
+    });
+  }
+  return out;
+}
+
+function updateChordQuizHud() {
+  const r = document.getElementById('quiz-round');
+  const s = document.getElementById('quiz-score');
+  const st = document.getElementById('quiz-streak');
+  const eng = document.getElementById('quiz-engine');
+  if (r) r.textContent = 'Runde ' + chordQuiz.round;
+  if (s) s.textContent = 'Score ' + chordQuiz.score;
+  if (st) st.textContent = 'Serie ' + chordQuiz.streak;
+  if (eng) {
+    const fixed = chordQuiz.soundPref && chordQuiz.soundPref !== 'random';
+    const label = quizEngineLabel(chordQuiz.engine);
+    eng.textContent = fixed ? label : ('🎲 ' + label);
+    eng.title = fixed
+      ? ('Fester Klang: ' + label)
+      : ('Zufall · aktuell: ' + label);
+  }
+}
+
+function setChordQuizStatus(msg, tone) {
+  const el = document.getElementById('quiz-status');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.className = 'text-[11px] font-mono mb-0 ' + (
+    tone === 'ok' ? 'text-emerald-300' :
+    tone === 'bad' ? 'text-rose-300' :
+    tone === 'play' ? 'text-fuchsia-200' :
+    'text-slate-400'
+  );
+}
+
+function playChordQuizAnswer(opts) {
+  const choice = chordQuiz.choices[chordQuiz.answerIdx];
+  if (!choice) return;
+  try { if (typeof initAudio === 'function') initAudio(); } catch (e) {}
+  let notes = [];
+  try {
+    notes = buildChordMidiNotes(choice.root, choice.type, choice.octave || 3, 0, 'close', null);
+  } catch (e) {
+    notes = [];
+  }
+  if (!notes.length) return;
+  try {
+    playChordNotes(notes, 1.35, 104, chordQuiz.engine, false, 14, choice.root, null);
+  } catch (e) {
+    console.warn('quiz play', e);
+  }
+  if (!(opts && opts.silentStatus)) {
+    setChordQuizStatus('Hör zu … tippe den Akkord auf der Matrix (' + quizLevelHint() + ')', 'play');
+  }
+}
+
+function clearQuizMatrixMarks() {
+  try {
+    document.querySelectorAll('#pad-matrix-grid [data-pad].quiz-pad-correct, #pad-matrix-grid [data-pad].quiz-pad-wrong, #pad-matrix-grid [data-pad].quiz-choice-pad, #pad-matrix-grid [data-pad].quiz-idle-pad')
+      .forEach((el) => {
+        el.classList.remove('quiz-pad-correct', 'quiz-pad-wrong', 'quiz-choice-pad', 'quiz-idle-pad');
+      });
+  } catch (e) {}
+  const grid = document.getElementById('pad-matrix-grid');
+  if (grid) grid.classList.remove('quiz-matrix-live');
+}
+
+function markQuizMatrixPads() {
+  const grid = document.getElementById('pad-matrix-grid');
+  if (!grid) return;
+  grid.classList.toggle('quiz-matrix-live', !!chordQuiz.active);
+  const nodes = grid.querySelectorAll('[data-pad]');
+  nodes.forEach((el) => {
+    el.classList.remove('quiz-pad-correct', 'quiz-pad-wrong', 'quiz-choice-pad', 'quiz-idle-pad');
+  });
+  if (!chordQuiz.active) return;
+  const choiceSet = new Set(chordQuiz.padIndices);
+  for (let i = 0; i < 16; i++) {
+    const el = grid.querySelector(`[data-pad="${i}"]`);
+    if (!el) continue;
+    if (choiceSet.has(i)) el.classList.add('quiz-choice-pad');
+    else el.classList.add('quiz-idle-pad');
+  }
+  if (chordQuiz.revealCorrectPad >= 0) {
+    grid.querySelector(`[data-pad="${chordQuiz.revealCorrectPad}"]`)?.classList.add('quiz-pad-correct');
+  }
+  if (chordQuiz.revealWrongPad >= 0) {
+    grid.querySelector(`[data-pad="${chordQuiz.revealWrongPad}"]`)?.classList.add('quiz-pad-wrong');
+  }
+}
+
+function snapshotPadsForQuiz() {
+  if (chordQuiz.padBackup || !state || !Array.isArray(state.pads)) return;
+  try {
+    chordQuiz.padBackup = state.pads.map((p) => JSON.parse(JSON.stringify(p)));
+  } catch (e) {
+    chordQuiz.padBackup = state.pads.map((p) => Object.assign({}, p));
+  }
+}
+
+function restorePadsFromQuiz() {
+  if (!chordQuiz.padBackup || !state || !Array.isArray(state.pads)) return;
+  const backup = chordQuiz.padBackup;
+  chordQuiz.padBackup = null;
+  for (let i = 0; i < 16 && i < backup.length; i++) {
+    try { Object.assign(state.pads[i], backup[i]); } catch (e) {}
+  }
+  try {
+    if (state.padBanks && state.activeLiveBank != null) {
+      state.padBanks[state.activeLiveBank] = state.pads;
+    }
+  } catch (e) {}
+  chordQuiz.revealCorrectPad = -1;
+  chordQuiz.revealWrongPad = -1;
+  clearQuizMatrixMarks();
+  try { renderPadMatrix(); } catch (e) {}
+  try { updatePadInspector(); } catch (e) {}
+}
+
+function applyQuizChoicesToMatrix() {
+  if (!state || !Array.isArray(state.pads)) return;
+  snapshotPadsForQuiz();
+  const count = Math.min(16, Math.max(1, chordQuiz.choices.length || getQuizPadCount(chordQuiz.level)));
+  chordQuiz.padIndices = Array.from({ length: count }, (_, i) => i);
+  const engine = chordQuiz.engine || 'waf-piano';
+  for (let i = 0; i < count; i++) {
+    const c = chordQuiz.choices[i];
+    const pad = state.pads[i];
+    if (!pad || !c) continue;
+    pad.kill = false;
+    pad.root = c.root | 0;
+    pad.type = c.type;
+    pad.octave = Math.max(-2, Math.min(3, (c.octave || 3) - 3));
+    pad.inv = 0;
+    pad.customNotes = null;
+    pad.target = engine;
+    pad.color = c.color || QUIZ_PAD_COLORS[i % QUIZ_PAD_COLORS.length];
+    pad.arpOn = false;
+    pad.duration = 1.35;
+    pad.strum = 12;
+    pad.velocity = 104;
+    pad.sampleMode = 'midi';
+    pad.bassOct = 0;
+    pad.trebleOct = 0;
+  }
+  for (let i = count; i < 16; i++) {
+    const pad = state.pads[i];
+    if (!pad) continue;
+    pad.kill = true;
+    pad.color = '#334155';
+    pad.arpOn = false;
+  }
+  try {
+    if (state.padBanks && state.activeLiveBank != null) {
+      state.padBanks[state.activeLiveBank] = state.pads;
+    }
+  } catch (e) {}
+  try { renderPadMatrix(); } catch (e) {}
+  markQuizMatrixPads();
+}
+
+function wrapAutosaveForQuiz() {
+  if (chordQuiz.autosaveWrapped || typeof runAutosave !== 'function') return;
+  chordQuiz.autosaveWrapped = true;
+  const orig = runAutosave;
+  runAutosave = function (force) {
+    if (!(chordQuiz.active && chordQuiz.padBackup && state && Array.isArray(state.pads))) {
+      return orig.apply(this, arguments);
+    }
+    const backup = chordQuiz.padBackup;
+    for (let i = 0; i < 16 && i < backup.length; i++) {
+      try { Object.assign(state.pads[i], JSON.parse(JSON.stringify(backup[i]))); } catch (e) {
+        try { Object.assign(state.pads[i], backup[i]); } catch (e2) {}
+      }
+    }
+    try {
+      return orig.apply(this, arguments);
+    } finally {
+      try { applyQuizChoicesToMatrix(); } catch (e) {}
+    }
+  };
+}
+
+function installChordQuizPadHook() {
+  if (chordQuiz.hookInstalled) return;
+  chordQuiz.hookInstalled = true;
+  const prev = window.__pfOnPadTrigger;
+  window.__pfOnPadTrigger = function (idx) {
+    try { if (typeof prev === 'function') prev(idx); } catch (e) {}
+    try { onChordQuizPadTrigger(idx); } catch (e) {}
+  };
+}
+
+function onChordQuizPadTrigger(idx) {
+  if (!chordQuiz.active || chordQuiz.locked) return;
+  const guessIdx = chordQuiz.padIndices.indexOf(idx | 0);
+  if (guessIdx < 0) return;
+  onChordQuizGuess(guessIdx);
+}
+
+function flashQuizHitBanner(kind, label) {
+  const banner = document.getElementById('quiz-hit-banner');
+  const text = document.getElementById('quiz-hit-banner-text');
+  if (!banner || !text) return;
+  text.textContent = label || (kind === 'wrong' ? 'FALSCH' : 'RICHTIG');
+  banner.classList.remove('is-on', 'is-wrong');
+  void banner.offsetWidth;
+  if (kind === 'wrong') banner.classList.add('is-wrong');
+  banner.classList.add('is-on');
+  banner.setAttribute('aria-hidden', 'false');
+  if (chordQuiz.bannerTimer) {
+    try { clearTimeout(chordQuiz.bannerTimer); } catch (e) {}
+  }
+  chordQuiz.bannerTimer = setTimeout(() => {
+    chordQuiz.bannerTimer = null;
+    banner.classList.remove('is-on', 'is-wrong');
+    banner.setAttribute('aria-hidden', 'true');
+  }, kind === 'wrong' ? 4000 : 2500);
+}
+
+function onChordQuizGuess(idx) {
+  if (chordQuiz.locked) return;
+  if (!chordQuiz.active) return;
+  if (!chordQuiz.choices.length || chordQuiz.answerIdx < 0) return;
+  chordQuiz.locked = true;
+  const correct = idx === chordQuiz.answerIdx;
+  const ansPad = chordQuiz.padIndices[chordQuiz.answerIdx];
+  const guessPad = chordQuiz.padIndices[idx];
+  chordQuiz.revealCorrectPad = ansPad != null ? ansPad : -1;
+  chordQuiz.revealWrongPad = (!correct && guessPad != null) ? guessPad : -1;
+  try { markQuizMatrixPads(); } catch (e) {}
+  if (correct) {
+    chordQuiz.score += 1;
+    chordQuiz.streak += 1;
+    setChordQuizStatus('Richtig! +1  ·  nächste Runde …', 'ok');
+    flashQuizHitBanner('ok', 'RICHTIG');
+    try { showToast('Richtig!', 'success'); } catch (e) {}
+  } else {
+    chordQuiz.streak = 0;
+    let ans = '?';
+    try {
+      const c = chordQuiz.choices[chordQuiz.answerIdx];
+      ans = chordDisplayName(c.root, c.type);
+    } catch (e) {}
+    setChordQuizStatus('Merken: ' + ans + '  ·  Pad ' + String((ansPad | 0) + 1).padStart(2, '0') + '  ·  nächste Runde gleich …', 'bad');
+    flashQuizHitBanner('wrong', ans);
+    try {
+      // Nochmal den richtigen Akkord vorspielen zum Einprägen
+      setTimeout(() => {
+        try { playChordQuizAnswer({ silentStatus: true }); } catch (e2) {}
+      }, 220);
+    } catch (e) {}
+    try { showToast('Falsch — ' + ans, 'warn'); } catch (e) {}
+  }
+  updateChordQuizHud();
+  if (chordQuiz.nextTimer) {
+    try { clearTimeout(chordQuiz.nextTimer); } catch (e) {}
+  }
+  chordQuiz.nextTimer = setTimeout(() => {
+    chordQuiz.nextTimer = null;
+    startChordQuizRound();
+  }, correct ? 2200 : 4200);
+}
+
+function startChordQuizRound() {
+  if (chordQuiz.nextTimer) {
+    try { clearTimeout(chordQuiz.nextTimer); } catch (e) {}
+    chordQuiz.nextTimer = null;
+  }
+  chordQuiz.active = true;
+  chordQuiz.locked = false;
+  chordQuiz.revealCorrectPad = -1;
+  chordQuiz.revealWrongPad = -1;
+  chordQuiz.round += 1;
+  const padCount = getQuizPadCount(chordQuiz.level);
+  chordQuiz.choices = quizPickDistinctChords(padCount);
+  chordQuiz.answerIdx = Math.floor(Math.random() * chordQuiz.choices.length);
+  chordQuiz.engine = pickQuizEngineForRound();
+  updateChordQuizHud();
+  applyQuizChoicesToMatrix();
+  setChordQuizStatus('Level ' + chordQuiz.level + ' · tippe den gehörten Akkord (' + quizLevelHint() + ')', 'play');
+  setTimeout(() => playChordQuizAnswer(), 180);
+}
+
+function resetChordQuizGame() {
+  if (chordQuiz.nextTimer) {
+    try { clearTimeout(chordQuiz.nextTimer); } catch (e) {}
+    chordQuiz.nextTimer = null;
+  }
+  try { maybeRecordQuizHighscore(); } catch (e) {}
+  chordQuiz.locked = false;
+  chordQuiz.round = 0;
+  chordQuiz.score = 0;
+  chordQuiz.streak = 0;
+  chordQuiz.answerIdx = -1;
+  chordQuiz.choices = [];
+  updateChordQuizHud();
+  setChordQuizStatus('Neues Spiel — viel Erfolg!', 'play');
+  startChordQuizRound();
+  try { showToast('Neues Spiel', 'success'); } catch (e) {}
+}
+
+function endChordQuizSession(opts) {
+  const silent = !!(opts && opts.silent);
+  if (chordQuiz.nextTimer) {
+    try { clearTimeout(chordQuiz.nextTimer); } catch (e) {}
+    chordQuiz.nextTimer = null;
+  }
+  const wasActive = chordQuiz.active || !!chordQuiz.padBackup;
+  try { if (wasActive) maybeRecordQuizHighscore(); } catch (e) {}
+  chordQuiz.active = false;
+  chordQuiz.locked = false;
+  restorePadsFromQuiz();
+  if (wasActive) {
+    setChordQuizStatus('Spiel beendet — deine Pads sind wieder da.', 'bad');
+    if (!silent) {
+      try { showToast('Quiz beendet · Pads wiederhergestellt', 'info'); } catch (e) {}
+    }
+  }
+}
+
+function expandModuleForQuiz(mod) {
+  if (!mod) return;
+  mod.classList.remove('is-collapsed');
+  const chev = mod.querySelector('.module-chevron');
+  const lab = mod.querySelector('.module-collapse-label');
+  if (chev) chev.textContent = '▾';
+  if (lab) lab.textContent = 'zuklappen';
+}
+
+function moveChordQuizModuleToTop() {
+  const root = document.getElementById('studio-modules');
+  const mod = document.getElementById('chord-quiz-module') || document.querySelector('[data-module="chord-quiz"]');
+  if (!root || !mod) return mod;
+  if (root.firstElementChild !== mod) {
+    root.insertBefore(mod, root.firstElementChild);
+  }
+  try {
+    const ids = [...root.querySelectorAll('.studio-module[data-module]')].map((m) => m.dataset.module);
+    localStorage.setItem(MODULES_ORDER_KEY, JSON.stringify(ids));
+  } catch (e) {}
+  return mod;
+}
+
+function revealChordQuizModule() {
+  const mod = moveChordQuizModuleToTop() || document.getElementById('chord-quiz-module') || document.querySelector('[data-module="chord-quiz"]');
+  if (!mod) return null;
+  try { localStorage.setItem(QUIZ_UNLOCK_KEY, '1'); } catch (e) {}
+  try {
+    const hidden = JSON.parse(localStorage.getItem(QUIZ_HIDDEN_KEY) || '[]');
+    const next = Array.isArray(hidden) ? hidden.filter((id) => id !== 'chord-quiz') : [];
+    localStorage.setItem(QUIZ_HIDDEN_KEY, JSON.stringify(next));
+  } catch (e) {}
+  mod.style.display = '';
+  expandModuleForQuiz(mod);
+  try {
+    const map = JSON.parse(localStorage.getItem(MODULES_COLLAPSE_KEY) || '{}');
+    if (map && typeof map === 'object') {
+      map['chord-quiz'] = false;
+      const padsMod = document.querySelector('[data-module="pads"]');
+      if (padsMod) {
+        expandModuleForQuiz(padsMod);
+        map.pads = false;
+      }
+      localStorage.setItem(MODULES_COLLAPSE_KEY, JSON.stringify(map));
+    }
+  } catch (e) {}
+  return mod;
+}
+
+function scrollChordQuizIntoView(mod) {
+  if (!mod) return;
+  try {
+    const header = document.querySelector('header.sticky') || document.querySelector('header');
+    const offset = ((header && header.offsetHeight) || 0) + 10;
+    const y = Math.max(0, window.pageYOffset + mod.getBoundingClientRect().top - offset);
+    window.scrollTo({ top: y, behavior: 'smooth' });
+  } catch (e) {
+    try { mod.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e2) {}
+  }
+}
+
+function openChordQuizModule() {
+  try { setupChordQuiz(); } catch (e) {}
+  const mod = revealChordQuizModule();
+  if (!mod) {
+    try { showToast('Quiz-Modul nicht gefunden', 'warn'); } catch (e) {}
+    return;
+  }
+  chordQuiz.active = true;
+  if (chordQuiz.round === 0 || !chordQuiz.choices.length) startChordQuizRound();
+  else if (!chordQuiz.locked) {
+    applyQuizChoicesToMatrix();
+    playChordQuizAnswer();
+  }
+  // Nach Layout (nach oben schieben + aufklappen) mit Header-Offset scrollen
+  const runScroll = () => scrollChordQuizIntoView(mod);
+  try {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(runScroll);
+    });
+  } catch (e) {
+    setTimeout(runScroll, 40);
+  }
+  setTimeout(runScroll, 180);
+  try { showToast('Akkord-Quiz · raten auf der Pad-Matrix', 'success'); } catch (e) {}
+}
+
+function setupChordQuiz() {
+  if (chordQuiz.wired) return;
+  const mod = document.getElementById('chord-quiz-module') || document.querySelector('[data-module="chord-quiz"]');
+  if (!mod) return;
+  chordQuiz.wired = true;
+  installChordQuizPadHook();
+  wrapAutosaveForQuiz();
+  document.getElementById('btn-quiz-play')?.addEventListener('click', () => {
+    if (!chordQuiz.active || !chordQuiz.choices.length) startChordQuizRound();
+    else playChordQuizAnswer();
+  });
+  document.getElementById('btn-quiz-next')?.addEventListener('click', () => {
+    chordQuiz.active = true;
+    startChordQuizRound();
+  });
+  document.getElementById('btn-quiz-new')?.addEventListener('click', () => resetChordQuizGame());
+  document.getElementById('btn-quiz-end')?.addEventListener('click', () => endChordQuizSession());
+  document.getElementById('btn-quiz-hs-clear')?.addEventListener('click', () => {
+    if (!loadQuizHighscores().length) return;
+    if (!confirm('Highscore wirklich löschen?')) return;
+    clearQuizHighscores();
+  });
+  try { renderQuizHighscores(); } catch (e) {}
+  const levelSel = document.getElementById('quiz-level');
+  chordQuiz.level = loadQuizLevel();
+  if (levelSel) {
+    levelSel.value = String(chordQuiz.level);
+    levelSel.addEventListener('change', () => {
+      const prev = chordQuiz.level;
+      const next = saveQuizLevel(levelSel.value);
+      if (next === prev) return;
+      if (chordQuiz.active) {
+        setChordQuizStatus('Level ' + next + ' · neue Runde mit ' + getQuizPadCount(next) + ' Pads', 'play');
+        startChordQuizRound();
+        try { showToast('Level ' + next + ' · ' + getQuizPadCount(next) + ' Pads', 'info'); } catch (e) {}
+      }
+    });
+  }
+  chordQuiz.soundPref = loadQuizSoundPref();
+  populateQuizSoundSelect();
+  const soundSel = document.getElementById('quiz-sound');
+  if (soundSel) {
+    soundSel.addEventListener('change', () => {
+      const next = saveQuizSoundPref(soundSel.value);
+      updateChordQuizHud();
+      if (chordQuiz.active) {
+        chordQuiz.engine = pickQuizEngineForRound();
+        applyQuizChoicesToMatrix();
+        updateChordQuizHud();
+        playChordQuizAnswer();
+        try {
+          showToast(
+            next === 'random' ? 'Quiz-Sound: Zufall' : ('Quiz-Sound: ' + quizEngineLabel(next)),
+            'info'
+          );
+        } catch (e) {}
+      }
+    });
+  }
+  window.addEventListener('beforeunload', () => {
+    try { if (chordQuiz.active) maybeRecordQuizHighscore(); } catch (e) {}
+    try { if (chordQuiz.padBackup) restorePadsFromQuiz(); } catch (e) {}
+  }, true);
+  try {
+    const unlocked = localStorage.getItem(QUIZ_UNLOCK_KEY) === '1';
+    if (!unlocked) {
+      const hidden = JSON.parse(localStorage.getItem(QUIZ_HIDDEN_KEY) || '[]');
+      const arr = Array.isArray(hidden) ? hidden.slice() : [];
+      if (!arr.includes('chord-quiz')) {
+        arr.push('chord-quiz');
+        localStorage.setItem(QUIZ_HIDDEN_KEY, JSON.stringify(arr));
+      }
+      mod.style.display = 'none';
+    }
+  } catch (e) {
+    try { mod.style.display = 'none'; } catch (e2) {}
+  }
+  updateChordQuizHud();
+}
+
+function wireChordQuizHideRestore() {
+  const hideBtn = document.querySelector('[data-module="chord-quiz"] .module-hide-btn');
+  if (!hideBtn || hideBtn.dataset.quizWired === '1') return;
+  hideBtn.dataset.quizWired = '1';
+  hideBtn.addEventListener('click', () => {
+    try { endChordQuizSession({ silent: true }); } catch (e) {}
+  });
+}
+
 function setupPlayContextMenu() {
   const playBtn = document.getElementById('btn-play');
   const menu = document.getElementById('play-context-menu');
   if (!playBtn || !menu) return;
+  try { setupKeymapOverview(); } catch (e) { console.warn('keymap', e); }
+  try { setupChordQuiz(); } catch (e) { console.warn('quiz', e); }
 
   const hide = () => { menu.classList.add('hidden'); };
   const showAt = (x, y) => {
@@ -4162,7 +5038,11 @@ function setupPlayContextMenu() {
       e.preventDefault();
       hide();
       const act = btn.getAttribute('data-playctx');
-      if (act === 'text-fullscreen') {
+      if (act === 'keymap') {
+        try { openKeymapOverview(); } catch (err) { console.warn(err); }
+      } else if (act === 'spiel') {
+        try { openChordQuizModule(); } catch (err) { console.warn(err); }
+      } else if (act === 'text-fullscreen') {
         try { openTextChordFullscreen(); } catch (err) { console.warn(err); }
       }
     });
@@ -4460,7 +5340,8 @@ const MODULES_ORDER_KEY = 'chordmatrix_module_order_v2';
 const MODULES_COLLAPSE_KEY = 'chordmatrix_module_collapse_v1';
 const DEFAULT_MODULE_ORDER = [
   'pads', 'keyboard', 'accompany', 'sequencer', 'clip-editor',
-  'drums', 'mixer', 'arpeggiator', 'midi-monitor', 'midi-settings', 'pad-hex', 'text-chords'
+  'drums', 'mixer', 'arpeggiator', 'midi-monitor', 'midi-settings', 'pad-hex', 'text-chords',
+  'clip-play-midi', 'chord-quiz'
 ];
 
 function formatArpTokenLabel(tok) {
@@ -4958,6 +5839,17 @@ function setupStudioModules() {
     listModules().forEach((m) => { m.style.display = ''; });
   };
   applyHiddenMods();
+  /* Akkord-Quiz: bis zum ersten „Spiel“-Aufruf ausgeblendet halten */
+  try {
+    if (localStorage.getItem(QUIZ_UNLOCK_KEY) !== '1') {
+      const hidden = loadHiddenMods();
+      if (!hidden.includes('chord-quiz')) {
+        hidden.push('chord-quiz');
+        saveHiddenMods(hidden);
+      }
+      applyHiddenMods();
+    }
+  } catch (e) {}
   listModules().forEach((mod) => {
     const upBtn = mod.querySelector('.module-move-btn[data-move="up"]');
     if (upBtn && !mod.querySelector('.module-move-btn[data-move="top"]')) {
@@ -5000,6 +5892,7 @@ function setupStudioModules() {
       host.insertBefore(hideBtn, colBtn);
     }
   });
+  try { wireChordQuizHideRestore(); } catch (e) {}
   /* Drag & Drop: Module per Header verschieben (außer auf Buttons/Reglern) */
   let pfDragEl = null;
   root.querySelectorAll('.studio-module[data-module]').forEach((mod) => {
@@ -5121,6 +6014,108 @@ function setupStudioModules() {
 state.kbPitch = 0;
 state.kbMod = 0;
 
+function getDefaultMixerChannelState(ch) {
+  if (ch === 'metro') return { vol: 70, mute: false, solo: false };
+  return {
+    vol: 100, mute: false, solo: false,
+    low: 0, mid: 0, high: 0,
+    lowFreq: 250, midFreq: 1200, highFreq: 4500,
+    pan: 0, send: 0, dsend: 0, hpf: 0, lpf: 0,
+    phase: false, customBands: []
+  };
+}
+
+function getDefaultMixerState() {
+  return {
+    inst: getDefaultMixerChannelState('inst'),
+    pads: getDefaultMixerChannelState('pads'),
+    bass: getDefaultMixerChannelState('bass'),
+    bassacc: getDefaultMixerChannelState('bassacc'),
+    drums: getDefaultMixerChannelState('drums'),
+    metro: getDefaultMixerChannelState('metro'),
+    comp: { enable: false, target: 'both', thresh: -18, ratio: 4, atk: 8, rel: 120, knee: 8, makeup: 0 }
+  };
+}
+
+function resetMixerStateToDefaults() {
+  const fresh = getDefaultMixerState();
+  try {
+    if (typeof mixerState !== 'undefined' && mixerState) {
+      Object.keys(mixerState).forEach(k => { try { delete mixerState[k]; } catch (e) {} });
+      Object.assign(mixerState, JSON.parse(JSON.stringify(fresh)));
+    }
+  } catch (e) {}
+  try {
+    state.masterVolume = 0.85;
+    state.masterVolumeL = 1;
+    state.masterVolumeR = 1;
+    state.masterLink = true;
+    state.masterMuted = false;
+  } catch (e) {}
+  try { if (typeof applyMixerState === 'function') applyMixerState(); } catch (e) {}
+  try { if (typeof refreshMixerUi === 'function') refreshMixerUi(); } catch (e) {}
+  try { if (typeof syncMixerUiFromState === 'function') syncMixerUiFromState(); } catch (e) {}
+  try { if (typeof drawMixEqCurves === 'function') drawMixEqCurves(true); } catch (e) {}
+  try { _mixEqDirty = true; } catch (e) {}
+}
+
+/* Einstellungen auf Werkseinstellung zurücksetzen: ALLE lokal gespeicherten
+   ChordMatrix-Daten löschen (Projekt/Autosave inkl. Mixer & Sequenzer,
+   Modul-Standardlayout, UI-Präferenzen) und die Seite neu laden.
+   Ausgenommen: gespeicherte Pad-Presets (eigener Button) und der
+   Instrument-Sample-Cache (IndexedDB, keine Einstellung).
+
+   Wichtig: Autosave MUSS vorher gestoppt werden – beforeunload/visibilitychange
+   würden sonst den alten Stand (inkl. Mixer) sofort wieder speichern. */
+function restoreFactorySettings() {
+  if (!confirm('Alle Einstellungen und der letzte Stand werden gelöscht und die Werkseinstellung geladen.\n\nFortfahren? (Gespeicherte Pad-Presets bleiben erhalten)')) return;
+
+  // 1) Autosave hart sperren (Timer + beforeunload/visibilitychange)
+  try { if (typeof disableAutosave === 'function') disableAutosave('factory-reset'); }
+  catch (e) { try { window.__cmAutosaveDisabled = true; } catch (e2) {} }
+
+  // 2) In-Memory Mixer + Master sofort auf Default (falls noch etwas speichert)
+  try { resetMixerStateToDefaults(); } catch (e) {}
+
+  const KEEP = [
+    'chordmatrix_user_pad_presets_v1', // eigener Button
+    'chordmatrix_waf_cache_v1',        // Instrument-Sample-Cache (keine Einstellung)
+    'chordmatrix_waf_http_v1'
+  ];
+  const forceRemove = [
+    'chordmatrix_pro_project_v1',
+    'chordmatrix_pro_autosave_v1'
+  ];
+
+  const wipeStore = (store) => {
+    if (!store) return;
+    try {
+      forceRemove.forEach(k => { try { store.removeItem(k); } catch (e) {} });
+      const doomed = [];
+      for (let i = 0; i < store.length; i++) {
+        const k = store.key(i);
+        if (k && k.indexOf('chordmatrix_') === 0 && KEEP.indexOf(k) < 0) doomed.push(k);
+      }
+      doomed.forEach(k => { try { store.removeItem(k); } catch (e) {} });
+    } catch (e) {}
+  };
+
+  wipeStore(localStorage);
+  try { wipeStore(sessionStorage); } catch (e) {}
+
+  // Nochmal explizit Projekt/Autosave löschen (Race mit laufenden Timern)
+  forceRemove.forEach(k => {
+    try { localStorage.removeItem(k); } catch (e) {}
+    try { sessionStorage.removeItem(k); } catch (e) {}
+  });
+
+  try { showToast('Werkseinstellung geladen – Seite wird neu geladen …', 'success'); } catch (e) {}
+  setTimeout(() => {
+    forceRemove.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+    try { location.reload(); } catch (e) {}
+  }, 350);
+}
+
 function sendKbPitchBend(value14) {
   const ch = (state.kbMidiCh || 1) - 1;
   const port = state.kbMidiPort;
@@ -5141,11 +6136,12 @@ function sendKbPitchBend(value14) {
 }
 
 function sendKbMod(value) {
+  if (state.kbModCC == null || state.kbModCC < 0) return;
   const v = Math.max(0, Math.min(127, value | 0));
   const ch = (state.kbMidiCh || 1) - 1;
   const port = state.kbMidiPort;
   let modCc = parseInt(state.kbModCC, 10);
-  if (isNaN(modCc)) modCc = 1;
+  if (isNaN(modCc)) return;
   modCc = Math.max(0, Math.min(127, modCc));
   if (port && port !== 'none') midiSendRaw(port, [0xB0 | (ch & 0x0f), modCc, v]);
 }
@@ -5274,9 +6270,13 @@ function setupKbWheelCcSettings() {
         : 'Pitch Bend · bleibt stehen (Maus) · Doppelklick = Center';
     }
     if (modWrap && modWrap.parentElement) {
-      const cc = state.kbModCC != null ? state.kbModCC : 1;
-      const hint = CC_HINTS[cc] ? (' · ' + CC_HINTS[cc]) : '';
-      modWrap.parentElement.title = 'Modulation (CC ' + cc + hint + ')';
+      if (state.kbModCC == null || state.kbModCC < 0) {
+        modWrap.parentElement.title = 'Modulation · nicht belegt (Einstellungen → Mod Wheel Learn)';
+      } else {
+        const cc = state.kbModCC | 0;
+        const hint = CC_HINTS[cc] ? (' · ' + CC_HINTS[cc]) : '';
+        modWrap.parentElement.title = 'Modulation (CC ' + cc + hint + ')';
+      }
     }
     const wrap = document.getElementById('kb-pitch-cc-wrap');
     if (wrap) wrap.style.opacity = mode === 'cc' ? '1' : '0.45';
@@ -5288,7 +6288,7 @@ function setupKbWheelCcSettings() {
   const pitchCcEl = document.getElementById('kb-pitch-cc');
   const modCcEl = document.getElementById('kb-mod-cc');
   fillCcSelect(pitchCcEl, state.kbPitchCC != null ? state.kbPitchCC : 1);
-  fillCcSelect(modCcEl, state.kbModCC != null ? state.kbModCC : 1);
+  fillCcSelect(modCcEl, (state.kbModCC != null && state.kbModCC >= 0) ? state.kbModCC : 1);
   if (modeEl) {
     modeEl.value = state.kbPitchMode === 'cc' ? 'cc' : 'bend';
     modeEl.addEventListener('change', () => {
@@ -5314,8 +6314,10 @@ function setupKbWheelCcSettings() {
       let n = parseInt(modCcEl.value, 10);
       if (isNaN(n)) n = 1;
       state.kbModCC = Math.max(0, Math.min(127, n));
+      state.midiModWheel = { type: 'cc', value: state.kbModCC, ccVal: 64 };
       modCcEl.value = String(state.kbModCC);
       syncKbWheelTitles();
+      try { if (typeof renderMidiMapCards === 'function') renderMidiMapCards(); } catch (e) {}
       try { scheduleAutosave(); } catch (e) {}
       showToast('Mod Wheel → CC ' + state.kbModCC + (CC_HINTS[state.kbModCC] ? (' · ' + CC_HINTS[state.kbModCC]) : ''), 'info');
     });
