@@ -1527,6 +1527,8 @@ function playHeldNote(engine, midiNote, velocity = 100) {
   let basePeak = 0;
   let baseFilterHz = 3200;
   let lastPressure = 0;
+  // true erst nach echtem Aftertouch-Druck — sonst killt Pressure=0 die ENV-Attack-Rampe
+  let pressureTouchedGain = false;
   const applyPressureLocal = (pressure) => {
     lastPressure = Math.max(0, Math.min(127, pressure | 0));
     if (!state.aftertouchEnabled) return;
@@ -1538,8 +1540,15 @@ function playHeldNote(engine, midiNote, velocity = 100) {
       if (atGainNode && (target === 'volume' || target === 'both')) {
         const mult = 1 + amt * 0.85;
         const g = Math.max(0.0001, (basePeak > 0 ? basePeak : 1) * mult);
-        atGainNode.gain.cancelScheduledValues(t);
-        atGainNode.gain.setTargetAtTime(g, t, 0.018);
+        // Note-On ruft oft Pressure 0 auf: cancelScheduledValues würde ENV (kbAttackMs) vernichten
+        if (amt <= 0 && !pressureTouchedGain) {
+          /* Attack-Automation unangetastet lassen */
+        } else {
+          if (amt > 0) pressureTouchedGain = true;
+          else pressureTouchedGain = false;
+          atGainNode.gain.cancelScheduledValues(t);
+          atGainNode.gain.setTargetAtTime(g, t, 0.018);
+        }
       }
       if (filterNode && (target === 'filter' || target === 'both')) {
         const hz = baseFilterHz * (1 + amt * 2.2);
