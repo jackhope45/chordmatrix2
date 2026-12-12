@@ -322,7 +322,7 @@ const state = {
   velocityApplyPads: true,
   tracks: [{
       id: 0,
-      name: 'Spur 1: Warm Pad',
+      name: 'Spur 1:',
       engine: 'waf-pad',
       sf2Preset: 0,
       midiPort: 'none',
@@ -341,7 +341,7 @@ const state = {
     },
     {
       id: 1,
-      name: 'Spur 2: Rhodes / EP',
+      name: 'Spur 2:',
       engine: 'waf-ep',
       sf2Preset: 0,
       midiPort: 'none',
@@ -358,13 +358,13 @@ const state = {
         { id: 'c8', startStep: 48, lengthSteps: 16, root: 3, type: 'Maj7#11', octave: 4, inversion: 1, spread: 'drop2', strum: 10, velocity: 90, customNotes: null }
       ]
     },
-    { id: 2, name: 'Spur 3: Strings', engine: 'waf-strings', sf2Preset: 0, midiPort: 'none', midiCh: 3, mute: false, solo: false, volume: 70, color: '#b026ff', arp: createDefaultArpConfig(), clips: [] },
-    { id: 3, name: 'Spur 4: Pluck / Lead', engine: 'waf-lead', sf2Preset: 0, midiPort: 'none', midiCh: 4, mute: false, solo: false, volume: 75, color: '#ff2a85', arp: createDefaultArpConfig(), clips: [] },
-    { id: 4, name: 'Spur 5: Brass Stabs', engine: 'waf-brass', sf2Preset: 0, midiPort: 'none', midiCh: 5, mute: false, solo: false, volume: 80, color: '#ffab00', arp: createDefaultArpConfig(), clips: [] },
-    { id: 5, name: 'Spur 6: Piano', engine: 'waf-piano', sf2Preset: 0, midiPort: 'none', midiCh: 6, mute: false, solo: false, volume: 80, color: '#00e676', arp: createDefaultArpConfig(), clips: [] },
+    { id: 2, name: 'Spur 3:', engine: 'waf-strings', sf2Preset: 0, midiPort: 'none', midiCh: 3, mute: false, solo: false, volume: 70, color: '#b026ff', arp: createDefaultArpConfig(), clips: [] },
+    { id: 3, name: 'Spur 4:', engine: 'waf-lead', sf2Preset: 0, midiPort: 'none', midiCh: 4, mute: false, solo: false, volume: 75, color: '#ff2a85', arp: createDefaultArpConfig(), clips: [] },
+    { id: 4, name: 'Spur 5:', engine: 'waf-brass', sf2Preset: 0, midiPort: 'none', midiCh: 5, mute: false, solo: false, volume: 80, color: '#ffab00', arp: createDefaultArpConfig(), clips: [] },
+    { id: 5, name: 'Spur 6:', engine: 'waf-piano', sf2Preset: 0, midiPort: 'none', midiCh: 6, mute: false, solo: false, volume: 80, color: '#00e676', arp: createDefaultArpConfig(), clips: [] },
     {
       id: 6,
-      name: 'Spur 7: Sub-Bass (Mono)',
+      name: 'Spur 7: Sub Bass',
       engine: 'waf-bass',
       sf2Preset: 0,
       midiPort: 'none',

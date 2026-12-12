@@ -4111,6 +4111,20 @@ function applyProject(data, silent) {
     if (lb) lb.textContent = state.swing + '%';
   }
   state.tracks = data.tracks;
+  // Alte Factory-Spurnamen (Instrument hinter dem :) → kurze Labels; Spur 7 bleibt Bass
+  const FACTORY_TRACK_NAMES = {
+    'Spur 1: Warm Pad': 'Spur 1:',
+    'Spur 2: Rhodes / EP': 'Spur 2:',
+    'Spur 3: Strings': 'Spur 3:',
+    'Spur 4: Pluck / Lead': 'Spur 4:',
+    'Spur 5: Brass Stabs': 'Spur 5:',
+    'Spur 6: Piano': 'Spur 6:',
+    'Spur 7: Sub-Bass (Mono)': 'Spur 7: Sub Bass',
+    'Spur 7: Sub-Bass': 'Spur 7: Sub Bass'
+  };
+  (state.tracks || []).forEach((tr) => {
+    if (tr && tr.name && FACTORY_TRACK_NAMES[tr.name]) tr.name = FACTORY_TRACK_NAMES[tr.name];
+  });
   const remapDeadEngine = (t) => {
     const map = {
       'waf-egrand': 'waf-ep',
@@ -5074,7 +5088,7 @@ function loadDemoPattern() {
     tr.solo = false;
   });
   if (state.tracks[0]) {
-    state.tracks[0].name = 'Spur 1: Warm Pad';
+    state.tracks[0].name = 'Spur 1:';
     state.tracks[0].engine = 'waf-pad';
     state.tracks[0].volume = 82;
     state.tracks[0].clips = prog.map(p => {
@@ -5088,7 +5102,7 @@ function loadDemoPattern() {
     });
   }
   if (state.tracks[1]) {
-    state.tracks[1].name = 'Spur 2: Rhodes / EP';
+    state.tracks[1].name = 'Spur 2:';
     state.tracks[1].engine = 'waf-ep';
     state.tracks[1].volume = 70;
     state.tracks[1].clips = prog.filter(p => p.bar >= 4).map(p => {
@@ -5108,7 +5122,7 @@ function loadDemoPattern() {
     });
   }
   if (state.tracks[6]) {
-    state.tracks[6].name = 'Spur 7: Sub-Bass';
+    state.tracks[6].name = 'Spur 7: Sub Bass';
     state.tracks[6].engine = 'waf-bass';
     state.tracks[6].isBass = true;
     state.tracks[6].volume = 94;
@@ -5119,7 +5133,7 @@ function loadDemoPattern() {
     });
   }
   if (state.tracks[2]) {
-    state.tracks[2].name = 'Spur 3: Strings';
+    state.tracks[2].name = 'Spur 3:';
     state.tracks[2].engine = 'waf-strings';
     state.tracks[2].volume = 68;
     state.tracks[2].clips = [];
@@ -5136,7 +5150,7 @@ function loadDemoPattern() {
     }
   }
   if (state.tracks[5]) {
-    state.tracks[5].name = 'Spur 6: Piano';
+    state.tracks[5].name = 'Spur 6:';
     state.tracks[5].engine = 'waf-piano';
     state.tracks[5].volume = 76;
     state.tracks[5].clips = [];
@@ -5161,7 +5175,7 @@ function loadDemoPattern() {
     });
   }
   if (state.tracks[3]) {
-    state.tracks[3].name = 'Spur 4: Pluck / Lead';
+    state.tracks[3].name = 'Spur 4:';
     state.tracks[3].engine = 'waf-lead';
     state.tracks[3].volume = 72;
     state.tracks[3].clips = prog.filter(p => p.bar >= 16).map(p => {
@@ -5181,7 +5195,7 @@ function loadDemoPattern() {
     });
   }
   if (state.tracks[4]) {
-    state.tracks[4].name = 'Spur 5: Brass Stabs';
+    state.tracks[4].name = 'Spur 5:';
     state.tracks[4].engine = 'waf-brass';
     state.tracks[4].volume = 80;
     state.tracks[4].clips = prog.filter(p => p.bar >= 20).map(p => {
