@@ -820,9 +820,120 @@ function waitForGlobal(varName, maxMs = 400) {
     setTimeout(tick, 20);
   });
 }
+const WAF_DRUM_SF = 'FluidR3_GM_sf2_file';
+const WAF_DRUM_NOTES = [35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 59];
+const wafDrumPresets = Object.create(null);
+const wafDrumLoadState = Object.create(null);
+
+function isWafDrumEngine(key) {
+  try { return !!(WAF_INSTRUMENTS[key] && WAF_INSTRUMENTS[key].drumKit != null); } catch (e) { return false; }
+}
+function wafDrumFile(note, kit) {
+  return '128' + (note | 0) + '_' + (kit | 0) + '_' + WAF_DRUM_SF + '.js';
+}
+function wafDrumVar(note, kit) {
+  return '_drum_' + (note | 0) + '_' + (kit | 0) + '_' + WAF_DRUM_SF;
+}
+function wafDrumCacheKey(kit, note) {
+  return (kit | 0) + '_' + (note | 0);
+}
+
+async function loadWafDrumNote(kit, note, onDone) {
+  const n = Math.max(35, Math.min(81, note | 0));
+  const k = kit | 0;
+  const ck = wafDrumCacheKey(k, n);
+  if (wafDrumPresets[ck]) { if (onDone) onDone(true); return; }
+  if (wafDrumLoadState[ck] === 'loading') { if (onDone) onDone(false); return; }
+  wafDrumLoadState[ck] = 'loading';
+  const file = wafDrumFile(n, k);
+  const varName = wafDrumVar(n, k);
+  const finish = (ok) => {
+    wafDrumLoadState[ck] = ok ? 'loaded' : 'failed';
+    if (onDone) onDone(!!ok);
+  };
+  if (window[varName]) {
+    try { if (wafPlayer && audioCtx) wafPlayer.loader.decodeAfterLoading(audioCtx, varName); } catch (e) {}
+    wafDrumPresets[ck] = window[varName];
+    finish(true);
+    return;
+  }
+  const bases = (typeof WAF_CDN_BASES !== 'undefined' && WAF_CDN_BASES.length) ? WAF_CDN_BASES : ['https://surikov.github.io/webaudiofontdata/sound/'];
+  for (const base of bases) {
+    try {
+      await loadScriptTag(base + file);
+      const preset = await waitForGlobal(varName, 600);
+      if (preset) {
+        try { if (wafPlayer && audioCtx) wafPlayer.loader.decodeAfterLoading(audioCtx, varName); } catch (e) {}
+        wafDrumPresets[ck] = window[varName] || preset;
+        finish(true);
+        return;
+      }
+    } catch (e) {}
+  }
+  finish(false);
+}
+
+function loadWafDrumKit(kit, onDone) {
+  const notes = WAF_DRUM_NOTES;
+  let left = notes.length;
+  let any = false;
+  notes.forEach((n, i) => {
+    setTimeout(() => {
+      loadWafDrumNote(kit, n, (ok) => {
+        if (ok) any = true;
+        left--;
+        if (left <= 0 && onDone) onDone(any);
+      });
+    }, i * 35);
+  });
+}
+
+function playWafDrumHit(kit, midiNote, durationSec, velocity) {
+  if (!audioCtx || !wafPlayer) initAudio();
+  const n = Math.max(35, Math.min(81, Math.round(midiNote)));
+  const ck = wafDrumCacheKey(kit, n);
+  let preset = wafDrumPresets[ck];
+  if (!preset) {
+    try { loadWafDrumNote(kit, n); } catch (e) {}
+    return { stop() {} };
+  }
+  const when = audioCtx.currentTime + (typeof schedDelaySec === 'number' ? schedDelaySec : 0);
+  // Über drumBus → Mixer-Strip „Drums“ (Vol/EQ/Pan/Hall); Master sitzt dahinter
+  const vol = (velocity / 127) * 0.9;
+  const outGain = audioCtx.createGain();
+  outGain.gain.setValueAtTime(Math.max(0.0001, vol), when);
+  const drumDest = (typeof drumBus !== 'undefined' && drumBus)
+    ? drumBus
+    : ((typeof drumBusGain === 'function') ? drumBusGain() : destBus(false));
+  outGain.connect(drumDest);
+  const dur = Math.max(0.45, durationSec || 1.35);
+  const env = wafPlayer.queueWaveTable(audioCtx, outGain, preset, when, n, dur, 1);
+  return {
+    stop(fadeSec) {
+      const fd = Math.max(0.02, fadeSec != null ? fadeSec : 0.08);
+      try {
+        const t = audioCtx.currentTime;
+        outGain.gain.cancelScheduledValues(t);
+        outGain.gain.setValueAtTime(Math.max(outGain.gain.value, 0.0001), t);
+        outGain.gain.exponentialRampToValueAtTime(0.0001, t + fd);
+      } catch (e) {}
+      setTimeout(() => {
+        try { if (env && typeof env.cancel === 'function') env.cancel(); } catch (e) {}
+        try { outGain.disconnect(); } catch (e) {}
+      }, fd * 1000 + 40);
+    }
+  };
+}
+
 async function loadWafInstrument(key, onDone) {
   const info = WAF_INSTRUMENTS[key];
   if (!info) { if (onDone) onDone(); return; }
+  if (info.drumKit != null) {
+    if (wafPresets[key]) { if (onDone) onDone(); return; }
+    wafPresets[key] = { drumKit: info.drumKit | 0 };
+    loadWafDrumKit(info.drumKit | 0, onDone);
+    return;
+  }
   if (wafPresets[key]) { if (onDone) onDone(); return; }
   if (wafLoadState[key] === 'loading') {
     if (onDone) {
@@ -920,14 +1031,17 @@ const wafRetryOnce = {};
 
 function preloadWafInstruments() {
   openWafIdb();
-  const keys = Object.keys(WAF_INSTRUMENTS);
+  const keys = Object.keys(WAF_INSTRUMENTS).filter((k) => !isWafDrumEngine(k));
   const priority = ['waf-piano', 'waf-piano-bright', 'waf-ep', 'waf-pad', 'waf-bass', 'waf-strings'];
   const ordered = priority.filter(k => keys.includes(k)).concat(keys.filter(k => !priority.includes(k)));
   ordered.forEach((key, i) => setTimeout(() => loadWafInstrument(key), i * 160));
+  setTimeout(() => { try { loadWafInstrument('waf-drums-std'); } catch (e) {} }, 400);
 }
 let _audioRoute = 'inst';
 
 function destBus(isBass) {
+  // MIDI-Player Ch10 / explizite Drum-Route → Mixer „Drums“
+  if (drumBus && (_audioRoute === 'drum' || window.__midiPlayerDrumRoute)) return drumBus;
   if (isBass && bassAccBus && typeof window._accBassActive !== 'undefined' && window._accBassActive) return bassAccBus;
   if (isBass && bassBus) return bassBus;
   // Only explicit pad-matrix routing → Pads bus; Sequencer/Keyboard always Inst
@@ -984,6 +1098,10 @@ function playSynthNote(midiNote, durationSec = 0.6, velocity = 100, isBass = fal
 
 function playWafNote(presetKey, midiNote, durationSec = 1.0, velocity = 100, forceBass = false) {
   if (!audioCtx || !wafPlayer) initAudio();
+  try {
+    const inf = WAF_INSTRUMENTS[presetKey];
+    if (inf && inf.drumKit != null) return playWafDrumHit(inf.drumKit | 0, midiNote, durationSec, velocity);
+  } catch (e) {}
   const preset = wafPresets[presetKey];
   const isBass = !!forceBass || presetKey === 'waf-bass' || presetKey === 'waf-pbass' || presetKey === 'waf-slap' || presetKey === 'waf-synthbass';
   if (!preset) {
@@ -993,11 +1111,15 @@ function playWafNote(presetKey, midiNote, durationSec = 1.0, velocity = 100, for
   const when = audioCtx.currentTime + schedDelaySec;
   const vol = (velocity / 127) * state.masterVolume * 0.55;
   // Ausklang-Handle: eigene Gain-Stufe, damit stop(fadeSec) sanft über REL ausklingen kann
-  // ENV Attack: von still auf 1 rampen
   const outGain = audioCtx.createGain();
-  const atk = noteAttackSec();
-  outGain.gain.setValueAtTime(0.0001, when);
-  outGain.gain.linearRampToValueAtTime(1, when + atk);
+  // MIDI-Player-Scheduling: kein Attack-Automation-Overhead (viele parallele Notes)
+  if (window.__midiPlayerSched) {
+    outGain.gain.setValueAtTime(1, when);
+  } else {
+    const atk = noteAttackSec();
+    outGain.gain.setValueAtTime(0.0001, when);
+    outGain.gain.linearRampToValueAtTime(1, when + atk);
+  }
   outGain.connect(destBus(isBass));
   const env = wafPlayer.queueWaveTable(audioCtx, outGain, preset, when, midiNote, durationSec, vol);
   return {
@@ -1499,7 +1621,9 @@ function resolveKbEngine() {
 function playNoteByEngine(engine, midiNote, durationSec, velocity, isBass = false) {
   if (velocity == null || velocity <= 0) return null;
   if (engine === 'midi-only') return null;
-  if (!noteAllowedByScale(midiNote)) return null;
+  const drumEng = isWafDrumEngine(engine);
+  // MIDI-Player: Scale-Lock nicht auf File-Playback anwenden
+  if (!drumEng && !window.__midiPlayerSched && !noteAllowedByScale(midiNote)) return null;
   if (engine && engine.startsWith('sf2:')) {
     return playSf2Note(parseInt(engine.split(':')[1], 10), midiNote, durationSec, velocity, null, isBass);
   }

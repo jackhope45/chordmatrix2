@@ -65,6 +65,7 @@ function setupEventListeners() {
       'flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-semibold transition' :
       'flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-400 border border-slate-700 font-semibold transition';
   });
+  try { setupLoopContextMenu(); } catch (e) { console.warn('loop context', e); }
   document.getElementById('btn-record').addEventListener('click', () => {
     state.isRecording = !state.isRecording;
     const btn = document.getElementById('btn-record');
@@ -5072,6 +5073,20 @@ function wireChordQuizHideRestore() {
   });
 }
 
+function positionContextMenu(menu, x, y) {
+  if (!menu) return;
+  menu.classList.remove('hidden');
+  const pad = 8;
+  const mw = menu.offsetWidth || 200;
+  const mh = menu.offsetHeight || 40;
+  let left = x;
+  let top = y;
+  if (left + mw > window.innerWidth - pad) left = window.innerWidth - mw - pad;
+  if (top + mh > window.innerHeight - pad) top = window.innerHeight - mh - pad;
+  menu.style.left = Math.max(pad, left) + 'px';
+  menu.style.top = Math.max(pad, top) + 'px';
+}
+
 function setupPlayContextMenu() {
   const playBtn = document.getElementById('btn-play');
   const menu = document.getElementById('play-context-menu');
@@ -5080,23 +5095,15 @@ function setupPlayContextMenu() {
   try { setupChordQuiz(); } catch (e) { console.warn('quiz', e); }
 
   const hide = () => { menu.classList.add('hidden'); };
-  const showAt = (x, y) => {
-    menu.classList.remove('hidden');
-    const pad = 8;
-    const mw = menu.offsetWidth || 200;
-    const mh = menu.offsetHeight || 40;
-    let left = x;
-    let top = y;
-    if (left + mw > window.innerWidth - pad) left = window.innerWidth - mw - pad;
-    if (top + mh > window.innerHeight - pad) top = window.innerHeight - mh - pad;
-    menu.style.left = Math.max(pad, left) + 'px';
-    menu.style.top = Math.max(pad, top) + 'px';
-  };
 
   playBtn.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    showAt(e.clientX, e.clientY);
+    try {
+      const loopMenu = document.getElementById('loop-context-menu');
+      if (loopMenu) loopMenu.classList.add('hidden');
+    } catch (err) {}
+    positionContextMenu(menu, e.clientX, e.clientY);
   });
   menu.querySelectorAll('[data-playctx]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
@@ -5109,6 +5116,50 @@ function setupPlayContextMenu() {
         try { openChordQuizModule(); } catch (err) { console.warn(err); }
       } else if (act === 'text-fullscreen') {
         try { openTextChordFullscreen(); } catch (err) { console.warn(err); }
+      }
+    });
+  });
+  document.addEventListener('click', (e) => {
+    if (!menu.classList.contains('hidden') && !menu.contains(e.target)) hide();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') hide();
+  });
+}
+
+function setupLoopContextMenu() {
+  const loopBtn = document.getElementById('btn-loop');
+  const menu = document.getElementById('loop-context-menu');
+  if (!loopBtn || !menu) return;
+
+  const hide = () => { menu.classList.add('hidden'); };
+
+  loopBtn.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      const playMenu = document.getElementById('play-context-menu');
+      if (playMenu) playMenu.classList.add('hidden');
+    } catch (err) {}
+    positionContextMenu(menu, e.clientX, e.clientY);
+  });
+  menu.querySelectorAll('[data-loopctx]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      hide();
+      const act = btn.getAttribute('data-loopctx');
+      if (act === 'candy-radio') {
+        try {
+          if (typeof loadDemoPatternPop === 'function') loadDemoPatternPop();
+        } catch (err) { console.warn(err); }
+      } else if (act === 'winter-letters') {
+        try {
+          if (typeof loadDemoPatternWinter === 'function') loadDemoPatternWinter();
+        } catch (err) { console.warn(err); }
+      } else if (act === 'cinematic-dawn') {
+        try {
+          if (typeof loadDemoPatternCinematic === 'function') loadDemoPatternCinematic();
+        } catch (err) { console.warn(err); }
       }
     });
   });
@@ -5406,7 +5457,7 @@ const MODULES_COLLAPSE_KEY = 'chordmatrix_module_collapse_v1';
 const DEFAULT_MODULE_ORDER = [
   'pads', 'keyboard', 'accompany', 'sequencer', 'clip-editor',
   'drums', 'mixer', 'arpeggiator', 'midi-monitor', 'midi-settings', 'pad-hex', 'text-chords',
-  'clip-play-midi', 'chord-quiz'
+  'clip-play-midi', 'midi-player', 'chord-quiz'
 ];
 
 function formatArpTokenLabel(tok) {

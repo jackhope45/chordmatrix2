@@ -5176,7 +5176,7 @@ function loadDemoPattern() {
   }
   if (state.tracks[3]) {
     state.tracks[3].name = 'Spur 4:';
-    state.tracks[3].engine = 'waf-lead';
+    state.tracks[3].engine = 'waf-piano';
     state.tracks[3].volume = 72;
     state.tracks[3].clips = prog.filter(p => p.bar >= 16).map(p => {
       const vel = p.bar < 24 ? 82 : 96;
@@ -5227,6 +5227,654 @@ function loadDemoPattern() {
   updateClipInspector();
   renderArpInspector();
   showToast('Demo „Midnight Ballad“ · 32 Takte · Cm · i–VI–III–VII · Aufbau → volle Kanne ab Takt 17', 'success');
+}
+
+/** Easter Egg (Rechtsklick LOOP): Pop-Demo „Candy Radio“ · 32 Takte · Am · vi–IV–I–V · tiefere Lagen */
+function loadDemoPatternPop() {
+  const uid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const B = 16;
+  // Am – F – C – G (vi–IV–I–V) · dramatischer Pop, bewusst mittlere/tiefe Lagen
+  // 0–7 Intro · 8–15 Verse · 16–23 Chorus · 24–27 Bridge · 28–31 Final
+  const roots = [9, 5, 0, 7]; // A F C G
+  const types = ['Min', 'Maj', 'Maj', 'Maj'];
+  const chorusTypes = ['Min9', 'Maj7', 'Add9', 'Maj'];
+  const bridgeTypes = ['Min', 'Maj7', 'Sus2', 'Sus4'];
+  const prog = [];
+  for (let bar = 0; bar < 32; bar++) {
+    const i = bar % 4;
+    let type = types[i];
+    if ((bar >= 16 && bar < 24) || bar >= 28) type = chorusTypes[i];
+    else if (bar >= 24 && bar < 28) type = bridgeTypes[i];
+    prog.push({ start: bar * B, root: roots[i], type, bar, i });
+  }
+  state.bars = 32;
+  state.totalSteps = state.bars * stepsPerBar();
+  state.bpm = 108;
+  state.isLooping = true;
+  try {
+    const loopBtn = document.getElementById('btn-loop');
+    if (loopBtn) {
+      loopBtn.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-semibold transition';
+    }
+  } catch (e) {}
+  const barsInput = document.getElementById('input-bars');
+  if (barsInput) barsInput.value = state.bars;
+  const barsSelect = document.getElementById('select-bars');
+  if (barsSelect) barsSelect.value = '32';
+  const bpmInput = document.getElementById('input-bpm');
+  if (bpmInput) bpmInput.value = state.bpm;
+  state.tracks.forEach((tr) => {
+    tr.clips = [];
+    if (!tr.arp) tr.arp = createDefaultArpConfig();
+    tr.arp.power = false;
+    tr.mute = false;
+    tr.solo = false;
+  });
+
+  // Spur 1 · warmes Pad-Bett (Oktave 2–3, close – kein wide-Pfeifen)
+  if (state.tracks[0]) {
+    state.tracks[0].name = 'Spur 1:';
+    state.tracks[0].engine = 'waf-pad';
+    state.tracks[0].volume = 80;
+    state.tracks[0].clips = prog.map((p) => {
+      let vel = 48;
+      if (p.bar >= 8) vel = 58;
+      if (p.bar >= 16) vel = 74;
+      if (p.bar >= 24 && p.bar < 28) vel = 42;
+      if (p.bar >= 28) vel = 86;
+      const oct = p.bar >= 16 ? 3 : 2;
+      return makeClip(uid(), p.start, B, p.root, p.type, oct, 0, 'close', 42, vel);
+    });
+  }
+
+  // Spur 2 · Rhodes + Down-Arp (Verse/Bridge/Final) · Oktave 3
+  if (state.tracks[1]) {
+    state.tracks[1].name = 'Spur 2:';
+    state.tracks[1].engine = 'waf-ep';
+    state.tracks[1].volume = 70;
+    state.tracks[1].clips = prog
+      .filter((p) => (p.bar >= 4 && p.bar < 16) || (p.bar >= 24 && p.bar < 28) || p.bar >= 28)
+      .map((p) => {
+        let vel = p.bar < 8 ? 64 : (p.bar < 16 ? 74 : (p.bar < 28 ? 62 : 84));
+        return makeClip(uid(), p.start, B, p.root, p.type, 3, 1, 'drop2', 14, vel);
+      });
+    state.tracks[1].arp = createDefaultArpConfig();
+    state.tracks[1].arp.power = true;
+    state.tracks[1].arp.mode = 'down';
+    state.tracks[1].arp.rate = 2;
+    state.tracks[1].arp.octaves = 1;
+    state.tracks[1].arp.gate = 70;
+    state.tracks[1].arp.length = 8;
+    state.tracks[1].arp.swing = 12;
+    state.tracks[1].arp.steps.forEach((s, i) => {
+      s.active = i % 2 === 0;
+      s.vel = i % 4 === 0 ? 92 : 66;
+      s.oct = 0;
+      s.accent = i % 8 === 0;
+    });
+  }
+
+  // Spur 7 · Bass ab Verse
+  if (state.tracks[6]) {
+    state.tracks[6].name = 'Spur 7: Sub Bass';
+    state.tracks[6].engine = 'waf-bass';
+    state.tracks[6].isBass = true;
+    state.tracks[6].volume = 94;
+    state.tracks[6].clips = prog.filter((p) => p.bar >= 8).map((p) => {
+      let vel = p.bar < 16 ? 100 : (p.bar < 24 ? 112 : (p.bar < 28 ? 86 : 118));
+      let typ = 'octave';
+      if ((p.bar >= 16 && p.bar < 24) || p.bar >= 28) typ = 'syncopated';
+      else if (p.bar >= 24) typ = 'fifth';
+      else if (p.i === 1 || p.i === 3) typ = 'fifth';
+      return makeClip(uid(), p.start, B, p.root, typ, 2, 0, 'close', 0, vel);
+    });
+  }
+
+  // Spur 3 · Strings (Chorus/Final) · Oktave 3, close + leichter Strum
+  if (state.tracks[2]) {
+    state.tracks[2].name = 'Spur 3:';
+    state.tracks[2].engine = 'waf-strings';
+    state.tracks[2].volume = 72;
+    state.tracks[2].clips = prog
+      .filter((p) => (p.bar >= 16 && p.bar < 24) || p.bar >= 28)
+      .map((p) => makeClip(uid(), p.start, B, p.root, p.type, 3, 0, 'close', 48, p.bar >= 28 ? 90 : 72));
+    // Langsamer Up-Arp nur im Chorus-Körper
+    state.tracks[2].arp = createDefaultArpConfig();
+    state.tracks[2].arp.power = true;
+    state.tracks[2].arp.mode = 'up';
+    state.tracks[2].arp.rate = 4;
+    state.tracks[2].arp.octaves = 1;
+    state.tracks[2].arp.gate = 92;
+    state.tracks[2].arp.length = 4;
+    state.tracks[2].arp.steps.forEach((s, i) => {
+      s.active = i < 4;
+      s.vel = 70 + i * 8;
+      s.oct = 0;
+      s.gate = 100;
+    });
+  }
+
+  // Spur 6 · Piano · Alberti-Arp, Oktave 3 (keine Oktave-5-Hooks)
+  if (state.tracks[5]) {
+    state.tracks[5].name = 'Spur 6:';
+    state.tracks[5].engine = 'waf-piano';
+    state.tracks[5].volume = 72;
+    state.tracks[5].clips = prog.filter((p) => p.bar >= 8).map((p) => {
+      const vel = p.bar < 16 ? 72 : (p.bar < 24 ? 86 : (p.bar < 28 ? 64 : 94));
+      return makeClip(uid(), p.start, B, p.root, p.type, 3, 0, 'close', 8, vel);
+    });
+    state.tracks[5].arp = createDefaultArpConfig();
+    state.tracks[5].arp.power = true;
+    state.tracks[5].arp.mode = 'alberti';
+    state.tracks[5].arp.rate = 2;
+    state.tracks[5].arp.octaves = 1;
+    state.tracks[5].arp.gate = 58;
+    state.tracks[5].arp.length = 8;
+    state.tracks[5].arp.steps.forEach((s, i) => {
+      s.active = true;
+      s.vel = i % 4 === 0 ? 96 : (i % 2 === 0 ? 78 : 62);
+      s.oct = 0;
+      s.accent = i % 8 === 0;
+    });
+  }
+
+  // Spur 4 · Lead · Diverge-Arp, Oktave 3 (kein 2-Oktaven-Pfeifen)
+  if (state.tracks[3]) {
+    state.tracks[3].name = 'Spur 4:';
+    state.tracks[3].engine = 'waf-piano';
+    state.tracks[3].volume = 64;
+    state.tracks[3].clips = prog
+      .filter((p) => (p.bar >= 16 && p.bar < 24) || p.bar >= 28)
+      .map((p) => makeClip(uid(), p.start, B, p.root, p.type, 3, 0, 'close', 6, p.bar >= 28 ? 96 : 80));
+    state.tracks[3].arp = createDefaultArpConfig();
+    state.tracks[3].arp.power = true;
+    state.tracks[3].arp.mode = 'diverge';
+    state.tracks[3].arp.rate = 2;
+    state.tracks[3].arp.octaves = 1;
+    state.tracks[3].arp.gate = 52;
+    state.tracks[3].arp.length = 12;
+    state.tracks[3].arp.steps.forEach((s, i) => {
+      s.active = i % 3 !== 2;
+      s.vel = i % 4 === 0 ? 104 : 70;
+      s.oct = 0;
+      s.accent = i === 0 || i === 6;
+    });
+  }
+
+  // Spur 5 · Brass · Converge-Stabs nur Final, Oktave 3
+  if (state.tracks[4]) {
+    state.tracks[4].name = 'Spur 5:';
+    state.tracks[4].engine = 'waf-brass';
+    state.tracks[4].volume = 76;
+    state.tracks[4].clips = prog.filter((p) => p.bar >= 28).map((p) =>
+      makeClip(uid(), p.start + 8, 4, p.root, types[p.i], 3, 0, 'close', 3, 108)
+    );
+    // Bridge: kurze Diverge-Einwürfe (leise)
+    prog.filter((p) => p.bar >= 24 && p.bar < 28 && p.i === 0).forEach((p) => {
+      state.tracks[4].clips.push(makeClip(uid(), p.start + 12, 3, p.root, 'Min', 3, 0, 'close', 2, 78));
+    });
+    state.tracks[4].arp = createDefaultArpConfig();
+    state.tracks[4].arp.power = true;
+    state.tracks[4].arp.mode = 'converge';
+    state.tracks[4].arp.rate = 2;
+    state.tracks[4].arp.octaves = 1;
+    state.tracks[4].arp.gate = 32;
+    state.tracks[4].arp.length = 4;
+    state.tracks[4].arp.steps.forEach((s, i) => {
+      s.active = i < 3;
+      s.vel = 110;
+      s.oct = 0;
+    });
+  }
+
+  state.scaleRoot = 9; // A
+  state.scaleType = 'minor';
+  try { updateScaleLockUi(); } catch (e) {}
+  try { markScaleKeysOnKeyboard(); } catch (e) {}
+  state.selectedClipId = (state.tracks[0] && state.tracks[0].clips[0]) ? state.tracks[0].clips[0].id : null;
+  state.selectedTrackIdx = 0;
+  state.currentStep = 0;
+  try { scheduleAutosave(); } catch (e) {}
+  renderTimeline();
+  renderTrackHeaders();
+  updateClipInspector();
+  renderArpInspector();
+  showToast('Demo „Candy Radio“ v2 · 32 Takte · Am · vi–IV–I–V · dramatisch · diverse Arps', 'success');
+}
+
+/** Easter Egg (Rechtsklick LOOP): Pop-Demo „Winter Letters“ · 64 Takte · Bm · traurig melancholisch · viele Arps */
+function loadDemoPatternWinter() {
+  const uid = () => 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const B = 16;
+  // Bm – G – D – A (i–VI–III–VII) · melancholischer Pop, langsamer Aufbau über 64 Takte
+  // 0–7 Intro · 8–23 Verse · 24–31 Pre-Chorus · 32–47 Chorus · 48–55 Bridge · 56–63 Final
+  const roots = [11, 7, 2, 9]; // B G D A
+  const types = ['Min', 'Maj', 'Maj', 'Maj'];
+  const verseTypes = ['Min9', 'Maj7', 'Sus2', 'Maj'];
+  const chorusTypes = ['Min9', 'Maj9', 'Add9', 'Maj'];
+  const bridgeTypes = ['Min', 'Maj7', 'Sus4', 'Min'];
+  const finalTypes = ['Min9', 'Add9', 'Maj9', 'Maj'];
+  const prog = [];
+  for (let bar = 0; bar < 64; bar++) {
+    const i = bar % 4;
+    let type = types[i];
+    if (bar >= 8 && bar < 24) type = verseTypes[i];
+    else if (bar >= 24 && bar < 32) type = i === 3 ? 'Sus4' : verseTypes[i];
+    else if (bar >= 32 && bar < 48) type = chorusTypes[i];
+    else if (bar >= 48 && bar < 56) type = bridgeTypes[i];
+    else if (bar >= 56) type = finalTypes[i];
+    prog.push({ start: bar * B, root: roots[i], type, bar, i });
+  }
+  state.bars = 64;
+  state.totalSteps = state.bars * stepsPerBar();
+  state.bpm = 92;
+  state.isLooping = true;
+  try {
+    const loopBtn = document.getElementById('btn-loop');
+    if (loopBtn) {
+      loopBtn.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-semibold transition';
+    }
+  } catch (e) {}
+  const barsInput = document.getElementById('input-bars');
+  if (barsInput) barsInput.value = state.bars;
+  const barsSelect = document.getElementById('select-bars');
+  if (barsSelect) barsSelect.value = '64';
+  const bpmInput = document.getElementById('input-bpm');
+  if (bpmInput) bpmInput.value = state.bpm;
+  state.tracks.forEach((tr) => {
+    tr.clips = [];
+    if (!tr.arp) tr.arp = createDefaultArpConfig();
+    tr.arp.power = false;
+    tr.mute = false;
+    tr.solo = false;
+  });
+
+  // Spur 1 · kaltes, dunkles Pad-Bett (Intro bis Final, Oktave 2–3)
+  if (state.tracks[0]) {
+    state.tracks[0].name = 'Spur 1:';
+    state.tracks[0].engine = 'waf-pad';
+    state.tracks[0].volume = 78;
+    state.tracks[0].clips = prog.map((p) => {
+      let vel = 44;
+      if (p.bar >= 8) vel = 54;
+      if (p.bar >= 24) vel = 62;
+      if (p.bar >= 32) vel = 76;
+      if (p.bar >= 48 && p.bar < 56) vel = 46; // Bridge zurücknehmen
+      if (p.bar >= 56) vel = 88;
+      const oct = p.bar >= 32 ? 3 : 2;
+      return makeClip(uid(), p.start, B, p.root, p.type, oct, 0, 'close', 46, vel);
+    });
+  }
+
+  // Spur 2 · Rhodes · zärtlicher Up-Arp mit Swing (Verse + Pre)
+  if (state.tracks[1]) {
+    state.tracks[1].name = 'Spur 2:';
+    state.tracks[1].engine = 'waf-ep';
+    state.tracks[1].volume = 70;
+    state.tracks[1].clips = prog
+      .filter((p) => (p.bar >= 8 && p.bar < 32) || (p.bar >= 48 && p.bar < 56))
+      .map((p) => {
+        let vel = p.bar < 24 ? 66 : (p.bar < 32 ? 76 : 58);
+        return makeClip(uid(), p.start, B, p.root, p.type, 3, 1, 'drop2', 16, vel);
+      });
+    state.tracks[1].arp = createDefaultArpConfig();
+    state.tracks[1].arp.power = true;
+    state.tracks[1].arp.mode = 'up';
+    state.tracks[1].arp.rate = 2;
+    state.tracks[1].arp.octaves = 1;
+    state.tracks[1].arp.gate = 64;
+    state.tracks[1].arp.length = 8;
+    state.tracks[1].arp.swing = 18;
+    state.tracks[1].arp.steps.forEach((s, i) => {
+      s.active = i % 2 === 0;
+      s.vel = i % 4 === 0 ? 90 : 62;
+      s.oct = 0;
+      s.accent = i % 8 === 0;
+    });
+  }
+
+  // Spur 7 · Sub Bass · erst ab Verse, im Chorus syncopated
+  if (state.tracks[6]) {
+    state.tracks[6].name = 'Spur 7: Sub Bass';
+    state.tracks[6].engine = 'waf-bass';
+    state.tracks[6].isBass = true;
+    state.tracks[6].volume = 94;
+    state.tracks[6].clips = prog.filter((p) => p.bar >= 8).map((p) => {
+      let vel = p.bar < 24 ? 98 : (p.bar < 32 ? 108 : (p.bar < 48 ? 116 : (p.bar < 56 ? 84 : 120)));
+      let typ = 'octave';
+      if (p.bar >= 32 && p.bar < 48) typ = 'syncopated';
+      else if (p.bar >= 48 && p.bar < 56) typ = 'fifth';
+      else if (p.bar >= 56) typ = 'syncopated';
+      else if (p.i === 1 || p.i === 3) typ = 'fifth';
+      return makeClip(uid(), p.start, B, p.root, typ, 2, 0, 'close', 0, vel);
+    });
+  }
+
+  // Spur 3 · Strings · langsamer, breiter Up-Arp nur Chorus + Final (Herzstück)
+  if (state.tracks[2]) {
+    state.tracks[2].name = 'Spur 3:';
+    state.tracks[2].engine = 'waf-strings';
+    state.tracks[2].volume = 70;
+    state.tracks[2].clips = prog
+      .filter((p) => (p.bar >= 32 && p.bar < 48) || p.bar >= 56)
+      .map((p) => makeClip(uid(), p.start, B, p.root, p.type, 3, 0, 'close', 52, p.bar >= 56 ? 92 : 74));
+    state.tracks[2].arp = createDefaultArpConfig();
+    state.tracks[2].arp.power = true;
+    state.tracks[2].arp.mode = 'up';
+    state.tracks[2].arp.rate = 4;
+    state.tracks[2].arp.octaves = 1;
+    state.tracks[2].arp.gate = 94;
+    state.tracks[2].arp.length = 4;
+    state.tracks[2].arp.steps.forEach((s, i) => {
+      s.active = i < 4;
+      s.vel = 64 + i * 9;
+      s.oct = 0;
+      s.gate = 100;
+    });
+  }
+
+  // Spur 6 · Piano · Alberti-Arp ab Verse, im Final Up-Down mit 2 Oktaven (Regen-Tröpfchen)
+  if (state.tracks[5]) {
+    state.tracks[5].name = 'Spur 6:';
+    state.tracks[5].engine = 'waf-piano';
+    state.tracks[5].volume = 72;
+    state.tracks[5].clips = prog.filter((p) => p.bar >= 8).map((p) => {
+      const vel = p.bar < 24 ? 70 : (p.bar < 32 ? 82 : (p.bar < 48 ? 90 : (p.bar < 56 ? 60 : 96)));
+      return makeClip(uid(), p.start, B, p.root, p.type, 3, 0, 'close', 10, vel);
+    });
+    state.tracks[5].arp = createDefaultArpConfig();
+    state.tracks[5].arp.power = true;
+    state.tracks[5].arp.mode = 'alberti';
+    state.tracks[5].arp.rate = 2;
+    state.tracks[5].arp.octaves = 1;
+    state.tracks[5].arp.gate = 56;
+    state.tracks[5].arp.length = 8;
+    state.tracks[5].arp.steps.forEach((s, i) => {
+      s.active = true;
+      s.vel = i % 4 === 0 ? 94 : (i % 2 === 0 ? 76 : 58);
+      s.oct = 0;
+      s.accent = i % 8 === 0;
+    });
+  }
+
+  // Spur 4 · Lead · melancholische Up-Down-Säge (Chorus) + zarte Diverge-Hooks (Final)
+  if (state.tracks[3]) {
+    state.tracks[3].name = 'Spur 4:';
+    state.tracks[3].engine = 'waf-piano';
+    state.tracks[3].volume = 62;
+    state.tracks[3].clips = prog
+      .filter((p) => (p.bar >= 32 && p.bar < 48) || p.bar >= 56)
+      .map((p) => makeClip(uid(), p.start, B, p.root, p.type, 3, 0, 'close', 8, p.bar >= 56 ? 94 : 78));
+    state.tracks[3].arp = createDefaultArpConfig();
+    state.tracks[3].arp.power = true;
+    state.tracks[3].arp.mode = 'updown-inc';
+    state.tracks[3].arp.rate = 2;
+    state.tracks[3].arp.octaves = 2;
+    state.tracks[3].arp.gate = 50;
+    state.tracks[3].arp.length = 16;
+    state.tracks[3].arp.steps.forEach((s, i) => {
+      s.active = i % 8 !== 7;
+      s.vel = i % 4 === 0 ? 104 : 68;
+      s.oct = 0;
+      s.accent = i === 0 || i === 12;
+    });
+  }
+
+  // Spur 5 · Brass · converge-Stabs im Chorus, leise Diverge-Einwürfe in der Bridge
+  if (state.tracks[4]) {
+    state.tracks[4].name = 'Spur 5:';
+    state.tracks[4].engine = 'waf-brass';
+    state.tracks[4].volume = 74;
+    state.tracks[4].clips = prog.filter((p) => p.bar >= 32 && p.bar < 48).map((p) =>
+      makeClip(uid(), p.start + 8, 4, p.root, types[p.i], 3, 0, 'close', 4, 104)
+    );
+    prog.filter((p) => p.bar >= 48 && p.bar < 56 && p.i === 0).forEach((p) => {
+      state.tracks[4].clips.push(makeClip(uid(), p.start + 12, 3, p.root, 'Min', 3, 0, 'close', 3, 74));
+    });
+    state.tracks[4].arp = createDefaultArpConfig();
+    state.tracks[4].arp.power = true;
+    state.tracks[4].arp.mode = 'converge';
+    state.tracks[4].arp.rate = 2;
+    state.tracks[4].arp.octaves = 1;
+    state.tracks[4].arp.gate = 34;
+    state.tracks[4].arp.length = 4;
+    state.tracks[4].arp.steps.forEach((s, i) => {
+      s.active = i < 3;
+      s.vel = 108;
+      s.oct = 0;
+    });
+  }
+
+  state.scaleRoot = 11; // B
+  state.scaleType = 'minor';
+  try { updateScaleLockUi(); } catch (e) {}
+  try { markScaleKeysOnKeyboard(); } catch (e) {}
+  state.selectedClipId = (state.tracks[0] && state.tracks[0].clips[0]) ? state.tracks[0].clips[0].id : null;
+  state.selectedTrackIdx = 0;
+  state.currentStep = 0;
+  try { scheduleAutosave(); } catch (e) {}
+  renderTimeline();
+  renderTrackHeaders();
+  updateClipInspector();
+  renderArpInspector();
+  showToast('Demo „Winter Letters“ · 64 Takte · Bm · i–VI–III–VII · melancholisch · 5 verschiedene Arps', 'success');
+}
+
+/** Easter Egg (Rechtsklick LOOP): Pop-Demo „Cinematic Dawn“ · 64 Takte · filmisch · wechselnde Progression */
+function loadDemoPatternCinematic() {
+  const uid = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const B = 16;
+  // 4 Abschnitte mit wechselnden Progressionen, alle Moll-verwandt (A-Moll-Zentrum):
+  //   A (0–15):  Am – F – C – G      (klassisch episch, vi–IV–I–V)
+  //   B (16–31): Am – G – F – E      (andalusisch abwärts, dramatisch, E = Dur-Dominante)
+  //   C (32–47): Dm – Bb – F – C     (Nebenstufe d-Moll, heller filmisch)
+  //   D (48–63): Am – F – Dm – E     (Finale, Spannung auf E)
+  const sectionDefs = [
+    { from: 0,  to: 15, roots: [9, 5, 0, 7],   types: ['Min9', 'Maj7', 'Add9', 'Maj'] },
+    { from: 16, to: 31, roots: [9, 7, 5, 4],   types: ['Min', 'Maj', 'Maj7', 'Maj'] },
+    { from: 32, to: 47, roots: [2, 10, 5, 0],  types: ['Min9', 'Maj9', 'Add9', 'Maj'] },
+    { from: 48, to: 63, roots: [9, 5, 2, 4],   types: ['Min9', 'Add9', 'Min', 'Maj'] }
+  ];
+  const prog = [];
+  for (let bar = 0; bar < 64; bar++) {
+    const sec = sectionDefs.find((s) => bar >= s.from && bar <= s.to);
+    const i = bar % 4;
+    prog.push({ start: bar * B, root: sec.roots[i], type: sec.types[i], bar, i, sec: sectionDefs.indexOf(sec) });
+  }
+  state.bars = 64;
+  state.totalSteps = state.bars * stepsPerBar();
+  state.bpm = 104;
+  state.isLooping = true;
+  try {
+    const loopBtn = document.getElementById('btn-loop');
+    if (loopBtn) {
+      loopBtn.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-semibold transition';
+    }
+  } catch (e) {}
+  const barsInput = document.getElementById('input-bars');
+  if (barsInput) barsInput.value = state.bars;
+  const barsSelect = document.getElementById('select-bars');
+  if (barsSelect) barsSelect.value = '64';
+  const bpmInput = document.getElementById('input-bpm');
+  if (bpmInput) bpmInput.value = state.bpm;
+  state.tracks.forEach((tr) => {
+    tr.clips = [];
+    if (!tr.arp) tr.arp = createDefaultArpConfig();
+    tr.arp.power = false;
+    tr.mute = false;
+    tr.solo = false;
+  });
+
+  // Spur 1 · breites, warmes Pad-Bett über alle 64 Takte (Cinematic-Grundfläche)
+  if (state.tracks[0]) {
+    state.tracks[0].name = 'Spur 1:';
+    state.tracks[0].engine = 'waf-pad';
+    state.tracks[0].volume = 80;
+    state.tracks[0].clips = prog.map((p) => {
+      let vel = 50;
+      if (p.bar >= 4) vel = 62;
+      if (p.bar >= 8) vel = 72;
+      if (p.bar >= 16) vel = 84;
+      if (p.bar >= 32) vel = 90;
+      if (p.bar >= 48) vel = 96;
+      return makeClip(uid(), p.start, B, p.root, p.type, p.bar >= 16 ? 3 : 2, 0, 'close', 44, vel);
+    });
+  }
+
+  // Spur 2 · Rhodes · fließender Down-Arp mit Swing ab Takt 2 (schneller Einstieg)
+  if (state.tracks[1]) {
+    state.tracks[1].name = 'Spur 2:';
+    state.tracks[1].engine = 'waf-ep';
+    state.tracks[1].volume = 70;
+    state.tracks[1].clips = prog.filter((p) => p.bar >= 2).map((p) => {
+      let vel = p.bar < 8 ? 68 : (p.bar < 16 ? 78 : (p.bar < 32 ? 86 : (p.bar < 48 ? 74 : 92)));
+      return makeClip(uid(), p.start, B, p.root, p.type, 3, 1, 'drop2', 14, vel);
+    });
+    state.tracks[1].arp = createDefaultArpConfig();
+    state.tracks[1].arp.power = true;
+    state.tracks[1].arp.mode = 'down';
+    state.tracks[1].arp.rate = 2;
+    state.tracks[1].arp.octaves = 1;
+    state.tracks[1].arp.gate = 66;
+    state.tracks[1].arp.length = 8;
+    state.tracks[1].arp.swing = 14;
+    state.tracks[1].arp.steps.forEach((s, i) => {
+      s.active = i % 2 === 0;
+      s.vel = i % 4 === 0 ? 94 : 68;
+      s.oct = 0;
+      s.accent = i % 8 === 0;
+    });
+  }
+
+  // Spur 7 · Sub Bass · schon ab Takt 4 (schneller Aufbau), wechselnde Pattern je Abschnitt
+  if (state.tracks[6]) {
+    state.tracks[6].name = 'Spur 7: Sub Bass';
+    state.tracks[6].engine = 'waf-bass';
+    state.tracks[6].isBass = true;
+    state.tracks[6].volume = 94;
+    state.tracks[6].clips = prog.filter((p) => p.bar >= 4).map((p) => {
+      let vel = p.bar < 8 ? 100 : (p.bar < 16 ? 108 : (p.bar < 32 ? 116 : (p.bar < 48 ? 108 : 120)));
+      let typ = 'octave';
+      if (p.bar >= 16 && p.bar < 32) typ = 'syncopated';
+      else if (p.bar >= 32 && p.bar < 48) typ = 'fifth';
+      else if (p.bar >= 48) typ = 'syncopated';
+      else if (p.i === 1 || p.i === 3) typ = 'fifth';
+      return makeClip(uid(), p.start, B, p.root, typ, 2, 0, 'close', 0, vel);
+    });
+  }
+
+  // Spur 3 · Strings · epischer Up-Down-Arp ab Takt 8, ab Chorus mit 2 Oktaven Breite
+  if (state.tracks[2]) {
+    state.tracks[2].name = 'Spur 3:';
+    state.tracks[2].engine = 'waf-strings';
+    state.tracks[2].volume = 74;
+    state.tracks[2].clips = prog.filter((p) => p.bar >= 8).map((p) => {
+      const vel = p.bar < 16 ? 72 : (p.bar < 32 ? 84 : (p.bar < 48 ? 76 : 94));
+      return makeClip(uid(), p.start, B, p.root, p.type, 3, 0, 'close', 50, vel);
+    });
+    state.tracks[2].arp = createDefaultArpConfig();
+    state.tracks[2].arp.power = true;
+    state.tracks[2].arp.mode = 'updown-inc';
+    state.tracks[2].arp.rate = 4;
+    state.tracks[2].arp.octaves = 1;
+    state.tracks[2].arp.gate = 90;
+    state.tracks[2].arp.length = 8;
+    state.tracks[2].arp.steps.forEach((s, i) => {
+      s.active = i % 4 !== 3;
+      s.vel = 66 + (i % 4) * 10;
+      s.oct = 0;
+      s.gate = 100;
+    });
+  }
+
+  // Spur 6 · Piano · treibender Alberti-Arp ab Takt 4 (Filmmusik-Puls)
+  if (state.tracks[5]) {
+    state.tracks[5].name = 'Spur 6:';
+    state.tracks[5].engine = 'waf-piano';
+    state.tracks[5].volume = 72;
+    state.tracks[5].clips = prog.filter((p) => p.bar >= 4).map((p) => {
+      const vel = p.bar < 16 ? 76 : (p.bar < 32 ? 88 : (p.bar < 48 ? 78 : 96));
+      return makeClip(uid(), p.start, B, p.root, p.type, 3, 0, 'close', 8, vel);
+    });
+    state.tracks[5].arp = createDefaultArpConfig();
+    state.tracks[5].arp.power = true;
+    state.tracks[5].arp.mode = 'alberti';
+    state.tracks[5].arp.rate = 2;
+    state.tracks[5].arp.octaves = 1;
+    state.tracks[5].arp.gate = 58;
+    state.tracks[5].arp.length = 8;
+    state.tracks[5].arp.steps.forEach((s, i) => {
+      s.active = true;
+      s.vel = i % 4 === 0 ? 98 : (i % 2 === 0 ? 80 : 62);
+      s.oct = 0;
+      s.accent = i % 8 === 0;
+    });
+  }
+
+  // Spur 4 · Lead · hymnischer Diverge-Arp ab Takt 16 (der große Melodie-Moment)
+  if (state.tracks[3]) {
+    state.tracks[3].name = 'Spur 4:';
+    state.tracks[3].engine = 'waf-piano';
+    state.tracks[3].volume = 64;
+    state.tracks[3].clips = prog.filter((p) => p.bar >= 16).map((p) => {
+      const vel = p.bar < 32 ? 84 : (p.bar < 48 ? 74 : 98);
+      return makeClip(uid(), p.start, B, p.root, p.type, 3, 0, 'close', 6, vel);
+    });
+    state.tracks[3].arp = createDefaultArpConfig();
+    state.tracks[3].arp.power = true;
+    state.tracks[3].arp.mode = 'diverge';
+    state.tracks[3].arp.rate = 2;
+    state.tracks[3].arp.octaves = 2;
+    state.tracks[3].arp.gate = 52;
+    state.tracks[3].arp.length = 16;
+    state.tracks[3].arp.steps.forEach((s, i) => {
+      s.active = i % 3 !== 2;
+      s.vel = i % 4 === 0 ? 108 : 72;
+      s.oct = 0;
+      s.accent = i === 0 || i === 6;
+    });
+  }
+
+  // Spur 5 · Brass · Converge-Stabs ab Takt 16 je Abschnittsanfang + Full-Section im Finale
+  if (state.tracks[4]) {
+    state.tracks[4].name = 'Spur 5:';
+    state.tracks[4].engine = 'waf-brass';
+    state.tracks[4].volume = 78;
+    state.tracks[4].clips = prog.filter((p) => p.bar >= 16 && p.i === 0).map((p) =>
+      makeClip(uid(), p.start + 8, 4, p.root, p.type === 'Min9' ? 'Min' : p.type, 3, 0, 'close', 3, 108)
+    );
+    prog.filter((p) => p.bar >= 48).forEach((p) => {
+      if (p.i === 2 || p.i === 3) {
+        state.tracks[4].clips.push(makeClip(uid(), p.start + 8, 4, p.root, p.type === 'Min9' ? 'Min' : p.type, 3, 0, 'close', 3, 112));
+      }
+    });
+    state.tracks[4].arp = createDefaultArpConfig();
+    state.tracks[4].arp.power = true;
+    state.tracks[4].arp.mode = 'converge';
+    state.tracks[4].arp.rate = 2;
+    state.tracks[4].arp.octaves = 1;
+    state.tracks[4].arp.gate = 34;
+    state.tracks[4].arp.length = 4;
+    state.tracks[4].arp.steps.forEach((s, i) => {
+      s.active = i < 3;
+      s.vel = 110;
+      s.oct = 0;
+    });
+  }
+
+  state.scaleRoot = 9; // A
+  state.scaleType = 'minor';
+  try { updateScaleLockUi(); } catch (e) {}
+  try { markScaleKeysOnKeyboard(); } catch (e) {}
+  state.selectedClipId = (state.tracks[0] && state.tracks[0].clips[0]) ? state.tracks[0].clips[0].id : null;
+  state.selectedTrackIdx = 0;
+  state.currentStep = 0;
+  try { scheduleAutosave(); } catch (e) {}
+  renderTimeline();
+  renderTrackHeaders();
+  updateClipInspector();
+  renderArpInspector();
+  showToast('Demo „Cinematic Dawn“ · 64 Takte · Am · wechselnde Progression · schneller Aufbau · 5 Arps', 'success');
 }
 
 function midiStatusName(status, data1) {

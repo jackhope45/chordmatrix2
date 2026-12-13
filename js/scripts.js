@@ -438,4 +438,12 @@ const WAF_INSTRUMENTS = {
   'waf-fx-soundtrack': { url: '0970_FluidR3_GM_sf2_file.js', varName: '_tone_0970_FluidR3_GM_sf2_file', name: 'FX: Soundtrack' },
   'waf-fx-echoes': { url: '1020_FluidR3_GM_sf2_file.js', varName: '_tone_1020_FluidR3_GM_sf2_file', name: 'FX: Echoes' },
   'waf-synthvoice': { url: '0540_FluidR3_GM_sf2_file.js', varName: '_tone_0540_FluidR3_GM_sf2_file', name: 'Synth Voice' },
+  'waf-drums-std': { drumKit: 0, name: 'Drum: Standard Kit' },
+  'waf-drums-room': { drumKit: 10, name: 'Drum: Room Kit' },
+  'waf-drums-power': { drumKit: 16, name: 'Drum: Power Kit' },
+  'waf-drums-elec': { drumKit: 20, name: 'Drum: Electronic Kit' },
+  'waf-drums-808': { drumKit: 21, name: 'Drum: Analog / 808' },
+  'waf-drums-jazz': { drumKit: 22, name: 'Drum: Jazz Kit' },
+  'waf-drums-brush': { drumKit: 27, name: 'Drum: Brush Kit' },
+  'waf-drums-orch': { drumKit: 30, name: 'Drum: Orchestra Perc' },
 };
