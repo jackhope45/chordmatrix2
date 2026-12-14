@@ -125,7 +125,7 @@ Schöne Feiertage und ein frohes Weihnachtsfest – viel Spaß beim Raten und Mu
 * Folgt dem aktuellen Akkord von **Pads**, **Keyboard** und/oder **MIDI** (via Pads)
 * Modi & Muster: Root, Root-pro-Beat, Walking, Disco, Latin, Gallop, Syncop, Approach, …
 * Länge (Hold / 1–2 Takte / einmal), Rate, Swing, Notenlänge, Humanize
-* Eigener **ENV**-Attack (1–210 ms) – unabhängig vom Keyboard-/Pad-ENV
+* Eigener **ENV**-Attack (1–210 ms) und **REL**-Release (10–3000 ms) – unabhängig vom Keyboard-/Pad-ENV/REL
 * Engine-Auswahl (WAF-Bässe & haltende Sounds), Header-**VOL**, optional MIDI-Port + Kanal
 * Läuft auf dem Mixer-Bus **Bass Acc**; Sofort-Stop per ■ Bass Stop
 
@@ -185,7 +185,7 @@ Schöne Feiertage und ein frohes Weihnachtsfest – viel Spaß beim Raten und Mu
   * **Standard-Sounds wiederherstellen** – Zusatzkatalog aus, Kern-Sounds wieder an
 * **Linksklick** auf „SF2 Import“ bleibt der schnelle Datei-Import
 * **Standard-Sounds:** Haken entfernen = aus den Dropdowns (Pad, Keyboard, Player, Begleitung, Spuren); Auswahl bleibt lokal speicherbar
-* **Zusatzkatalog (WebAudioFont):** weitere Instrumente nach Gruppen (Keys, Guitar, Bass, Strings, Winds, Brass, Synth, World, Perc, FX) optional aktivieren – erscheinen danach in allen Sound-Dropdowns
+* **Zusatzkatalog (WebAudioFont):** große Auswahl nach Gruppen (Keys, Guitar, Bass, Strings, Winds, Brass, Synth, World, Perc, FX) – inkl. fehlender GM-Programme und Alternativen aus FluidR3 / Aspirin / Chaos / GeneralUser / JCLive; optional aktivieren → erscheinen in allen Sound-Dropdowns
 * Preview (▶), Load/Reload, Suche, Filter „nur aktive“ / „nur geladene“, Batch „Aktive laden“
 * User-SF2-Dateien verwalten (Presets zählen, einzelne Dateien entfernen); gleiche Dateinamen ersetzen die alte Datei
 * Drum-Kits sind als verfügbar registriert (Notes lazy beim Spielen); WAF-Status zeigt die aktiven Instrumente

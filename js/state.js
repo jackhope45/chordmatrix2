@@ -242,6 +242,7 @@ const state = {
     rate: 1,
     swing: 0,
     attackMs: 20,
+    releaseMs: 250,
     srcPads: true,
     srcKb: true,
     srcMidi: true,

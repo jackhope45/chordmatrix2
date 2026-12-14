@@ -336,7 +336,7 @@
 
   const PF_XY_TARGETS = {
     duration: { min: 0.1, max: 15, step: 0.1, fmt: (v) => v.toFixed(1) + 's', set: (p, v) => { p.duration = v; } },
-    strum: { min: 0, max: 80, step: 1, fmt: (v) => Math.round(v) + 'ms', set: (p, v) => { p.strum = Math.round(v); } },
+    strum: { min: 0, max: 180, step: 1, fmt: (v) => Math.round(v) + 'ms', set: (p, v) => { p.strum = Math.round(v); } },
     velocity: { min: 1, max: 127, step: 1, fmt: (v) => String(Math.round(v)), set: (p, v) => { p.velocity = Math.round(v); } },
     octave: { min: -3, max: 3, step: 1, fmt: (v) => (v > 0 ? '+' : '') + Math.round(v) + ' Okt', set: (p, v) => { p.octave = Math.round(v); } },
     bass: { min: -2, max: 2, step: 1, fmt: (v) => (v === 0 ? 'Aus' : (v > 0 ? '+' : '') + Math.round(v) + ' Okt'), set: (p, v) => { p.bassOct = Math.round(v); } },

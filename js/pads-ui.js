@@ -1067,7 +1067,7 @@ function assignClipToPad(clipId, padIdx) {
     const rel = (clip.octave | 0) - 3;
     pad.octave = Math.max(-3, Math.min(3, rel));
   }
-  if (clip.strum != null) pad.strum = Math.max(0, Math.min(80, clip.strum | 0));
+  if (clip.strum != null) pad.strum = Math.max(0, Math.min(180, clip.strum | 0));
   if (clip.velocity != null) pad.velocity = Math.max(1, Math.min(127, clip.velocity | 0));
   pad.customNotes = (clip.customNotes && clip.customNotes.length) ? clip.customNotes.slice() : null;
   pad.bassOct = clip.bassOct || 0;

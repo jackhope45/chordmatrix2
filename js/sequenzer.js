@@ -3957,6 +3957,12 @@ function syncAccompUi() {
   if (hdrAtk) hdrAtk.value = String(atkMs);
   const hdrAtkVal = document.getElementById('accomp-attack-ms-val');
   if (hdrAtkVal) hdrAtkVal.textContent = atkMs + 'ms';
+  const relMs = Math.max(10, Math.min(3000, parseInt(c.releaseMs, 10) || 250));
+  c.releaseMs = relMs;
+  const hdrRel = document.getElementById('accomp-release-ms');
+  if (hdrRel) hdrRel.value = String(relMs);
+  const hdrRelVal = document.getElementById('accomp-release-ms-val');
+  if (hdrRelVal) hdrRelVal.textContent = relMs + 'ms';
   const txt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
   set('accomp-humanize', c.humanize);
   txt('accomp-humanize-val', (c.humanize != null ? c.humanize : 0) + '%');
@@ -4132,7 +4138,7 @@ function applyProject(data, silent) {
       'waf-egrand': 'waf-ep',
       'waf-pad-bowed': 'waf-pad',
       'waf-accordion-chaos': 'waf-accordion',
-      'waf-tango-fluid': 'waf-tango',
+      'waf-tango': 'waf-tango',
       'waf-pad-newage': 'waf-pad',
       'waf-fx-crystal': 'waf-pad',
       'waf-fx-brightness': 'waf-pad',

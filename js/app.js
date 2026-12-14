@@ -1309,6 +1309,13 @@ function setupEventListeners() {
     const el = document.getElementById('accomp-attack-ms-val');
     if (el) el.textContent = v + 'ms';
   });
+  document.getElementById('accomp-release-ms')?.addEventListener('input', (e) => {
+    const v = Math.max(10, Math.min(3000, parseInt(e.target.value, 10) || 250));
+    getAccompConfig().releaseMs = v;
+    e.target.value = String(v);
+    const el = document.getElementById('accomp-release-ms-val');
+    if (el) el.textContent = v + 'ms';
+  });
   document.getElementById('accomp-volume-hdr')?.addEventListener('input', (e) => {
     const v = parseInt(e.target.value, 10) || 0;
     getAccompConfig().volume = v;
@@ -1413,6 +1420,7 @@ function getAccompConfig() {
       swing: 0,
       noteLen: 82,
       attackMs: 20,
+      releaseMs: 250,
       srcPads: true,
       srcKb: true,
       srcMidi: true,
@@ -1426,6 +1434,7 @@ function getAccompConfig() {
   if (state.accompany.humanize == null) state.accompany.humanize = 0;
   if (state.accompany.noteLen == null) state.accompany.noteLen = 82;
   if (state.accompany.attackMs == null) state.accompany.attackMs = 20;
+  if (state.accompany.releaseMs == null) state.accompany.releaseMs = 250;
   return state.accompany;
 }
 
@@ -1434,7 +1443,7 @@ function populateAccompEngineSelect() {
   if (!sel) return;
   const cur = (state.accompany && state.accompany.engine) || sel.value || 'waf-bass';
   const BASS_KEYS = ['waf-bass', 'waf-pbass', 'waf-slap', 'waf-synthbass', 'waf-fretless'];
-  const SUSTAIN_KEYS = ['waf-pad', 'waf-strings', 'waf-cello', 'waf-organ', 'waf-rockorgan', 'waf-churchorgan', 'waf-choir', 'waf-voiceoohs', 'waf-brass', 'waf-fhorn', 'waf-trombone', 'waf-accordion', 'waf-accordion-aspirin', 'waf-accordion-gus', 'waf-accordion-jclive', 'waf-tango', 'waf-reedorgan', 'waf-harmonica', 'waf-violin', 'waf-flute', 'waf-clarinet', 'waf-oboe', 'waf-bassoon', 'waf-panflute', 'waf-synthstrings', 'waf-lead', 'waf-pad-poly', 'waf-pad-choir', 'waf-pad-metal', 'waf-pad-halo', 'waf-pad-sweep', 'waf-fx-soundtrack', 'waf-fx-echoes', 'waf-synthvoice'];
+  const SUSTAIN_KEYS = ['waf-pad', 'waf-strings', 'waf-cello', 'waf-organ', 'waf-rockorgan', 'waf-churchorgan', 'waf-choir', 'waf-voiceoohs', 'waf-brass', 'waf-fhorn', 'waf-trombone', 'waf-accordion', 'waf-accordion-aspirin', 'waf-accordion-gus', 'waf-accordion-jclive', 'waf-tango', 'waf-reedorgan', 'waf-harmonica', 'waf-violin', 'waf-flute', 'waf-clarinet', 'waf-oboe', 'waf-bassoon', 'waf-panflute', 'waf-synthstrings', 'waf-lead', 'waf-pad-poly', 'waf-pad-choir-aspirin', 'waf-pad-metal', 'waf-pad-halo-aspirin', 'waf-pad-sweep', 'waf-fx-soundtrack-aspirin', 'waf-fx-echoes-aspirin', 'waf-synthvoice'];
   const mk = (label, opts) => {
     const active = (typeof getActiveWafKeys === 'function') ? new Set(getActiveWafKeys()) : null;
     const opts2 = opts.filter(([k]) => k === 'internal-synth' || k === 'midi-only' || k.startsWith('sf2:') || (WAF_INSTRUMENTS[k] && (!active || active.has(k))));
@@ -1461,8 +1470,21 @@ function populateAccompEngineSelect() {
 }
 let accompHandles = [];
 
-function stopAccompHandles() {
-  accompHandles.forEach(h => { try { if (h && h.stop) h.stop(); } catch (e) {} });
+function accompRelFadeSec() {
+  const cfg = (typeof getAccompConfig === 'function') ? getAccompConfig() : (state.accompany || {});
+  const ms = (cfg && cfg.releaseMs != null) ? cfg.releaseMs : 250;
+  return Math.max(0.01, Math.min(3.0, (ms | 0) / 1000));
+}
+
+function stopAccompHandles(fadeSec) {
+  const fd = fadeSec != null ? fadeSec : accompRelFadeSec();
+  accompHandles.forEach(h => {
+    try {
+      if (h && h.stop) h.stop(fd);
+    } catch (e) {
+      try { if (h && h.stop) h.stop(); } catch (e2) {}
+    }
+  });
   accompHandles = [];
 }
 
@@ -1556,18 +1578,42 @@ function startAccompany(rootPc, opts) {
       { port: cfg.midiPort, ch: Math.max(1, Math.min(16, parseInt(cfg.midiCh, 10) || 1)) } : null;
     const accDelayMs = ((humWhen != null && audioCtx && isFinite(humWhen)) ?
       Math.max(0, (humWhen - audioCtx.currentTime) * 1000) : 0) + (humWhen == null ? humDelayMs : 0);
+    // Note-Body + eigener Bass-REL: Voice bleibt während des Ausklangs aktiv
+    const relSec = accompRelFadeSec();
+    const bodyDur = Math.max(0.05, durSec);
+    const playDur = bodyDur + relSec + 0.06;
     if (accMo && typeof midiSendNote === 'function') {
-      try { midiSendNote(accMo, n, vel, Math.max(30, durSec * 1000), accDelayMs); } catch (e) {}
+      // MIDI Note-Off am Body-Ende (Release ist intern Audio)
+      try { midiSendNote(accMo, n, vel, Math.max(30, bodyDur * 1000), accDelayMs); } catch (e) {}
     }
     try {
       if (engine !== 'midi-only') {
         const accPrev = window._accBassActive;
         const delayPrev = schedDelaySec;
         let h = null;
-        try { window._accBassActive = true; if (humWhen != null && audioCtx) schedDelaySec = Math.max(0, humWhen - audioCtx.currentTime);
-          h = playNoteByEngine(engine, n, durSec, vel, true); } finally { window._accBassActive = accPrev;
-          schedDelaySec = delayPrev; }
-        if (h) { accompHandles.push(h); if (accompHandles.length > 24) accompHandles.shift(); }
+        const startDelaySec = (humWhen != null && audioCtx && isFinite(humWhen))
+          ? Math.max(0, humWhen - audioCtx.currentTime)
+          : (humDelayMs / 1000);
+        try {
+          window._accBassActive = true;
+          schedDelaySec = startDelaySec;
+          h = playNoteByEngine(engine, n, playDur, vel, true);
+        } finally {
+          window._accBassActive = accPrev;
+          schedDelaySec = delayPrev;
+        }
+        if (h) {
+          accompHandles.push(h);
+          if (accompHandles.length > 24) accompHandles.shift();
+          // REL: am Ende des Note-Bodys sanft ausklingen (nicht erst bei Stop)
+          const releaseAtMs = Math.max(0, (startDelaySec + bodyDur) * 1000);
+          const tid = setTimeout(() => {
+            try { if (h && typeof h.stop === 'function') h.stop(relSec); } catch (e) {}
+            const ix = accompHandles.indexOf(h);
+            if (ix >= 0) accompHandles.splice(ix, 1);
+          }, releaseAtMs);
+          timers.push(tid);
+        }
       }
     } catch (e) {}
   };
@@ -1578,7 +1624,9 @@ function startAccompany(rootPc, opts) {
   else if (cfg.length === 'hold') {
     totalMs = (opts.holdMs != null && opts.holdMs > 0) ? opts.holdMs : beatMs * beatsBar * 8;
   }
-  const continuous = cfg.length === 'hold' && !(opts.holdMs > 0 && opts.holdMs < beatMs * 12);
+  // Endlosloop nur bei echtem Hold (keine Dauer angegeben). Mit Duration immer endlich spielen,
+  // damit der Bass exakt so lange im Takt schlägt, wie die Pad-/Clip-Dauer eingestellt ist.
+  const continuous = cfg.length === 'hold' && !(opts.holdMs > 0);
   const noteLenPct = Math.max(5, Math.min(150, parseInt(cfg.noteLen, 10) || 82)) / 100;
   const noteDur = Math.max(0.08, (beatMs / 1000) * noteLenPct);
   accompState = { timers, intervals, rootPc, source: src, gen, rootNote, scheduler: null };
@@ -1602,7 +1650,8 @@ function startAccompany(rootPc, opts) {
     if (continuous) {
       accompState.scheduler = startAudioClockLoop(stepN => swingDelay(stepN), (when, stepIdx) => playBassNote(rootNote, noteDur, when, (stepIdx % beatsBar) === 0));
     } else {
-      const beats = Math.max(1, Math.round(totalMs / beatMs));
+      // Jeder Beat, dessen Einsatz innerhalb der Dauer liegt, wird noch geschlagen
+      const beats = Math.max(1, Math.ceil(totalMs / beatMs - 0.02));
       const events = [];
       let elapsed = 0;
       for (let b = 0; b < beats; b++) {
@@ -4329,7 +4378,7 @@ const QUIZ_DIFF_LABELS = {
 };
 const QUIZ_ENGINES = [
   'waf-piano', 'waf-ep', 'waf-pad', 'waf-strings', 'waf-organ', 'waf-guitar',
-  'waf-choir', 'waf-vibes', 'waf-harp', 'waf-brass', 'internal-synth'
+  'waf-choir', 'waf-vibes', 'waf-harp-aspirin', 'waf-brass', 'internal-synth'
 ];
 const QUIZ_PAD_COLORS = [
   '#22d3ee', '#a78bfa', '#f472b6', '#34d399', '#fbbf24', '#60a5fa', '#fb7185', '#2dd4bf',

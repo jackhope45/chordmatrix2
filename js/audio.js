@@ -1104,11 +1104,15 @@ function playSynthNote(midiNote, durationSec = 0.6, velocity = 100, isBass = fal
   filter.frequency.setValueAtTime(isBass ? 380 : 2800, now);
   filter.Q.value = isBass ? 1.2 : 0.8;
   const atk = noteAttackSec();
+  const relEnd = (window._accBassActive && typeof accompReleaseSec === 'function')
+    ? accompReleaseSec()
+    : 0.12;
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, peakGain), now + atk);
   gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, peakGain * 0.7), now + atk + Math.min(durationSec * 0.3, 0.35));
-  gain.gain.setValueAtTime(Math.max(0.0001, peakGain * 0.7), now + Math.max(atk + 0.05, durationSec - 0.03));
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec + 0.12);
+  const sustainUntil = Math.max(atk + 0.05, durationSec - Math.max(0.02, Math.min(relEnd, durationSec * 0.45)));
+  gain.gain.setValueAtTime(Math.max(0.0001, peakGain * 0.7), now + sustainUntil);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + sustainUntil + relEnd);
   osc1.connect(filter);
   osc2.connect(filter);
   filter.connect(gain);
@@ -1158,11 +1162,21 @@ function playWafNote(presetKey, midiNote, durationSec = 1.0, velocity = 100, for
     outGain.gain.linearRampToValueAtTime(1, when + atk);
   }
   outGain.connect(destBus(isBass));
+  // Begleit-Bass: REL in die Gain-Hüllkurve legen (zusätzlich zu stop(fade))
+  let autoRel = 0.12;
+  if (window._accBassActive && typeof accompReleaseSec === 'function') {
+    autoRel = accompReleaseSec();
+    const body = Math.max(0.04, durationSec - autoRel);
+    try {
+      outGain.gain.setValueAtTime(1, when + body);
+      outGain.gain.linearRampToValueAtTime(0.0001, when + body + autoRel);
+    } catch (e) {}
+  }
   const env = wafPlayer.queueWaveTable(audioCtx, outGain, preset, when, midiNote, durationSec, vol);
   return {
     stop(fadeSec) {
       // Release (REL): über die übergebene Rampenzeit ausklingen statt hart abzuschneiden
-      const fd = Math.max(0.01, fadeSec != null ? fadeSec : 0.12);
+      const fd = Math.max(0.01, fadeSec != null ? fadeSec : (window._accBassActive ? autoRel : 0.12));
       try {
         const t = audioCtx.currentTime;
         outGain.gain.cancelScheduledValues(t);
@@ -2031,7 +2045,8 @@ function getPadSampleEntry(idx) {
   return padSampleCache[padSampleKey(idx)] || null;
 }
 
-/* ENV Attack: Keyboard & Pads → state.kbAttackMs; Begleit-Bass → state.accompany.attackMs. */
+/* ENV Attack: Keyboard & Pads → state.kbAttackMs; Begleit-Bass → state.accompany.attackMs.
+   REL Begleit-Bass → state.accompany.releaseMs (unabhängig von Keyboard-/Pad-REL). */
 function kbAttackSec() {
   return Math.max(0.001, Math.min(0.21, ((state.kbAttackMs != null ? state.kbAttackMs : 20) | 0) / 1000));
 }
@@ -2041,6 +2056,10 @@ function accompAttackSec() {
 }
 function noteAttackSec() {
   return (typeof window !== 'undefined' && window._accBassActive) ? accompAttackSec() : kbAttackSec();
+}
+function accompReleaseSec() {
+  const ms = (state.accompany && state.accompany.releaseMs != null) ? state.accompany.releaseMs : 250;
+  return Math.max(0.01, Math.min(3.0, (ms | 0) / 1000));
 }
 
 /* REL für die Pads: derselbe Wert wie das Keyboard-REL (state.kbReleaseMs).

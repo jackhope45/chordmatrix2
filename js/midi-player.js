@@ -110,7 +110,7 @@
         'waf-choir',      // 9  Choir
         'waf-drums-std',  // 10 Drums
         'waf-lead',       // 11 Lead
-        'waf-steel',      // 12 Steel Guitar
+        'waf-steel-aspirin', // 12 Steel Guitar
         'waf-sax',        // 13 Sax
         'waf-flute',      // 14 Flute
         'waf-synthbass',  // 15 Synth Bass
