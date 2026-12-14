@@ -9,7 +9,7 @@
 ![CHORDMATRIX PRO Hauptansicht](assets/screenshot-main.png)
 *Gesamtansicht der Workstation (Pad Matrix, Sequencer und Mixer)*
 
-**CHORDMATRIX PRO** ist eine kostenlose browserbasierte Musik- und MIDI-Workbench für Musiker, Songwriter, Keyboarder und Live-Performer. Das Projekt verbindet Akkordgenerator, Pad-Controller, Drum-Machine, Bassbegleitung, Arpeggiator, Performance-Macros, Mehrspur-Sequenzer, Clip-Play-MIDI, Mixer und Text-to-Chord in einer gemeinsamen Arbeitsumgebung.
+**CHORDMATRIX PRO** ist eine kostenlose browserbasierte Musik- und MIDI-Workbench für Musiker, Songwriter, Keyboarder und Live-Performer. Das Projekt verbindet Akkordgenerator, Pad-Controller, Drum-Machine, Bassbegleitung, Arpeggiator, Performance-Macros, Mehrspur-Sequenzer, Clip-Play-MIDI, **MIDI Player**, Mixer und Text-to-Chord in einer gemeinsamen Arbeitsumgebung.
 
 Ursprünglich als kleines Hilfswerkzeug zur Erzeugung von MIDI-Akkorden und MIDI-Hex-Daten (z. B. für Controller wie das *M-VAVE SMK37 Elite* oder *JAMJUM JP-1*) entwickelt, ist daraus eine umfangreiche Musik- und Performance-Umgebung entstanden.
 
@@ -159,6 +159,22 @@ Schöne Feiertage und ein frohes Weihnachtsfest – viel Spaß beim Raten und Mu
 
 ---
 
+### 🎧 MIDI PLAYER – File-Playback & 16-Kanal-Mixer
+![MIDI Player](assets/screenshot-midiplayer.png)
+*MIDI Player: Timeline, Noten-Lanes und 16-Kanal-Mixer mit WAF/SF2-Belegung*
+
+* **`.mid` / `.midi` laden** (Datei, Drag & Drop) – Wiedergabe über die interne Engine und/oder MIDI-Out
+* **16-Kanal-Mixer** mit Volumen, Mute/Solo, Peak-Metern und Instrumentwahl pro Kanal
+* **Standard-Belegung (WAF/SF2):** Piano, Bass, EP, Guitar, Strings, Brass, Pad, Organ, Choir · **Kanal 10 = Drums** · Lead, Steel, Sax, Flute, Synth Bass, Marimba – Button **Inst: Standard** stellt die Map wieder her
+* **Kanal 10 / Drum-Kits** laufen über den Mixer-Strip **Drums** (Vol, EQ, Pan, Hall) – wie die Drum Machine
+* Timeline mit Playhead, Noten-Lanes (16 Kanäle), Tempo-Map, A–B-Loop, Transponieren (±, Shift = Oktave; Drums bleiben)
+* Tempo %, Follow-BPM zum Sequenzer, Sync Play/Stop, Master-Volumen, optional nur MIDI-Out / stumm
+* Look-ahead-Scheduling über die Audio-Clock, Voice-Limit und Drum-Routing für flüssige Wiedergabe dichter Files
+
+*Ideal zum Anhören von Arrangements, Stem-Checks und als zweite Transportquelle neben dem Sequenzer.*
+
+---
+
 ### 🔊 AUDIO ENGINE, MIXER & EFFECTS
 ![Mixer und Effekte](assets/screenshot-mixer.png)
 *Mixer mit Kanal-EQ, HPF/LPF, Reverb und Delay*
@@ -167,6 +183,7 @@ Die interne Audio-Engine basiert auf der **Web Audio API**:
 * Busse: Inst, Pads, Bass Seq, Bass Acc, Drums, Metro, Reverb, Delay, Master
 * **3-Band-EQ**, HPF/LPF, Pan, Width, Mute/Solo/Phase, Meter mit Peak
 * Klangerzeugung: interner Synth, **WebAudioFont** (viele Instrumente + Accordion-Varianten), SF2/SF3-Import
+* MIDI-Player-Kanal 10 und WAF-Drum-Kits → Bus **Drums**
 * Reverb-Presets, Delay, Limiter, Spectrum, Sync-Delay für externes Gear
 * **Panic** stoppt alle Sounds sofort
 
@@ -263,6 +280,7 @@ chordmatrix2/
 │   ├── sequenzer.js        # Tracks, Timeline, Piano Roll, Persistenz
 │   ├── app.js              # Event Wiring, Begleitung, Text-Chords, Wheels
 │   ├── mixer.js            # Mixer, EQ, Sends, Meter
+│   ├── midi-player.js      # MIDI-File-Player, 16-Ch-Mixer, Scheduling
 │   └── boot.js             # Bootstrap & Initialisierung
 ├── index.html              # Application Shell
 ├── design.css              # Styling & Layout
