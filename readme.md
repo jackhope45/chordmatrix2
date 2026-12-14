@@ -9,7 +9,7 @@
 ![CHORDMATRIX PRO Hauptansicht](assets/screenshot-main.png)
 *Gesamtansicht der Workstation (Pad Matrix, Sequencer und Mixer)*
 
-**CHORDMATRIX PRO** ist eine kostenlose browserbasierte Musik- und MIDI-Workbench für Musiker, Songwriter, Keyboarder und Live-Performer. Das Projekt verbindet Akkordgenerator, Pad-Controller, Drum-Machine, Bassbegleitung, Arpeggiator, Performance-Macros, Mehrspur-Sequenzer, Clip-Play-MIDI, **MIDI Player**, Mixer und Text-to-Chord in einer gemeinsamen Arbeitsumgebung.
+**CHORDMATRIX PRO** ist eine kostenlose browserbasierte Musik- und MIDI-Workbench für Musiker, Songwriter, Keyboarder und Live-Performer. Das Projekt verbindet Akkordgenerator, Pad-Controller, Drum-Machine, Bassbegleitung, Arpeggiator, Performance-Macros, Mehrspur-Sequenzer, Clip-Play-MIDI, **MIDI Player**, **SF2 Manager**, Mixer und Text-to-Chord in einer gemeinsamen Arbeitsumgebung.
 
 Ursprünglich als kleines Hilfswerkzeug zur Erzeugung von MIDI-Akkorden und MIDI-Hex-Daten (z. B. für Controller wie das *M-VAVE SMK37 Elite* oder *JAMJUM JP-1*) entwickelt, ist daraus eine umfangreiche Musik- und Performance-Umgebung entstanden.
 
@@ -175,6 +175,23 @@ Schöne Feiertage und ein frohes Weihnachtsfest – viel Spaß beim Raten und Mu
 
 ---
 
+### 🎹 SF2 MANAGER – Sounds aktivieren & erweitern
+![SF2 Manager](assets/screenshot-sf2manager.png)
+*SF2 Manager: Standard-Sounds, Zusatzkatalog und User-SF2-Dateien*
+
+* **Rechtsklick auf „SF2 Import“** (oder das SF2-/WAF-Badge) öffnet das Kontextmenü:
+  * **SF2 Manager…** – Überblick und Aktivierung
+  * **SF2-Datei importieren…** – lokale `.sf2` / `.sf3` laden
+  * **Standard-Sounds wiederherstellen** – Zusatzkatalog aus, Kern-Sounds wieder an
+* **Linksklick** auf „SF2 Import“ bleibt der schnelle Datei-Import
+* **Standard-Sounds:** Haken entfernen = aus den Dropdowns (Pad, Keyboard, Player, Begleitung, Spuren); Auswahl bleibt lokal speicherbar
+* **Zusatzkatalog (WebAudioFont):** weitere Instrumente nach Gruppen (Keys, Guitar, Bass, Strings, Winds, Brass, Synth, World, Perc, FX) optional aktivieren – erscheinen danach in allen Sound-Dropdowns
+* Preview (▶), Load/Reload, Suche, Filter „nur aktive“ / „nur geladene“, Batch „Aktive laden“
+* User-SF2-Dateien verwalten (Presets zählen, einzelne Dateien entfernen); gleiche Dateinamen ersetzen die alte Datei
+* Drum-Kits sind als verfügbar registriert (Notes lazy beim Spielen); WAF-Status zeigt die aktiven Instrumente
+
+---
+
 ### 🔊 AUDIO ENGINE, MIXER & EFFECTS
 ![Mixer und Effekte](assets/screenshot-mixer.png)
 *Mixer mit Kanal-EQ, HPF/LPF, Reverb und Delay*
@@ -182,7 +199,8 @@ Schöne Feiertage und ein frohes Weihnachtsfest – viel Spaß beim Raten und Mu
 Die interne Audio-Engine basiert auf der **Web Audio API**:
 * Busse: Inst, Pads, Bass Seq, Bass Acc, Drums, Metro, Reverb, Delay, Master
 * **3-Band-EQ**, HPF/LPF, Pan, Width, Mute/Solo/Phase, Meter mit Peak
-* Klangerzeugung: interner Synth, **WebAudioFont** (viele Instrumente + Accordion-Varianten), SF2/SF3-Import
+* Klangerzeugung: interner Synth, **WebAudioFont** (Standard + optionaler Zusatzkatalog), SF2/SF3-Import
+* **SF2 Manager** (Rechtsklick „SF2 Import“) zum Aktivieren/Deaktivieren und Verwalten
 * MIDI-Player-Kanal 10 und WAF-Drum-Kits → Bus **Drums**
 * Reverb-Presets, Delay, Limiter, Spectrum, Sync-Delay für externes Gear
 * **Panic** stoppt alle Sounds sofort

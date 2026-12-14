@@ -645,12 +645,36 @@ const WAF_CDN_BASES = [
   'https://surikov.github.io/webaudiofontdata/sound/'
 ];
 
+function getWafActiveKeyList() {
+  return (typeof getActiveWafKeys === 'function') ? getActiveWafKeys() : Object.keys(WAF_INSTRUMENTS || {});
+}
+
+function recountWafLoaded() {
+  const keys = getWafActiveKeyList();
+  loadedWafCount = keys.filter((k) => !!wafPresets[k]).length;
+  wafFailedCount = keys.filter((k) => wafLoadState[k] === 'failed').length;
+  updateWafStatus();
+}
+
+function registerActiveWafDrumKits() {
+  // Drum-Kits lazy (Notes on demand) – Marker setzen, damit Status 78/78 stimmt
+  getWafActiveKeyList().forEach((k) => {
+    if (!isWafDrumEngine(k)) return;
+    const info = WAF_INSTRUMENTS[k];
+    if (!info || info.drumKit == null) return;
+    if (!wafPresets[k]) {
+      wafPresets[k] = { drumKit: info.drumKit | 0 };
+      wafLoadState[k] = 'loaded';
+    }
+  });
+}
+
 function updateWafStatus() {
-  const total = Object.keys(WAF_INSTRUMENTS).length;
+  const total = getWafActiveKeyList().length;
   const badge = document.getElementById('sf2-status-badge');
   if (badge) {
     badge.textContent = `WAF: ${loadedWafCount}/${total}` + (wafFailedCount ? ` (${wafFailedCount} ✗)` : '');
-    if (loadedWafCount + wafFailedCount >= total) {
+    if (total > 0 && loadedWafCount + wafFailedCount >= total) {
       badge.className = wafFailedCount ?
         'px-1.5 py-0.5 text-[9px] font-mono rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 whitespace-nowrap cursor-pointer' :
         'px-1.5 py-0.5 text-[9px] font-mono rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap cursor-pointer';
@@ -659,7 +683,7 @@ function updateWafStatus() {
         `WAF: alle ${total} Instrumente geladen`;
     }
   }
-  if (loadedWafCount + wafFailedCount >= total && !wafFailedCount) {
+  if (total > 0 && loadedWafCount + wafFailedCount >= total && !wafFailedCount) {
     showToast('WebAudioFont Sounds geladen ✓', 'success');
   }
 }
@@ -926,11 +950,24 @@ function playWafDrumHit(kit, midiNote, durationSec, velocity) {
 }
 
 async function loadWafInstrument(key, onDone) {
-  const info = WAF_INSTRUMENTS[key];
+  let info = WAF_INSTRUMENTS[key];
+  if (!info && typeof WAF_EXTRA_CATALOG !== 'undefined' && WAF_EXTRA_CATALOG[key]) {
+    info = WAF_EXTRA_CATALOG[key];
+    // Temporär registrieren, damit Playback/Status greifen
+    WAF_INSTRUMENTS[key] = info;
+    try { if (typeof wafEnabledExtras !== 'undefined') wafEnabledExtras.add(key); } catch (e) {}
+    try { if (typeof wafDisabledKeys !== 'undefined') wafDisabledKeys.delete(key); } catch (e) {}
+    try { if (typeof wafPersistEnabledState === 'function') wafPersistEnabledState(); } catch (e) {}
+  }
   if (!info) { if (onDone) onDone(); return; }
   if (info.drumKit != null) {
-    if (wafPresets[key]) { if (onDone) onDone(); return; }
-    wafPresets[key] = { drumKit: info.drumKit | 0 };
+    const already = !!wafPresets[key];
+    if (!already) {
+      wafPresets[key] = { drumKit: info.drumKit | 0 };
+      wafLoadState[key] = 'loaded';
+      recountWafLoaded();
+    }
+    // Notes lazy/nachladen – Status zählt Kit schon als verfügbar
     loadWafDrumKit(info.drumKit | 0, onDone);
     return;
   }
@@ -947,9 +984,7 @@ async function loadWafInstrument(key, onDone) {
   const candidateUrls = [info.url.startsWith('http') ? info.url : ('https://surikov.github.io/webaudiofontdata/sound/' + info.url)];
   const done = (ok) => {
     wafLoadState[key] = ok ? 'loaded' : 'failed';
-    loadedWafCount = Object.keys(wafPresets).length;
-    wafFailedCount = Object.keys(WAF_INSTRUMENTS).filter(k => wafLoadState[k] === 'failed').length;
-    updateWafStatus();
+    recountWafLoaded();
     if (onDone) onDone();
     const waiters = wafLoadWaiters[key] || [];
     delete wafLoadWaiters[key];
@@ -1031,10 +1066,12 @@ const wafRetryOnce = {};
 
 function preloadWafInstruments() {
   openWafIdb();
-  const keys = Object.keys(WAF_INSTRUMENTS).filter((k) => !isWafDrumEngine(k));
+  try { registerActiveWafDrumKits(); recountWafLoaded(); } catch (e) {}
+  const keys = getWafActiveKeyList().filter((k) => !isWafDrumEngine(k));
   const priority = ['waf-piano', 'waf-piano-bright', 'waf-ep', 'waf-pad', 'waf-bass', 'waf-strings'];
   const ordered = priority.filter(k => keys.includes(k)).concat(keys.filter(k => !priority.includes(k)));
   ordered.forEach((key, i) => setTimeout(() => loadWafInstrument(key), i * 160));
+  // Standard-Kit Notes vorladen; andere Kits bleiben Marker + Lazy-Load beim Spielen
   setTimeout(() => { try { loadWafInstrument('waf-drums-std'); } catch (e) {} }, 400);
 }
 let _audioRoute = 'inst';
@@ -1431,8 +1468,12 @@ function updateSf2Status() {
       label.title = sf2Files.map(f => f.name + ' (' + f.presets.length + ')').join(', ');
     } else {
       label.textContent = 'SF2 Import';
-      label.title = 'SF2/SF3 SoundFont-Datei importieren';
+      label.title = 'SF2/SF3 importieren · Rechtsklick: SF2 Manager';
     }
+  }
+  const importLab = document.getElementById('sf2-import-label');
+  if (importLab && !sf2Files.length) {
+    importLab.title = 'SF2/SF3 importieren · Rechtsklick: SF2 Manager';
   }
 }
 async function importSf2File(file) {
@@ -1465,7 +1506,7 @@ function removeSf2File(idx) {
   if (!sf2Files.length) {
     const label = document.getElementById('sf2-status-label');
     if (label) { label.textContent = 'SF2 Import';
-      label.title = 'SF2/SF3 SoundFont-Datei importieren'; }
+      label.title = 'SF2/SF3 importieren · Rechtsklick: SF2 Manager'; }
   }
   showToast('SF2 entfernt: ' + name, 'info');
   const ov = document.getElementById('sf2-manage-overlay');
@@ -1476,41 +1517,72 @@ function removeSf2File(idx) {
 function showSf2Manager() {
   document.getElementById('sf2-manage-overlay')?.remove();
   const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-  const wafKeys = Object.keys(WAF_INSTRUMENTS || {});
-  const wafLoaded = wafKeys.filter(k => wafPresets[k]).length;
+  const activeKeys = (typeof getActiveWafKeys === 'function') ? getActiveWafKeys() : Object.keys(WAF_INSTRUMENTS || {});
+  const wafLoaded = activeKeys.filter(k => wafPresets[k]).length;
+  const extraKeys = Object.keys(WAF_EXTRA_CATALOG || {});
+  const extraOn = extraKeys.filter(k => typeof wafIsEnabled === 'function' ? wafIsEnabled(k) : !!WAF_INSTRUMENTS[k]).length;
+  const coreKeys = (typeof WAF_CORE_KEYS !== 'undefined' && WAF_CORE_KEYS.length) ? WAF_CORE_KEYS.slice() : Object.keys(WAF_INSTRUMENTS || {});
+  const coreOn = coreKeys.filter(k => typeof wafIsEnabled === 'function' ? wafIsEnabled(k) : true).length;
+
   const userRows = sf2Files.map((f, i) =>
     '<tr data-sf2-file="' + i + '"><td style="padding:4px 8px;font-weight:600">' + esc(f.name) + '</td>' +
     '<td style="padding:4px 8px;color:#34d399">' + f.presets.length + ' Presets</td>' +
     '<td style="padding:4px 8px"><button type="button" data-sf2-remove="' + i + '" class="sf2m-btn danger">Entfernen</button></td></tr>'
   ).join('');
-  const wafList = wafKeys.map(k => {
-    const info = WAF_INSTRUMENTS[k];
+
+  const rowHtml = (k, info, kind) => {
+    const enabled = typeof wafIsEnabled === 'function' ? wafIsEnabled(k) : !!WAF_INSTRUMENTS[k];
     const loaded = !!wafPresets[k];
     const st = (typeof wafLoadState !== 'undefined' && wafLoadState[k]) || '';
-    return '<div class="sf2m-waf-row" data-waf-key="' + k + '" data-waf-name="' + esc((info && info.name) || k).toLowerCase() + '" style="display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:6px;border:1px solid ' + (loaded ? 'rgba(52,211,153,0.35)' : '#1e293b') + '">' +
-      '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:' + (loaded ? '#e2e8f0' : '#94a3b8') + '">' + (esc((info && info.name) || k)) + '</span>' +
-      '<span style="font-size:9px;color:' + (loaded ? '#34d399' : (st === 'failed' ? '#fb7185' : '#64748b')) + '">' + (loaded ? '\u2713' : (st === 'loading' ? '\u2026' : (st === 'failed' ? '\u2717' : ''))) + '</span>' +
-      '<button type="button" data-waf-preview="' + k + '" class="sf2m-btn" title="Preview">\u25b6</button>' +
-      '<button type="button" data-waf-load="' + k + '" class="sf2m-btn" title="Laden">' + (loaded ? 'Reload' : 'Load') + '</button></div>';
-  }).join('');
+    const name = (info && info.name) || k;
+    const group = (info && info.group) || (kind === 'core' ? 'Standard' : 'Extra');
+    return '<div class="sf2m-waf-row" data-waf-key="' + k + '" data-waf-kind="' + kind + '" data-waf-name="' + esc(name).toLowerCase() + '" data-waf-group="' + esc(group).toLowerCase() + '" data-enabled="' + (enabled ? '1' : '0') + '" style="display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:6px;border:1px solid ' + (enabled ? (loaded ? 'rgba(52,211,153,0.35)' : 'rgba(34,211,238,0.25)') : '#1e293b') + ';opacity:' + (enabled ? '1' : '0.72') + '">' +
+      '<label style="display:flex;align-items:center;gap:6px;flex:1;min-width:0;cursor:pointer" title="' + (enabled ? 'Deaktivieren' : 'Aktivieren') + '">' +
+      '<input type="checkbox" data-waf-enable="' + k + '"' + (enabled ? ' checked' : '') + ' style="accent-color:#22d3ee">' +
+      '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:' + (enabled ? '#e2e8f0' : '#64748b') + '">' + esc(name) + '</span></label>' +
+      '<span style="font-size:8px;color:#64748b;text-transform:uppercase;letter-spacing:0.04em">' + esc(group) + '</span>' +
+      '<span style="font-size:9px;color:' + (loaded ? '#34d399' : (st === 'failed' ? '#fb7185' : '#64748b')) + ';width:10px;text-align:center">' + (loaded ? '\u2713' : (st === 'loading' ? '\u2026' : (st === 'failed' ? '\u2717' : ''))) + '</span>' +
+      '<button type="button" data-waf-preview="' + k + '" class="sf2m-btn" title="Preview" ' + (enabled ? '' : 'disabled style="opacity:0.4"') + '>\u25b6</button>' +
+      '<button type="button" data-waf-load="' + k + '" class="sf2m-btn" title="Laden" ' + (enabled ? '' : 'disabled style="opacity:0.4"') + '>' + (loaded ? 'Reload' : 'Load') + '</button></div>';
+  };
+
+  const coreList = coreKeys.map(k => rowHtml(k, (WAF_INSTRUMENTS[k] || (typeof wafBankEntry === 'function' ? wafBankEntry(k) : null)), 'core')).join('');
+  const groups = {};
+  extraKeys.forEach(k => {
+    const info = WAF_EXTRA_CATALOG[k];
+    const g = (info && info.group) || 'Extra';
+    (groups[g] = groups[g] || []).push(k);
+  });
+  let extraList = '';
+  Object.keys(groups).sort().forEach(g => {
+    extraList += '<div class="sf2m-group-label" data-waf-group-label="' + esc(g).toLowerCase() + '" style="font-size:9px;font-weight:700;letter-spacing:0.08em;color:#67e8f9;margin:8px 0 4px;text-transform:uppercase">' + esc(g) + '</div>';
+    extraList += groups[g].map(k => rowHtml(k, WAF_EXTRA_CATALOG[k], 'extra')).join('');
+  });
+
   const html = '<div id="sf2-manage-overlay" style="position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:99999;display:flex;align-items:center;justify-content:center;padding:12px;backdrop-filter:blur(6px)" onclick="if(event.target===this)this.remove()">' +
-    '<div style="background:linear-gradient(160deg,#0f1422,#05070c);border:1px solid rgba(34,211,238,0.25);border-radius:16px;max-width:720px;width:100%;max-height:88vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,0.55)">' +
+    '<div style="background:linear-gradient(160deg,#0f1422,#05070c);border:1px solid rgba(34,211,238,0.25);border-radius:16px;max-width:880px;width:100%;max-height:90vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,0.55)">' +
     '<div style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid #1e293b">' +
-    '<div><div style="font-family:JetBrains Mono,monospace;font-size:11px;font-weight:700;letter-spacing:0.1em;color:#22d3ee">SF2 / INSTRUMENT BROWSER</div>' +
-    '<div style="font-size:10px;color:#64748b;margin-top:2px">User-SF2: ' + sf2Files.length + ' Datei(en) \u00b7 WAF geladen: ' + wafLoaded + '/' + wafKeys.length + '</div></div>' +
+    '<div><div style="font-family:JetBrains Mono,monospace;font-size:11px;font-weight:700;letter-spacing:0.1em;color:#22d3ee">SF2 MANAGER</div>' +
+    '<div style="font-size:10px;color:#64748b;margin-top:2px">Aktiv: ' + activeKeys.length + ' WAF \u00b7 Standard ' + coreOn + '/' + coreKeys.length + ' \u00b7 Extra ' + extraOn + '/' + extraKeys.length + ' \u00b7 geladen ' + wafLoaded + ' \u00b7 User-SF2: ' + sf2Files.length + '</div></div>' +
     '<button type="button" id="sf2m-close" style="width:32px;height:32px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;cursor:pointer;font-size:16px">\u00d7</button></div>' +
     '<div style="padding:10px 16px;border-bottom:1px solid #1e293b;display:flex;flex-wrap:wrap;gap:8px;align-items:center">' +
-    '<input id="sf2m-search" type="search" placeholder="Suche Instrument / Preset\u2026" style="flex:1;min-width:160px;background:#05070c;border:1px solid #334155;border-radius:8px;padding:6px 10px;color:#e2e8f0;font-family:JetBrains Mono,monospace;font-size:12px" />' +
+    '<input id="sf2m-search" type="search" placeholder="Suche Instrument / Gruppe\u2026" style="flex:1;min-width:160px;background:#05070c;border:1px solid #334155;border-radius:8px;padding:6px 10px;color:#e2e8f0;font-family:JetBrains Mono,monospace;font-size:12px" />' +
+    '<label style="display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#94a3b8;cursor:pointer"><input type="checkbox" id="sf2m-only-enabled"> nur aktive</label>' +
     '<label style="display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#94a3b8;cursor:pointer"><input type="checkbox" id="sf2m-only-loaded"> nur geladene</label>' +
-    '<button type="button" id="sf2m-load-all" class="sf2m-btn primary">WAF-Batch laden</button></div>' +
-    '<div style="overflow:auto;flex:1;padding:12px 16px;display:grid;grid-template-columns:1fr 1fr;gap:14px">' +
+    '<button type="button" id="sf2m-reset" class="sf2m-btn">Standard</button>' +
+    '<button type="button" id="sf2m-load-all" class="sf2m-btn primary">Aktive laden</button></div>' +
+    '<div style="overflow:auto;flex:1;padding:12px 16px;display:grid;grid-template-columns:minmax(220px,0.9fr) minmax(280px,1.2fr);gap:14px">' +
     '<div><div style="font-size:10px;font-weight:700;letter-spacing:0.08em;color:#a78bfa;margin-bottom:8px">USER SF2 DATEIEN</div>' +
-    '<div style="margin-bottom:8px;font-size:11px;color:#64748b">Import \u00fcber den SF2-Import-Button in der Header-Leiste. Gleicher Dateiname ersetzt die alte Datei.</div>' +
+    '<div style="margin-bottom:8px;font-size:11px;color:#64748b">Links klick auf \u201eSF2 Import\u201c = Datei laden. Rechtsklick = dieses Men\u00fc. Gleicher Dateiname ersetzt.</div>' +
     '<table style="width:100%;border-collapse:collapse;font-size:11px">' + (userRows || '<tr><td style="padding:8px;color:#64748b">Noch keine SF2 geladen.</td></tr>') + '</table>' +
-    '<div style="margin-top:14px;font-size:10px;font-weight:700;letter-spacing:0.08em;color:#34d399;margin-bottom:6px">PAD-SAMPLES (\u00dcbersicht)</div>' +
-    '<div id="sf2m-pad-samples" style="font-size:10px;color:#94a3b8;max-height:120px;overflow:auto"></div></div>' +
-    '<div><div style="font-size:10px;font-weight:700;letter-spacing:0.08em;color:#22d3ee;margin-bottom:8px">WEBAUDIOFONT (Built-in)</div>' +
-    '<div id="sf2m-waf-list" style="display:flex;flex-direction:column;gap:3px;max-height:420px;overflow:auto">' + wafList + '</div></div>' +
+    '<div style="margin-top:14px;font-size:10px;font-weight:700;letter-spacing:0.08em;color:#34d399;margin-bottom:6px">STANDARD-SOUNDS</div>' +
+    '<div style="font-size:10px;color:#64748b;margin-bottom:6px">Haken entfernen = aus Dropdowns nehmen (bleibt speicherbar).</div>' +
+    '<div id="sf2m-core-list" style="display:flex;flex-direction:column;gap:3px;max-height:280px;overflow:auto">' + coreList + '</div>' +
+    '<div style="margin-top:14px;font-size:10px;font-weight:700;letter-spacing:0.08em;color:#34d399;margin-bottom:6px">PAD-/DRUM-SAMPLES</div>' +
+    '<div id="sf2m-pad-samples" style="font-size:10px;color:#94a3b8;max-height:100px;overflow:auto"></div></div>' +
+    '<div><div style="font-size:10px;font-weight:700;letter-spacing:0.08em;color:#22d3ee;margin-bottom:8px">ZUSATZ-KATALOG (WebAudioFont)</div>' +
+    '<div style="font-size:10px;color:#64748b;margin-bottom:8px">Weitere Sounds aktivieren \u2013 erscheinen danach in Pad/Keyboard/Player/Begleitung.</div>' +
+    '<div id="sf2m-waf-list" style="display:flex;flex-direction:column;gap:3px;max-height:520px;overflow:auto">' + extraList + '</div></div>' +
     '</div></div></div>';
   document.body.insertAdjacentHTML('beforeend', html);
   const ov = document.getElementById('sf2-manage-overlay');
@@ -1521,39 +1593,89 @@ function showSf2Manager() {
   });
   const filterWaf = () => {
     const q = (document.getElementById('sf2m-search')?.value || '').toLowerCase().trim();
-    const only = !!document.getElementById('sf2m-only-loaded')?.checked;
+    const onlyEn = !!document.getElementById('sf2m-only-enabled')?.checked;
+    const onlyLd = !!document.getElementById('sf2m-only-loaded')?.checked;
     ov.querySelectorAll('.sf2m-waf-row').forEach(row => {
       const name = row.getAttribute('data-waf-name') || '';
-      const key = row.getAttribute('data-waf-key');
+      const group = row.getAttribute('data-waf-group') || '';
+      const key = row.getAttribute('data-waf-key') || '';
+      const enabled = row.getAttribute('data-enabled') === '1';
       const loaded = !!wafPresets[key];
-      const match = !q || name.includes(q) || (key || '').toLowerCase().includes(q);
-      row.style.display = (match && (!only || loaded)) ? 'flex' : 'none';
+      const match = !q || name.includes(q) || group.includes(q) || key.toLowerCase().includes(q);
+      row.style.display = (match && (!onlyEn || enabled) && (!onlyLd || loaded)) ? 'flex' : 'none';
+    });
+    ov.querySelectorAll('[data-waf-group-label]').forEach(lab => {
+      const g = lab.getAttribute('data-waf-group-label');
+      let any = false;
+      ov.querySelectorAll('.sf2m-waf-row[data-waf-group="' + g + '"]').forEach(r => {
+        if (r.style.display !== 'none') any = true;
+      });
+      lab.style.display = any ? 'block' : 'none';
     });
   };
   document.getElementById('sf2m-search')?.addEventListener('input', filterWaf);
+  document.getElementById('sf2m-only-enabled')?.addEventListener('change', filterWaf);
   document.getElementById('sf2m-only-loaded')?.addEventListener('change', filterWaf);
+
+  ov.querySelectorAll('[data-waf-enable]').forEach(chk => {
+    chk.addEventListener('change', () => {
+      const key = chk.getAttribute('data-waf-enable');
+      const on = !!chk.checked;
+      try {
+        if (typeof setWafInstrumentEnabled === 'function') setWafInstrumentEnabled(key, on);
+        else if (on && WAF_EXTRA_CATALOG[key]) WAF_INSTRUMENTS[key] = WAF_EXTRA_CATALOG[key];
+      } catch (e) {}
+      if (on) {
+        try { loadWafInstrument(key); } catch (e) {}
+        showToast('Aktiv: ' + ((WAF_INSTRUMENTS[key] || WAF_EXTRA_CATALOG[key] || {}).name || key), 'success');
+      } else {
+        showToast('Deaktiviert: ' + key.replace(/^waf-/, ''), 'info');
+      }
+      // UI live aktualisieren ohne kompletten Rebuild (Scroll-Position halten)
+      const row = chk.closest('.sf2m-waf-row');
+      if (row) {
+        row.setAttribute('data-enabled', on ? '1' : '0');
+        row.style.borderColor = on ? 'rgba(34,211,238,0.25)' : '#1e293b';
+        row.style.opacity = on ? '1' : '0.72';
+        const span = row.querySelector('label span');
+        if (span) span.style.color = on ? '#e2e8f0' : '#64748b';
+        row.querySelectorAll('button').forEach(b => { b.disabled = !on; b.style.opacity = on ? '' : '0.4'; });
+      }
+      filterWaf();
+    });
+  });
+
   ov.querySelectorAll('[data-waf-preview]').forEach(btn => {
     btn.addEventListener('click', async () => {
       const key = btn.getAttribute('data-waf-preview');
       try {
+        if (typeof setWafInstrumentEnabled === 'function' && !wafIsEnabled(key)) setWafInstrumentEnabled(key, true);
         if (!wafPresets[key]) await new Promise(r => loadWafInstrument(key, r));
         initAudio();
         playNoteByEngine(key, 60, 0.9, 100, false);
-        showToast('Preview: ' + (WAF_INSTRUMENTS[key]?.name || key), 'info');
+        const nm = (WAF_INSTRUMENTS[key] || WAF_EXTRA_CATALOG[key] || {}).name || key;
+        showToast('Preview: ' + nm, 'info');
       } catch (e) { showToast('Preview fehlgeschlagen', 'error'); }
     });
   });
   ov.querySelectorAll('[data-waf-load]').forEach(btn => {
     btn.addEventListener('click', () => {
       const key = btn.getAttribute('data-waf-load');
+      if (typeof setWafInstrumentEnabled === 'function' && !wafIsEnabled(key)) setWafInstrumentEnabled(key, true);
       loadWafInstrument(key, () => {
-        showToast('Geladen: ' + (WAF_INSTRUMENTS[key]?.name || key), 'success');
+        const nm = (WAF_INSTRUMENTS[key] || WAF_EXTRA_CATALOG[key] || {}).name || key;
+        showToast('Geladen: ' + nm, 'success');
         showSf2Manager();
       });
     });
   });
+  document.getElementById('sf2m-reset')?.addEventListener('click', () => {
+    try { if (typeof resetWafInstrumentSelection === 'function') resetWafInstrumentSelection(); } catch (e) {}
+    showToast('Standard-Sounds wiederhergestellt', 'success');
+    showSf2Manager();
+  });
   document.getElementById('sf2m-load-all')?.addEventListener('click', () => {
-    const keys = Object.keys(WAF_INSTRUMENTS || {});
+    const keys = (typeof getActiveWafKeys === 'function') ? getActiveWafKeys() : Object.keys(WAF_INSTRUMENTS || {});
     let i = 0;
     const next = () => {
       if (i >= keys.length) { showToast('WAF-Batch fertig', 'success');
@@ -1562,7 +1684,7 @@ function showSf2Manager() {
       if (wafPresets[k]) { next(); return; }
       loadWafInstrument(k, () => setTimeout(next, 30));
     };
-    showToast('Lade WAF-Instrumente\u2026', 'info');
+    showToast('Lade aktive WAF-Instrumente\u2026', 'info');
     next();
   });
   const padBox = document.getElementById('sf2m-pad-samples');
@@ -1582,7 +1704,7 @@ function showSf2Manager() {
   if (!document.getElementById('sf2m-style')) {
     const st = document.createElement('style');
     st.id = 'sf2m-style';
-    st.textContent = '.sf2m-btn{font-family:JetBrains Mono,monospace;font-size:10px;padding:2px 8px;border-radius:5px;border:1px solid #334155;background:#0f172a;color:#94a3b8;cursor:pointer}.sf2m-btn:hover{color:#67e8f9;border-color:rgba(34,211,238,.45)}.sf2m-btn.primary{color:#67e8f9;border-color:rgba(34,211,238,.5);background:rgba(34,211,238,.12)}.sf2m-btn.danger{color:#fb7185;border-color:rgba(244,63,94,.45)}';
+    st.textContent = '.sf2m-btn{font-family:JetBrains Mono,monospace;font-size:10px;padding:2px 8px;border-radius:5px;border:1px solid #334155;background:#0f172a;color:#94a3b8;cursor:pointer}.sf2m-btn:hover{color:#67e8f9;border-color:rgba(34,211,238,.45)}.sf2m-btn.primary{color:#67e8f9;border-color:rgba(34,211,238,.5);background:rgba(34,211,238,.12)}.sf2m-btn.danger{color:#fb7185;border-color:rgba(244,63,94,.45)}.sf2m-btn:disabled{opacity:.4;cursor:default}';
     document.head.appendChild(st);
   }
 }

@@ -8,9 +8,10 @@ function renderTrackHeaders() {
     const isSelected = state.selectedTrackIdx === idx;
     const div = document.createElement('div');
     div.className = `h-14 px-3 flex items-center justify-between bg-studio-900/90 hover:bg-studio-800/80 transition cursor-pointer border-l-4 ${isSelected ? 'border-cyan-400 bg-studio-800/50' : 'border-transparent'}`;
+    const wafKeys = (typeof getActiveWafKeys === 'function') ? getActiveWafKeys() : Object.keys(WAF_INSTRUMENTS);
     const engOptions = [
         ['internal-synth', 'Synth']
-      ].concat(Object.keys(WAF_INSTRUMENTS).map(k => [k, (WAF_INSTRUMENTS[k].name || k).split(':').pop().trim()]))
+      ].concat(wafKeys.map(k => [k, ((WAF_INSTRUMENTS[k] && WAF_INSTRUMENTS[k].name) || k).split(':').pop().trim()]))
       .concat([
         ['midi-only', 'Nur MIDI']
       ])
@@ -3486,8 +3487,9 @@ try { if (typeof ensurePcKeyBinds === 'function') { ensurePcKeyBinds(); syncPadK
 
 function wafInstrumentOptionsHtml(prefix) {
   const p = prefix || 'WAF: ';
-  return Object.keys(WAF_INSTRUMENTS).map(k => {
-    const n = WAF_INSTRUMENTS[k].name || k;
+  const keys = (typeof getActiveWafKeys === 'function') ? getActiveWafKeys() : Object.keys(WAF_INSTRUMENTS);
+  return keys.map(k => {
+    const n = (WAF_INSTRUMENTS[k] && WAF_INSTRUMENTS[k].name) || k;
     return '<option value="' + k + '">' + p + n + '</option>';
   }).join('');
 }

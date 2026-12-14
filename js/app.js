@@ -1332,6 +1332,7 @@ function setupEventListeners() {
     importSf2File(file);
   });
   document.getElementById('sf2-status-badge')?.addEventListener('click', () => { showSf2Manager(); });
+  try { setupSf2ImportContextMenu(); } catch (e) { console.warn('sf2 ctx', e); }
   setInterval(() => { try { runAutosave(false); } catch (e) {} }, 8000);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') try { runAutosave(true); } catch (e) {}
@@ -1435,12 +1436,14 @@ function populateAccompEngineSelect() {
   const BASS_KEYS = ['waf-bass', 'waf-pbass', 'waf-slap', 'waf-synthbass', 'waf-fretless'];
   const SUSTAIN_KEYS = ['waf-pad', 'waf-strings', 'waf-cello', 'waf-organ', 'waf-rockorgan', 'waf-churchorgan', 'waf-choir', 'waf-voiceoohs', 'waf-brass', 'waf-fhorn', 'waf-trombone', 'waf-accordion', 'waf-accordion-aspirin', 'waf-accordion-gus', 'waf-accordion-jclive', 'waf-tango', 'waf-reedorgan', 'waf-harmonica', 'waf-violin', 'waf-flute', 'waf-clarinet', 'waf-oboe', 'waf-bassoon', 'waf-panflute', 'waf-synthstrings', 'waf-lead', 'waf-pad-poly', 'waf-pad-choir', 'waf-pad-metal', 'waf-pad-halo', 'waf-pad-sweep', 'waf-fx-soundtrack', 'waf-fx-echoes', 'waf-synthvoice'];
   const mk = (label, opts) => {
-    const opts2 = opts.filter(([k]) => k === 'internal-synth' || k === 'midi-only' || k.startsWith('sf2:') || WAF_INSTRUMENTS[k]);
+    const active = (typeof getActiveWafKeys === 'function') ? new Set(getActiveWafKeys()) : null;
+    const opts2 = opts.filter(([k]) => k === 'internal-synth' || k === 'midi-only' || k.startsWith('sf2:') || (WAF_INSTRUMENTS[k] && (!active || active.has(k))));
     if (!opts2.length) return '';
     return '<optgroup label="' + label + '">' + opts2.map(([k, l]) => '<option value="' + k + '">' + l + '</option>').join('') + '</optgroup>';
   };
   const nm = k => (WAF_INSTRUMENTS[k] ? 'WAF: ' + WAF_INSTRUMENTS[k].name : k);
-  const rest = Object.keys(WAF_INSTRUMENTS).filter(k => !BASS_KEYS.includes(k) && !SUSTAIN_KEYS.includes(k));
+  const allKeys = (typeof getActiveWafKeys === 'function') ? getActiveWafKeys() : Object.keys(WAF_INSTRUMENTS);
+  const rest = allKeys.filter(k => !BASS_KEYS.includes(k) && !SUSTAIN_KEYS.includes(k));
   let html = '';
   html += mk('Bässe', BASS_KEYS.map(k => [k, nm(k)]));
   html += mk('Haltende Sounds (stehende Bässe / Drones)', SUSTAIN_KEYS.map(k => [k, nm(k)]));
@@ -5085,6 +5088,55 @@ function positionContextMenu(menu, x, y) {
   if (top + mh > window.innerHeight - pad) top = window.innerHeight - mh - pad;
   menu.style.left = Math.max(pad, left) + 'px';
   menu.style.top = Math.max(pad, top) + 'px';
+}
+
+function setupSf2ImportContextMenu() {
+  const label = document.getElementById('sf2-import-label') || document.getElementById('sf2-status-label');
+  const menu = document.getElementById('sf2-import-context-menu');
+  if (!label || !menu) return;
+  const hide = () => { menu.classList.add('hidden'); };
+  const openImport = () => {
+    const inp = document.getElementById('input-sf2-file');
+    if (inp) inp.click();
+  };
+  label.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      document.getElementById('play-context-menu')?.classList.add('hidden');
+      document.getElementById('loop-context-menu')?.classList.add('hidden');
+    } catch (err) {}
+    positionContextMenu(menu, e.clientX, e.clientY);
+  });
+  // Badge rechts daneben: Rechtsklick ebenfalls Manager
+  document.getElementById('sf2-status-badge')?.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    positionContextMenu(menu, e.clientX, e.clientY);
+  });
+  menu.querySelectorAll('[data-sf2ctx]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      hide();
+      const act = btn.getAttribute('data-sf2ctx');
+      if (act === 'manager') {
+        try { showSf2Manager(); } catch (err) { console.warn(err); }
+      } else if (act === 'import') {
+        openImport();
+      } else if (act === 'reset') {
+        try {
+          if (typeof resetWafInstrumentSelection === 'function') resetWafInstrumentSelection();
+          if (typeof showToast === 'function') showToast('Standard-Sounds wiederhergestellt', 'success');
+        } catch (err) { console.warn(err); }
+      }
+    });
+  });
+  document.addEventListener('click', (e) => {
+    if (!menu.classList.contains('hidden') && !menu.contains(e.target)) hide();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') hide();
+  });
 }
 
 function setupPlayContextMenu() {

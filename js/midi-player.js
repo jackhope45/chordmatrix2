@@ -202,11 +202,13 @@
         ];
         try {
             const waf = (typeof WAF_INSTRUMENTS !== 'undefined' && WAF_INSTRUMENTS) ? WAF_INSTRUMENTS : null;
-            const keys = waf
-                ? Object.keys(waf)
-                : ((typeof wafPresets !== 'undefined' && wafPresets)
-                    ? Object.keys(wafPresets)
-                    : ['waf-piano', 'waf-ep', 'waf-pad', 'waf-strings', 'waf-bass']);
+            const keys = (typeof getActiveWafKeys === 'function')
+                ? getActiveWafKeys()
+                : (waf
+                    ? Object.keys(waf)
+                    : ((typeof wafPresets !== 'undefined' && wafPresets)
+                        ? Object.keys(wafPresets)
+                        : ['waf-piano', 'waf-ep', 'waf-pad', 'waf-strings', 'waf-bass']));
             keys.forEach((k) => {
                 const lab = (waf && waf[k] && waf[k].name) ? waf[k].name : ('WAF: ' + String(k).replace(/^waf-/, ''));
                 opts.push([k, lab]);
@@ -1424,5 +1426,15 @@
         }, 400);
     });
 
-    window.midiPlayer = { loadFile, play: playPlayer, pause: pausePlayer, stop: () => stopPlayer(false), seekTo, applyFollowBpm, state: player, chState };
+    function refreshInstruments() {
+        try {
+            const sel = $('mpInstrument');
+            if (sel) {
+                const cur = sel.value;
+                mpFillInstrumentSelect(sel, cur || 'global');
+            }
+            renderChannels();
+        } catch (e) {}
+    }
+    window.midiPlayer = { loadFile, play: playPlayer, pause: pausePlayer, stop: () => stopPlayer(false), seekTo, applyFollowBpm, refreshInstruments, state: player, chState };
 })();

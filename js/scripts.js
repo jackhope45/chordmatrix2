@@ -447,3 +447,187 @@ const WAF_INSTRUMENTS = {
   'waf-drums-brush': { drumKit: 27, name: 'Drum: Brush Kit' },
   'waf-drums-orch': { drumKit: 30, name: 'Drum: Orchestra Perc' },
 };
+
+/* Zusätzlicher WAF/SF2-Katalog (optional per SF2-Manager aktivierbar).
+   Dateinamen = surikov webaudiofontdata (FluidR3 / Aspirin / …). */
+const WAF_EXTRA_CATALOG = {
+  'waf-ep-chorused': { url: '0050_FluidR3_GM_sf2_file.js', varName: '_tone_0050_FluidR3_GM_sf2_file', name: 'Chorused Electric Piano', group: 'Keys' },
+  'waf-ep-dx': { url: '0050_Aspirin_sf2_file.js', varName: '_tone_0050_Aspirin_sf2_file', name: 'DX Electric Piano', group: 'Keys' },
+  'waf-piano-electric': { url: '0020_FluidR3_GM_sf2_file.js', varName: '_tone_0020_FluidR3_GM_sf2_file', name: 'Electric Grand', group: 'Keys' },
+  'waf-organ-perc': { url: '0170_FluidR3_GM_sf2_file.js', varName: '_tone_0170_FluidR3_GM_sf2_file', name: 'Percussive Organ', group: 'Keys' },
+  'waf-pipeorgan': { url: '0190_Aspirin_sf2_file.js', varName: '_tone_0190_Aspirin_sf2_file', name: 'Pipe Organ (Aspirin)', group: 'Keys' },
+
+  'waf-gtr-harmonics': { url: '0310_FluidR3_GM_sf2_file.js', varName: '_tone_0310_FluidR3_GM_sf2_file', name: 'Guitar Harmonics', group: 'Guitar' },
+  'waf-gtr-clean': { url: '0270_FluidR3_GM_sf2_file.js', varName: '_tone_0270_FluidR3_GM_sf2_file', name: 'Clean Electric Guitar', group: 'Guitar' },
+  'waf-gtr-nylon2': { url: '0240_FluidR3_GM_sf2_file.js', varName: '_tone_0240_FluidR3_GM_sf2_file', name: 'Nylon Guitar (FluidR3)', group: 'Guitar' },
+
+  'waf-bass-finger': { url: '0330_FluidR3_GM_sf2_file.js', varName: '_tone_0330_FluidR3_GM_sf2_file', name: 'Fingered Bass', group: 'Bass' },
+  'waf-bass-acoustic2': { url: '0320_FluidR3_GM_sf2_file.js', varName: '_tone_0320_FluidR3_GM_sf2_file', name: 'Acoustic Bass (FluidR3)', group: 'Bass' },
+  'waf-bass-synth2': { url: '0390_FluidR3_GM_sf2_file.js', varName: '_tone_0390_FluidR3_GM_sf2_file', name: 'Synth Bass 2', group: 'Bass' },
+
+  'waf-strings-slow': { url: '0490_FluidR3_GM_sf2_file.js', varName: '_tone_0490_FluidR3_GM_sf2_file', name: 'Slow Strings', group: 'Strings' },
+  'waf-strings-tremolo': { url: '0440_FluidR3_GM_sf2_file.js', varName: '_tone_0440_FluidR3_GM_sf2_file', name: 'Tremolo Strings', group: 'Strings' },
+  'waf-viola': { url: '0410_FluidR3_GM_sf2_file.js', varName: '_tone_0410_FluidR3_GM_sf2_file', name: 'Viola', group: 'Strings' },
+  'waf-contrabass': { url: '0430_FluidR3_GM_sf2_file.js', varName: '_tone_0430_FluidR3_GM_sf2_file', name: 'Contrabass', group: 'Strings' },
+  'waf-timpani': { url: '0470_FluidR3_GM_sf2_file.js', varName: '_tone_0470_FluidR3_GM_sf2_file', name: 'Timpani', group: 'Strings' },
+
+  'waf-sax-soprano': { url: '0640_FluidR3_GM_sf2_file.js', varName: '_tone_0640_FluidR3_GM_sf2_file', name: 'Soprano Sax', group: 'Winds' },
+  'waf-sax-alto': { url: '0650_FluidR3_GM_sf2_file.js', varName: '_tone_0650_FluidR3_GM_sf2_file', name: 'Alto Sax', group: 'Winds' },
+  'waf-sax-bari': { url: '0670_FluidR3_GM_sf2_file.js', varName: '_tone_0670_FluidR3_GM_sf2_file', name: 'Baritone Sax', group: 'Winds' },
+  'waf-englishhorn': { url: '0690_FluidR3_GM_sf2_file.js', varName: '_tone_0690_FluidR3_GM_sf2_file', name: 'English Horn', group: 'Winds' },
+  'waf-piccolo': { url: '0720_FluidR3_GM_sf2_file.js', varName: '_tone_0720_FluidR3_GM_sf2_file', name: 'Piccolo', group: 'Winds' },
+  'waf-recorder': { url: '0740_FluidR3_GM_sf2_file.js', varName: '_tone_0740_FluidR3_GM_sf2_file', name: 'Recorder', group: 'Winds' },
+  'waf-ocarina': { url: '0790_FluidR3_GM_sf2_file.js', varName: '_tone_0790_FluidR3_GM_sf2_file', name: 'Ocarina', group: 'Winds' },
+  'waf-bottle': { url: '0760_FluidR3_GM_sf2_file.js', varName: '_tone_0760_FluidR3_GM_sf2_file', name: 'Bottle Blow', group: 'Winds' },
+
+  'waf-brass-synth': { url: '0620_FluidR3_GM_sf2_file.js', varName: '_tone_0620_FluidR3_GM_sf2_file', name: 'Synth Brass', group: 'Brass' },
+  'waf-brass-synth2': { url: '0630_FluidR3_GM_sf2_file.js', varName: '_tone_0630_FluidR3_GM_sf2_file', name: 'Synth Brass 2', group: 'Brass' },
+  'waf-tuba': { url: '0580_FluidR3_GM_sf2_file.js', varName: '_tone_0580_FluidR3_GM_sf2_file', name: 'Tuba', group: 'Brass' },
+  'waf-mutedtrumpet': { url: '0590_FluidR3_GM_sf2_file.js', varName: '_tone_0590_FluidR3_GM_sf2_file', name: 'Muted Trumpet', group: 'Brass' },
+  'waf-orchhit': { url: '0550_FluidR3_GM_sf2_file.js', varName: '_tone_0550_FluidR3_GM_sf2_file', name: 'Orchestra Hit', group: 'Brass' },
+
+  'waf-lead-saw': { url: '0810_FluidR3_GM_sf2_file.js', varName: '_tone_0810_FluidR3_GM_sf2_file', name: 'Saw Lead', group: 'Synth' },
+  'waf-lead-calliope': { url: '0820_FluidR3_GM_sf2_file.js', varName: '_tone_0820_FluidR3_GM_sf2_file', name: 'Calliope Lead', group: 'Synth' },
+  'waf-lead-chiff': { url: '0830_FluidR3_GM_sf2_file.js', varName: '_tone_0830_FluidR3_GM_sf2_file', name: 'Chiff Lead', group: 'Synth' },
+  'waf-lead-charang': { url: '0840_FluidR3_GM_sf2_file.js', varName: '_tone_0840_FluidR3_GM_sf2_file', name: 'Charang Lead', group: 'Synth' },
+  'waf-lead-voice': { url: '0850_FluidR3_GM_sf2_file.js', varName: '_tone_0850_FluidR3_GM_sf2_file', name: 'Voice Lead', group: 'Synth' },
+  'waf-lead-fifths': { url: '0860_FluidR3_GM_sf2_file.js', varName: '_tone_0860_FluidR3_GM_sf2_file', name: 'Fifths Lead', group: 'Synth' },
+  'waf-lead-bass': { url: '0870_FluidR3_GM_sf2_file.js', varName: '_tone_0870_FluidR3_GM_sf2_file', name: 'Bass + Lead', group: 'Synth' },
+  'waf-pad-newage': { url: '0880_FluidR3_GM_sf2_file.js', varName: '_tone_0880_FluidR3_GM_sf2_file', name: 'New Age Pad', group: 'Synth' },
+  'waf-pad-bowed': { url: '0920_FluidR3_GM_sf2_file.js', varName: '_tone_0920_FluidR3_GM_sf2_file', name: 'Bowed Pad', group: 'Synth' },
+
+  'waf-sitar': { url: '1040_FluidR3_GM_sf2_file.js', varName: '_tone_1040_FluidR3_GM_sf2_file', name: 'Sitar', group: 'World' },
+  'waf-banjo': { url: '1050_FluidR3_GM_sf2_file.js', varName: '_tone_1050_FluidR3_GM_sf2_file', name: 'Banjo', group: 'World' },
+  'waf-shamisen': { url: '1060_FluidR3_GM_sf2_file.js', varName: '_tone_1060_FluidR3_GM_sf2_file', name: 'Shamisen', group: 'World' },
+  'waf-koto': { url: '1070_FluidR3_GM_sf2_file.js', varName: '_tone_1070_FluidR3_GM_sf2_file', name: 'Koto', group: 'World' },
+  'waf-bagpipe': { url: '1090_FluidR3_GM_sf2_file.js', varName: '_tone_1090_FluidR3_GM_sf2_file', name: 'Bagpipe', group: 'World' },
+  'waf-fiddle': { url: '1100_FluidR3_GM_sf2_file.js', varName: '_tone_1100_FluidR3_GM_sf2_file', name: 'Fiddle', group: 'World' },
+  'waf-shanai': { url: '1110_FluidR3_GM_sf2_file.js', varName: '_tone_1110_FluidR3_GM_sf2_file', name: 'Shanai', group: 'World' },
+
+  'waf-tinkle': { url: '1120_FluidR3_GM_sf2_file.js', varName: '_tone_1120_FluidR3_GM_sf2_file', name: 'Tinkle Bell', group: 'Perc' },
+  'waf-agogo': { url: '1130_FluidR3_GM_sf2_file.js', varName: '_tone_1130_FluidR3_GM_sf2_file', name: 'Agogo', group: 'Perc' },
+  'waf-woodblock': { url: '1150_FluidR3_GM_sf2_file.js', varName: '_tone_1150_FluidR3_GM_sf2_file', name: 'Woodblock', group: 'Perc' },
+  'waf-taiko': { url: '1160_FluidR3_GM_sf2_file.js', varName: '_tone_1160_FluidR3_GM_sf2_file', name: 'Taiko Drum', group: 'Perc' },
+  'waf-melodictom': { url: '1170_FluidR3_GM_sf2_file.js', varName: '_tone_1170_FluidR3_GM_sf2_file', name: 'Melodic Tom', group: 'Perc' },
+  'waf-synthdrum': { url: '1180_FluidR3_GM_sf2_file.js', varName: '_tone_1180_FluidR3_GM_sf2_file', name: 'Synth Drum', group: 'Perc' },
+
+  'waf-fx-rain': { url: '0960_FluidR3_GM_sf2_file.js', varName: '_tone_0960_FluidR3_GM_sf2_file', name: 'FX: Rain', group: 'FX' },
+  'waf-fx-crystal': { url: '0980_FluidR3_GM_sf2_file.js', varName: '_tone_0980_FluidR3_GM_sf2_file', name: 'FX: Crystal', group: 'FX' },
+  'waf-fx-atmosphere': { url: '0990_FluidR3_GM_sf2_file.js', varName: '_tone_0990_FluidR3_GM_sf2_file', name: 'FX: Atmosphere', group: 'FX' },
+  'waf-fx-brightness': { url: '1000_FluidR3_GM_sf2_file.js', varName: '_tone_1000_FluidR3_GM_sf2_file', name: 'FX: Brightness', group: 'FX' },
+  'waf-fx-goblins': { url: '1010_FluidR3_GM_sf2_file.js', varName: '_tone_1010_FluidR3_GM_sf2_file', name: 'FX: Goblins', group: 'FX' },
+  'waf-fx-sci-fi': { url: '1030_FluidR3_GM_sf2_file.js', varName: '_tone_1030_FluidR3_GM_sf2_file', name: 'FX: Sci-Fi', group: 'FX' },
+  'waf-fx-seashore': { url: '1220_FluidR3_GM_sf2_file.js', varName: '_tone_1220_FluidR3_GM_sf2_file', name: 'FX: Seashore', group: 'FX' },
+  'waf-fx-applause': { url: '1260_FluidR3_GM_sf2_file.js', varName: '_tone_1260_FluidR3_GM_sf2_file', name: 'FX: Applause', group: 'FX' }
+};
+
+const WAF_CORE_KEYS = Object.keys(WAF_INSTRUMENTS);
+const WAF_ENABLED_LS_KEY = 'chordmatrix_waf_enabled';
+let wafDisabledKeys = new Set();
+let wafEnabledExtras = new Set();
+
+function wafBankEntry(key) {
+  if (WAF_INSTRUMENTS[key]) return WAF_INSTRUMENTS[key];
+  if (WAF_EXTRA_CATALOG[key]) return WAF_EXTRA_CATALOG[key];
+  return null;
+}
+
+function wafIsCoreKey(key) {
+  return WAF_CORE_KEYS.indexOf(key) >= 0;
+}
+
+function wafIsEnabled(key) {
+  if (!key) return false;
+  if (wafDisabledKeys.has(key)) return false;
+  if (WAF_INSTRUMENTS[key]) return true;
+  return false;
+}
+
+function getActiveWafKeys() {
+  return Object.keys(WAF_INSTRUMENTS).filter((k) => !wafDisabledKeys.has(k));
+}
+
+function wafPersistEnabledState() {
+  try {
+    const payload = {
+      disabled: Array.from(wafDisabledKeys),
+      extras: Array.from(wafEnabledExtras)
+    };
+    localStorage.setItem(WAF_ENABLED_LS_KEY, JSON.stringify(payload));
+  } catch (e) {}
+}
+
+function wafApplyEnabledState(refreshUi) {
+  // Extras ein-/aushängen
+  Object.keys(WAF_EXTRA_CATALOG).forEach((k) => {
+    if (wafEnabledExtras.has(k) && !wafDisabledKeys.has(k)) {
+      if (!WAF_INSTRUMENTS[k]) WAF_INSTRUMENTS[k] = WAF_EXTRA_CATALOG[k];
+    } else if (WAF_INSTRUMENTS[k] && !wafIsCoreKey(k)) {
+      delete WAF_INSTRUMENTS[k];
+      try { if (typeof wafPresets !== 'undefined') delete wafPresets[k]; } catch (e) {}
+    }
+  });
+  wafPersistEnabledState();
+  if (refreshUi) {
+    try { if (typeof populateInstrumentSelects === 'function') populateInstrumentSelects(); } catch (e) {}
+    try { if (typeof populateAccompEngineSelect === 'function') populateAccompEngineSelect(); } catch (e) {}
+    try { if (typeof refreshSf2EngineOptions === 'function') refreshSf2EngineOptions(); } catch (e) {}
+    try { if (typeof updateWafStatus === 'function') updateWafStatus(); } catch (e) {}
+    try {
+      if (window.midiPlayer && typeof window.midiPlayer.refreshInstruments === 'function') {
+        window.midiPlayer.refreshInstruments();
+      }
+    } catch (e) {}
+  }
+}
+
+function setWafInstrumentEnabled(key, enabled) {
+  if (!key) return false;
+  const isExtra = !!WAF_EXTRA_CATALOG[key];
+  const isCore = wafIsCoreKey(key);
+  if (!isExtra && !isCore && !WAF_INSTRUMENTS[key]) return false;
+  if (enabled) {
+    wafDisabledKeys.delete(key);
+    if (isExtra) {
+      wafEnabledExtras.add(key);
+      WAF_INSTRUMENTS[key] = WAF_EXTRA_CATALOG[key];
+    }
+  } else {
+    wafDisabledKeys.add(key);
+    if (isExtra) {
+      wafEnabledExtras.delete(key);
+      if (WAF_INSTRUMENTS[key] && !isCore) {
+        delete WAF_INSTRUMENTS[key];
+        try { if (typeof wafPresets !== 'undefined') delete wafPresets[key]; } catch (e) {}
+      }
+    }
+  }
+  wafApplyEnabledState(true);
+  return true;
+}
+
+function resetWafInstrumentSelection() {
+  wafDisabledKeys = new Set();
+  wafEnabledExtras = new Set();
+  Object.keys(WAF_INSTRUMENTS).forEach((k) => {
+    if (!wafIsCoreKey(k)) delete WAF_INSTRUMENTS[k];
+  });
+  wafApplyEnabledState(true);
+}
+
+function loadWafEnabledState() {
+  try {
+    const raw = localStorage.getItem(WAF_ENABLED_LS_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    wafDisabledKeys = new Set(Array.isArray(data.disabled) ? data.disabled : []);
+    wafEnabledExtras = new Set(Array.isArray(data.extras) ? data.extras : []);
+    // Ungültige Keys verwerfen
+    Array.from(wafEnabledExtras).forEach((k) => {
+      if (!WAF_EXTRA_CATALOG[k]) wafEnabledExtras.delete(k);
+    });
+    wafApplyEnabledState(false);
+  } catch (e) {}
+}
+
+try { loadWafEnabledState(); } catch (e) {}
