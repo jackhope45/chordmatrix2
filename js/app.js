@@ -1700,13 +1700,17 @@ function startAccompany(rootPc, opts) {
   }
 }
 const DRUM_LANES = [
-  { id: 'kick', label: 'KICK', gmNote: 36 },
-  { id: 'snare', label: 'SNR', gmNote: 38 },
+  { id: 'kick', label: 'BASS', gmNote: 36 },
+  { id: 'snare', label: 'SNARE', gmNote: 38 },
+  { id: 'lt', label: 'LOW TOM', gmNote: 41 },
+  { id: 'mt', label: 'MID TOM', gmNote: 45 },
+  { id: 'ht', label: 'HIGH TOM', gmNote: 50 },
+  { id: 'rim', label: 'RIM', gmNote: 37 },
   { id: 'clap', label: 'CLAP', gmNote: 39 },
-  { id: 'tom', label: 'TOM', gmNote: 45 },
-  { id: 'chh', label: 'CHH', gmNote: 42 },
-  { id: 'ohh', label: 'OHH', gmNote: 46 },
-  { id: 'perc', label: 'PERC', gmNote: 37 }
+  { id: 'chh', label: 'CL.HH', gmNote: 42 },
+  { id: 'ohh', label: 'OP.HH', gmNote: 46 },
+  { id: 'crash', label: 'CRASH', gmNote: 49 },
+  { id: 'ride', label: 'RIDE', gmNote: 51 }
 ];
 
 function defaultDrumLaneMidi(laneId) {
@@ -2234,6 +2238,104 @@ DRUM_PRESETS['waltz-ballroom'] = {
 };
 DRUM_PRESETS.halftime = DRUM_PRESETS.half;
 DRUM_PRESETS.bachata = DRUM_PRESETS['bachata-derecho'];
+// --- Neue Grooves (11 Lanes; 1 = normal, 2 = Ghost/leise, 3 = Akzent) ---
+DRUM_PRESETS.boombap = {
+  kick: [1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0],
+  snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 2],
+  clap: [], lt: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0],
+  mt: [], ht: [], rim: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0],
+  chh: [1, 0, 2, 0, 1, 0, 2, 0, 1, 0, 2, 0, 1, 0, 2, 0],
+  ohh: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+  crash: [1], ride: []
+};
+DRUM_PRESETS.neosoul = {
+  kick: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0],
+  snare: [0, 0, 0, 0, 1, 0, 0, 2, 0, 2, 0, 0, 1, 0, 2, 0],
+  clap: [], lt: [], mt: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0], ht: [],
+  rim: [0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  chh: [1, 0, 1, 2, 1, 0, 1, 0, 1, 2, 1, 0, 1, 0, 1, 2],
+  ohh: [0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0],
+  crash: [], ride: []
+};
+DRUM_PRESETS.slowrock = {
+  kick: [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+  snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+  clap: [], lt: [], mt: [0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 2, 0],
+  ht: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2],
+  rim: [],
+  chh: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+  ohh: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+  crash: [1], ride: []
+};
+DRUM_PRESETS.chacha = {
+  kick: [], snare: [], clap: [],
+  lt: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1],
+  mt: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0],
+  ht: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2],
+  rim: [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+  chh: [1, 0, 2, 1, 0, 2, 1, 0, 2, 1, 0, 2, 1, 0, 2, 1],
+  ohh: [], crash: [1], ride: []
+};
+DRUM_PRESETS.songo = {
+  kick: [1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+  snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 2],
+  clap: [],
+  lt: [0, 0, 2, 0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0, 2, 0],
+  mt: [0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2],
+  ht: [], rim: [1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0],
+  chh: [1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0],
+  ohh: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+  crash: [], ride: []
+};
+// Migration auf 11 Lanes: alte tom/perc-Keys uebernehmen, neue Lanes anlegen
+(function migrateDrumPresets() {
+  const map = { tom: 'mt', perc: 'rim' };
+  Object.keys(DRUM_PRESETS).forEach(name => {
+    const p = DRUM_PRESETS[name];
+    if (!p || typeof p !== 'object') return;
+    Object.keys(map).forEach(oldId => {
+      if (p[oldId] && !p[map[oldId]]) p[map[oldId]] = p[oldId];
+      delete p[oldId];
+    });
+    DRUM_LANES.forEach(l => { if (!p[l.id]) p[l.id] = []; });
+  });
+  // Neue Lanes musikalisch fuellen, wo es passt
+  const fill = (name, lane, arr) => { const p = DRUM_PRESETS[name]; if (p && !p[lane].length) p[lane] = arr; };
+  const len = a => a.concat(new Array(16 - a.length).fill(0));
+  ['rock', 'punk', 'metal', 'grunge', 'hard-rock', 'arena-rock'].forEach(n => fill(n, 'crash', len([1])));
+  ['rock-ballad', 'ballad', 'pop80s', 'gospel', 'synthwave'].forEach(n => fill(n, 'crash', len([1])));
+  ['motown', 'country', 'ska', 'funk', 'disco', 'soft-rock', 'blues-rock'].forEach(n => fill(n, 'ride', [1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0]));
+  fill('jazzbrush', 'ride', [0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,0]);
+  ['waltz', 'waltz-vienna', 'waltz-ballroom'].forEach(n => { const p = DRUM_PRESETS[n]; if (p && !p.ride.length) p.ride = [1,0,0,0,0,0,0,0,0,0,0,0]; });
+  // Ghost Notes (2) & kleine Fills fuer mehr Groove
+  const hit = (name, lane, step, v) => { const p = DRUM_PRESETS[name]; if (p && p[lane] && !p[lane][step]) p[lane][step] = v; };
+  ['funk', 'hiphop', 'motown'].forEach(n => {
+    hit(n, 'snare', 7, 2); hit(n, 'snare', 11, 2); hit(n, 'snare', 14, 2);
+    hit(n, 'lt', 14, 2);
+  });
+  hit('funk', 'ht', 15, 2); hit('funk', 'mt', 15, 2);
+  ['rock', 'punk', 'grunge'].forEach(n => {
+    hit(n, 'snare', 15, 2); hit(n, 'mt', 13, 2); hit(n, 'mt', 14, 1); hit(n, 'ht', 15, 1);
+  });
+  hit('metal', 'snare', 15, 3); hit('metal', 'crash', 8, 1);
+  ['dnb', 'jungle'].forEach(n => {
+    hit(n, 'snare', 6, 2); hit(n, 'snare', 10, 2); hit(n, 'rim', 11, 2);
+  });
+  hit('trap', 'snare', 11, 2); hit('trap', 'rim', 5, 2); hit('trap', 'rim', 14, 2);
+  hit('reggaeton', 'snare', 7, 2); hit('reggaeton', 'ht', 15, 2);
+  ['bossa', 'latin', 'cumbia'].forEach(n => {
+    hit(n, 'rim', 3, 2); hit(n, 'rim', 11, 2); hit(n, 'ht', 15, 2);
+  });
+  hit('disco', 'ohh', 6, 2); hit('disco', 'lt', 14, 2);
+  hit('pop80s', 'clap', 14, 2); hit('pop80s', 'lt', 15, 2);
+  hit('gospel', 'snare', 7, 2); hit('gospel', 'snare', 13, 2); hit('gospel', 'ht', 15, 2);
+  hit('break', 'snare', 9, 2); hit('break', 'mt', 12, 2); hit('break', 'ht', 15, 2);
+  hit('afro', 'rim', 6, 2); hit('afro', 'ht', 12, 2);
+  hit('mambo', 'ht', 7, 2); hit('mambo', 'mt', 15, 2);
+  hit('ska', 'rim', 7, 2); hit('ska', 'rim', 15, 2);
+  hit('country', 'ht', 15, 2);
+  hit('lofi', 'snare', 7, 2); hit('lofi', 'rim', 14, 2);
+})();
 
 function emptyDrumPattern(len) {
   const L = len || 16;
@@ -2246,6 +2348,8 @@ function normalizeDrumPattern(src, len) {
   const L = len || 16;
   const out = emptyDrumPattern(L);
   if (!src) return out;
+  if (src.tom && !src.mt) src.mt = src.tom; // alte Projekte: TOM -> MTOM
+  if (src.perc && !src.rim) src.rim = src.perc; // alte Projekte: PERC -> RIM
   DRUM_LANES.forEach(l => {
     const arr = src[l.id];
     if (!arr) return;
@@ -2734,10 +2838,11 @@ function playDrumSound(lane, velocity, kit, when) {
       mkBurst(now, 0.45);
       mkBurst(now + 0.012, 0.55);
       mkBurst(now + 0.024, 0.35);
-    } else if (lane === 'tom') {
+    } else if (lane === 'lt' || lane === 'mt' || lane === 'ht') {
       const osc = audioCtx.createOscillator();
       const g = audioCtx.createGain();
-      const f0 = k === 'electronic' ? 140 : (k === 'lofi' ? 110 : 160);
+      const fBase = lane === 'ht' ? 260 : (lane === 'mt' ? 180 : 120);
+      const f0 = k === 'electronic' ? fBase : (k === 'lofi' ? fBase * 0.8 : fBase);
       osc.type = 'sine';
       osc.frequency.setValueAtTime(f0 * 1.6, now);
       osc.frequency.exponentialRampToValueAtTime(f0 * 0.85, now + 0.12);
@@ -2746,7 +2851,7 @@ function playDrumSound(lane, velocity, kit, when) {
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
       const lp = audioCtx.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.value = 900;
+      lp.frequency.value = 900 + fBase;
       osc.connect(lp);
       lp.connect(g);
       g.connect(bus);
@@ -2761,17 +2866,50 @@ function playDrumSound(lane, velocity, kit, when) {
       const ng = audioCtx.createGain();
       const bp = audioCtx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.value = 600;
+      bp.frequency.value = 600 + fBase;
       ng.gain.setValueAtTime(Math.max(0.0001, 0.2 * g0), now);
       ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
       src.connect(bp);
       bp.connect(ng);
       ng.connect(bus);
       src.start(now);
-    } else if (lane === 'chh' || lane === 'ohh') {
-      const open = lane === 'ohh';
-      const dur = open ? (k === 'electronic' ? 0.28 : 0.22) : 0.045;
-      const bufLen = Math.floor(audioCtx.sampleRate * Math.max(0.05, dur));
+    } else if (lane === 'rim') {
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(k === 'electronic' ? 1100 : 900, now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0001, 0.28 * g0), now + 0.001);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1700;
+      bp.Q.value = 3;
+      osc.connect(bp);
+      bp.connect(g);
+      g.connect(bus);
+      osc.start(now);
+      osc.stop(now + 0.06);
+      const bufLen = Math.floor(audioCtx.sampleRate * 0.02);
+      const buf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < bufLen; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const ng = audioCtx.createGain();
+      const hp = audioCtx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 2500;
+      ng.gain.setValueAtTime(Math.max(0.0001, 0.25 * g0), now);
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.02);
+      src.connect(hp);
+      hp.connect(ng);
+      ng.connect(bus);
+      src.start(now);
+    } else if (lane === 'crash' || lane === 'ride') {
+      const ride = lane === 'ride';
+      const dur = ride ? 0.9 : (k === 'electronic' ? 1.4 : 1.1);
+      const bufLen = Math.floor(audioCtx.sampleRate * dur);
       const buf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
       const d = buf.getChannelData(0);
       for (let i = 0; i < bufLen; i++) d[i] = Math.random() * 2 - 1;
@@ -2779,33 +2917,34 @@ function playDrumSound(lane, velocity, kit, when) {
       src.buffer = buf;
       const hp = audioCtx.createBiquadFilter();
       hp.type = 'highpass';
-      hp.frequency.value = k === 'lofi' ? 5000 : 7000;
-      const ng = audioCtx.createGain();
-      const peak = open ? 0.28 * g0 : 0.22 * g0;
-      ng.gain.setValueAtTime(0.0001, now);
-      ng.gain.exponentialRampToValueAtTime(Math.max(0.0001, peak), now + 0.002);
-      ng.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      src.connect(hp);
-      hp.connect(ng);
-      ng.connect(bus);
-      src.start(now);
-    } else if (lane === 'perc') {
-      const osc = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(k === 'electronic' ? 880 : 720, now);
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.exponentialRampToValueAtTime(Math.max(0.0001, 0.22 * g0), now + 0.002);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+      hp.frequency.value = ride ? 5000 : 3800;
       const bp = audioCtx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.value = 900;
-      bp.Q.value = 2.5;
-      osc.connect(bp);
-      bp.connect(g);
-      g.connect(bus);
-      osc.start(now);
-      osc.stop(now + 0.08);
+      bp.frequency.value = ride ? 7200 : 5600;
+      bp.Q.value = ride ? 1.4 : 0.7;
+      const ng = audioCtx.createGain();
+      const peak = (ride ? 0.14 : 0.26) * g0;
+      ng.gain.setValueAtTime(0.0001, now);
+      ng.gain.exponentialRampToValueAtTime(Math.max(0.0001, peak), now + (ride ? 0.01 : 0.02));
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      src.connect(hp);
+      hp.connect(bp);
+      bp.connect(ng);
+      ng.connect(bus);
+      src.start(now);
+      if (ride) {
+        const osc = audioCtx.createOscillator();
+        const og = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = 950;
+        og.gain.setValueAtTime(0.0001, now);
+        og.gain.exponentialRampToValueAtTime(Math.max(0.0001, 0.08 * g0), now + 0.005);
+        og.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+        osc.connect(og);
+        og.connect(bus);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      }
     }
   } catch (e) {
     console.warn('drum', lane, e);

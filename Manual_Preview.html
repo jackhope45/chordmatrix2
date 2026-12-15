@@ -312,6 +312,28 @@
       .grid-2 { grid-template-columns: 1fr; }
     }
 
+    figure.doc-shot {
+      margin: 1rem 0 1.25rem;
+      padding: 0.5rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: rgba(8, 12, 22, 0.7);
+    }
+    figure.doc-shot img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    figure.doc-shot figcaption {
+      padding: 0.5rem 0.35rem 0.15rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-style: italic;
+      text-align: center;
+    }
+
     .steps {
       counter-reset: step;
       list-style: none;
@@ -386,7 +408,7 @@
       </div>
       <div>
         <h1>CHORDMATRIX <span style="color:#22d3ee;font-weight:700">PRO</span></h1>
-        <span>Bedienungsanleitung · v2</span>
+        <span>Bedienungsanleitung · v2.1 (App 1.1 LIVE)</span>
       </div>
     </div>
     <div class="topbar-actions">
@@ -403,7 +425,9 @@
       <h2>Inhalt</h2>
       <nav id="toc-nav">
         <a href="#ueberblick">1. Überblick</a>
-        <a href="#system">2. System &amp; Browser</a>
+        <a href="#system">2. System, Start &amp; PWA</a>
+        <a class="l2" href="#installation">Installation &amp; Server</a>
+        <a class="l2" href="#pwa">PWA &amp; Offline</a>
         <a href="#schnellstart">3. Schnellstart</a>
         <a href="#header">4. Header &amp; Transport</a>
         <a class="l2" href="#header-position">Position, BPM, Takt</a>
@@ -422,37 +446,50 @@
         <a href="#begleitung">6. Begleitautomatik</a>
         <a href="#drums">7. Drum Machine</a>
         <a href="#sequencer">8. MIDI-Sequenzer</a>
+        <a class="l2" href="#cpm">CPM Clip-Play-MIDI</a>
         <a href="#clip-editor">9. Clip-Editor / Piano Roll</a>
         <a href="#keyboard">10. 61-Tasten-Keyboard</a>
         <a class="l2" href="#keyboard-env">ENV, REL &amp; Modi</a>
         <a class="l2" href="#keyboard-wheels">Pitch- &amp; Mod-Wheel</a>
         <a href="#performance">11. Performance</a>
-        <a href="#mixer">12. Mixer</a>
-        <a href="#arp">13. Arpeggiator</a>
-        <a href="#midi-mon">14. MIDI-Monitor</a>
-        <a href="#midi-settings">15. MIDI- &amp; Wheel-Einstellungen</a>
-        <a href="#text-chords">16. Text-Chords</a>
-        <a href="#pad-hex">17. Pad-Hex-Export</a>
-        <a href="#module">18. Studio-Module</a>
-        <a href="#audio-sf2">19. Audio, WAF &amp; SF2</a>
-        <a href="#tasten">20. Tastatur-Kurzbefehle</a>
-        <a href="#workflows">21. Praxis-Workflows</a>
-        <a href="#faq">22. FAQ &amp; Troubleshooting</a>
-        <a href="#glossar">23. Glossar</a>
+        <a href="#midi-player">12. MIDI Player</a>
+        <a class="l2" href="#player-mixer">16-Kanal-Mixer</a>
+        <a class="l2" href="#player-timeline">Timeline, Loop, Transpose</a>
+        <a href="#sf2-manager">13. SF2 Manager</a>
+        <a href="#mixer">14. Mixer</a>
+        <a href="#arp">15. Arpeggiator</a>
+        <a href="#midi-mon">16. MIDI-Monitor</a>
+        <a href="#midi-settings">17. MIDI- &amp; Wheel-Einstellungen</a>
+        <a href="#text-chords">18. Text-Chords</a>
+        <a href="#pad-hex">19. Pad-Hex-Export</a>
+        <a href="#quiz">20. Akkord-Quiz (Easter Egg)</a>
+        <a href="#module">21. Studio-Module</a>
+        <a href="#audio-sf2">22. Audio, WAF &amp; SF2</a>
+        <a href="#tasten">23. Tastatur-Kurzbefehle</a>
+        <a href="#workflows">24. Praxis-Workflows</a>
+        <a href="#faq">25. FAQ &amp; Troubleshooting</a>
+        <a href="#glossar">26. Glossar</a>
       </nav>
     </aside>
 
     <main class="content">
       <div class="hero">
         <h2>Vollständige Bedienungsanleitung</h2>
+        <p style="color:var(--emerald);font-style:italic">
+          Schön, dass du hier bist! Diese Anleitung begleitet dich Schritt für Schritt durch CHORDMATRIX PRO —
+          ganz entspannt, ohne Fachchinesisch-Überladung. Nimm dir die Zeit, die du brauchst: Jedes Kapitel
+          funktioniert auch einzeln, und oft reicht schon ein Klick auf ein Bild, um zu verstehen, was gemeint ist.
+        </p>
         <p>
           <strong>CHORDMATRIX PRO</strong> ist eine browserbasierte Live-Workbench für Akkorde, Begleitung,
           Drums, Arpeggien, Performance-Macros und MIDI-Sequencing — mit SoundFont-Wiedergabe (WebAudioFont / SF2),
           Web-MIDI, Mixer mit Bus-EQ und einer 4×4 Launch-Matrix.
         </p>
         <p>
-          Diese Anleitung spiegelt den aktuellen Funktionsumfang wider (inkl. Performance-Modul, Mixer,
-          Text-Chords, ENV/REL, Pad Quantize, MIDI-Monitor-Export und Accordion-Alternativen).
+          Diese Anleitung spiegelt den aktuellen Funktionsumfang von <strong>CHORDMATRIX PRO 1.1 LIVE</strong> wider —
+          neu gegenüber der vorherigen Fassung: <strong>MIDI Player</strong> (File-Playback mit 16-Kanal-Mixer),
+          <strong>SF2 Manager</strong> (Sounds aktivieren &amp; verwalten), <strong>CPM Clip-Play-MIDI</strong>
+          (4×12 Sektions-Trigger) und das versteckte <strong>Akkord-Quiz</strong> (Easter Egg unter Rechtsklick auf START).
           Links (oder „Inhalt“) springst du direkt zum Kapitel.
         </p>
         <div class="badge-row">
@@ -464,7 +501,15 @@
           <span class="badge">Mixer + EQ</span>
           <span class="badge purple">7-Spur Sequencer</span>
           <span class="badge emerald">Text-Chords</span>
+          <span class="badge pink">MIDI Player</span>
+          <span class="badge amber">SF2 Manager</span>
+          <span class="badge purple">CPM 4×12</span>
+          <span class="badge emerald">Akkord-Quiz</span>
         </div>
+        <figure class="doc-shot">
+          <img src="assets/screenshot-main.png" alt="CHORDMATRIX PRO Gesamtansicht" loading="lazy" />
+          <figcaption>Gesamtansicht der Workstation (Pad Matrix, Sequencer und Mixer)</figcaption>
+        </figure>
       </div>
 
       <section class="doc" id="ueberblick">
@@ -474,6 +519,12 @@
           Transport- und Mixer-Leiste; darunter kannst du Module ein-/ausklappen, ausblenden und per
           ▲/▼ neu sortieren. Fokus: <em>Live-Spielbarkeit</em> (Pads, Keyboard, MIDI, Performance)
           und <em>Arrangement</em> (Sequenzer-Clips, Drum-Pattern, Begleitbass, Text-Chords).
+        </p>
+        <p style="color:var(--muted)">
+          Ob du eine spontane Songidee festhalten, ein komplettes Live-Set steuern oder einfach nur
+          Akkorde üben willst — hier findest du beides unter einem Dach. Es gibt kein „falsches Vorgehen“:
+          Starte einfach da, wo es sich richtig anfühlt. Viele fangen mit den Pads an, andere mit dem
+          Text-Chords-Modul. Deine Lieblingsroutine entsteht fast von selbst.
         </p>
         <div class="grid-2">
           <div class="card">
@@ -495,7 +546,7 @@
       </section>
 
       <section class="doc" id="system">
-        <h2><span class="dot"></span>2. Systemvoraussetzungen &amp; Browser</h2>
+        <h2><span class="dot"></span>2. System, Start &amp; PWA</h2>
         <table class="ref">
           <thead><tr><th>Bereich</th><th>Empfehlung</th></tr></thead>
           <tbody>
@@ -513,10 +564,37 @@
             Der Dialog schließt sich auch nach ca. 15 Sekunden oder per × / Escape.
           </p>
         </div>
+
+        <h3 id="installation">2.1 Installation &amp; lokaler Server</h3>
+        <p>
+          CHORDMATRIX PRO braucht keine klassische Installation. Für alle Funktionen
+          (Service Worker, PWA, MIDI, Caching) läuft es am besten von einem lokalen Webserver:
+        </p>
+        <ol class="steps">
+          <li>Projektordner öffnen (Repository geklont oder ZIP entpackt).</li>
+          <li>Lokalen Server starten, z. B. mit Python: <span class="mono">py -m http.server 8000</span> (im Ordner ausführen).</li>
+          <li>Im Browser öffnen: <span class="mono">http://localhost:8000/</span> (Chrome, Opera oder Edge empfohlen).</li>
+          <li>Kurzer Test ohne Server: einfach die <span class="mono">index.html</span> doppelklicken — für PWA/MIDI aber der Server-Weg empfohlen.</li>
+        </ol>
+
+        <h3 id="pwa">2.2 PWA &amp; Offline-Unterstützung</h3>
+        <p>
+          Die App ist als <strong>Progressive Web App (PWA)</strong> installierbar
+          (<span class="mono">manifest.json</span>, <span class="mono">icon.svg</span>, <span class="mono">service-worker.js</span>):
+        </p>
+        <ul>
+          <li><strong>Installieren:</strong> In Chrome/Edge über das Installations-Symbol in der Adressleiste („App installieren“).</li>
+          <li><strong>Caching:</strong> Network-first mit Offline-Fallback für Kern-Dateien — einmal geladene Seiten laufen auch offline.</li>
+          <li><strong>CDN-Ressourcen</strong> (WebAudioFont, Webfonts) können weiterhin Internet benötigen, sofern sie nicht im IndexedDB-Cache liegen.</li>
+        </ul>
       </section>
 
       <section class="doc" id="schnellstart">
         <h2><span class="dot"></span>3. Schnellstart (5 Minuten)</h2>
+        <p style="color:var(--muted);font-style:italic">
+          Sechs kleine Schritte bis zum ersten Klang — kein Vorwissen nötig. Wenn etwas nicht
+          gleich funktioniert, ist das kein Problem: die Kapitel unten erklären alles genauer.
+        </p>
         <ol class="steps">
           <li>Seite öffnen und irgendwo klicken, damit Audio startet. Badge <strong>AUDIO</strong> → „AUDIO AKTIV“.</li>
           <li>In der 4×4-Matrix ein Pad anklicken — du hörst den Akkord.</li>
@@ -540,6 +618,10 @@
           Die obere Leiste steuert Tempo, Takt, Lautstärke, Effekte, MIDI-Routing und Transport —
           unabhängig vom gerade sichtbaren Modul.
         </p>
+        <figure class="doc-shot">
+          <img src="assets/screenshot-header-transport.png" alt="Header und Transportleiste" loading="lazy" />
+          <figcaption>Header &amp; globaler Transport: Position, BPM, FX, MIDI und START/STOP/REC/LOOP</figcaption>
+        </figure>
 
         <h3 id="header-position">4.1 Position, Metronom, BPM, Takt, Swing</h3>
         <table class="ref">
@@ -611,10 +693,18 @@
 
       <section class="doc" id="pads">
         <h2><span class="dot"></span>5. 4×4 Live Chord Launch-Matrix</h2>
+        <p style="color:var(--muted);font-style:italic">
+          Hier beginnt für viele die Freude: 16 warme Akkord-Taster, immer griffbereit.
+          Kein Angsthaben vor Theorie — du drückst ein Pad, und es klingt sofort musikalisch.
+        </p>
         <p>
           Herzstück für Live-Performance: 16 Pads in 4 Banken (64 Akkorde). Jedes Pad speichert
           Akkord, Voicing, Sound-Ziel, MIDI-Routing, optional Sample und Arp-Schalter.
         </p>
+        <figure class="doc-shot">
+          <img src="assets/screenshot-pad-matrix.png" alt="4×4 Pad-Matrix und Akkordauswahl" loading="lazy" />
+          <figcaption>4 × 4 Pad-Matrix und Akkordauswahl</figcaption>
+        </figure>
 
         <h3 id="pads-spielen">5.1 Pads spielen</h3>
         <ul>
@@ -655,8 +745,10 @@
 
         <h3 id="pads-banken">5.4 Banken</h3>
         <p>
-          Buttons <strong>1–4</strong> wechseln die Live-Bank. Beim Wechsel wird die vorherige Bank gesichert.
-          Presets und Transpose wirken auf die aktive Bank.
+          Buttons <strong>1–4</strong> wechseln die Live-Bank. Beim Wechsel wird die vorherige Bank gesichert —
+          du kannst also unbesorgt hin- und herspringen, nichts geht verloren. Presets und Transpose wirken
+          auf die aktive Bank. Praktisch: Baue dir pro Songteil (Strophe, Refrain, Bridge) eine eigene Bank vor —
+          dann ist ein Live-Wechsel nur ein Tastendruck entfernt.
         </p>
 
         <h3 id="pads-samples">5.5 Samples auf Pads</h3>
@@ -679,12 +771,16 @@
           Erzeugt einen automatischen Bass aus dem gerade gespielten Akkord — von Pads, Keyboard und/oder MIDI
           (über die Pad-Pipeline). Der Bass läuft auf dem eigenen Bus <strong>Bass Acc</strong> im Mixer.
         </p>
+        <figure class="doc-shot">
+          <img src="assets/screenshot-bass.png" alt="Bass-Begleitautomatik" loading="lazy" />
+          <figcaption>Begleit-Bass mit Patterns, eigenem ENV und MIDI-Out</figcaption>
+        </figure>
         <table class="ref">
           <thead><tr><th>Parameter</th><th>Bedeutung</th></tr></thead>
           <tbody>
             <tr><td>BEGLEIT AN/AUS</td><td>Hauptschalter mit LED.</td></tr>
             <tr><td>Quellen</td><td>Pads, Keyboard, MIDI (via Pads).</td></tr>
-            <tr><td>Bass-Modus / Muster</td><td>Root, Root-pro-Beat, Walking, Disco, Latin, Gallop, Syncop, …</td></tr>
+            <tr><td>Bass-Modus / Muster</td><td>Root, Root-pro-Beat, Walking, Disco, Latin, Gallop, Syncop, Approach (leittonischer Übergang zum nächsten Akkord), …</td></tr>
             <tr><td>Länge / Rate / Swing</td><td>Hold/1–2 Takte/einmal; Tempo-Faktor; Swing.</td></tr>
             <tr><td>Notenlänge / Humanize</td><td>Gate relativ zum Beat; Timing-/Velo-/dezentes Pitch-Humanize.</td></tr>
             <tr><td>Engine</td><td>WAF-Bässe und haltende Sounds (inkl. Accordion-Alternativen).</td></tr>
@@ -708,12 +804,24 @@
           Mehrspur-Step-Sequencer (Kick, Snare, Clap, Toms, HH, Perc) mit Synth-Kits, optionalen Samples
           und MIDI-Out pro Lane.
         </p>
+        <figure class="doc-shot">
+          <img src="assets/screenshot-drum.png" alt="Drum Machine" loading="lazy" />
+          <figcaption>Step-Sequencer mit Presets, Kits, Velocity und Sync</figcaption>
+        </figure>
         <ul>
           <li><strong>DRUMS AN/AUS</strong>, Presets (Groove/Electronic/…), Zufall, Clear, Fill.</li>
-          <li><strong>Kit / Length / Volume / Swing / Humanize / Chance</strong>.</li>
+          <li><strong>Kit / Length / Volume / Swing / Humanize / Chance</strong> — Kits u. a. acoustic, electronic, lofi; Length 8/16/32.</li>
           <li>Step-Zyklus: aus → an → Akzent → aus; halten + vertikal ziehen = Velocity.</li>
+          <li><strong>Pattern Shift / Copy-Paste</strong> — Grooves verschieben und zwischen Spuren übernehmen.</li>
           <li><strong>Sync AN</strong> folgt dem Transport; Sync AUS = Free-run mit BPM-basierter Clock.</li>
         </ul>
+        <div class="card tip">
+          <div class="label">Tipp</div>
+          <p>
+            Erst ein schlichtes Root-Muster im Bass, dazu ein lockeres Drum-Preset — mehr brauchst du
+            oft nicht, um eine Skizze sofort lebendig klingen zu lassen. Feinschliff kommt später.
+          </p>
+        </div>
       </section>
 
       <section class="doc" id="sequencer">
@@ -722,11 +830,39 @@
           Arrangement-Timeline mit Spuren (Instrumente/Rollen). Spur-Header: Routing, Mix, Mute/Solo.
           Clips enthalten Akkord- oder Notendaten und werden vom Scheduler ausgelöst.
         </p>
+        <figure class="doc-shot">
+          <img src="assets/screenshot-sequencer.png" alt="Mehrspur-Sequenzer" loading="lazy" />
+          <figcaption>Mehrspur-Sequenzer mit Timeline und Clip-Bearbeitung</figcaption>
+        </figure>
         <ul>
           <li><strong>Pad zu Spur</strong>, Demo laden, Spuren leeren, <strong>Clips sync</strong> (an SNAP rasten).</li>
           <li>Rechtsklick auf Clips: Kopieren, Einfügen, Duplizieren, Löschen.</li>
           <li>MIDI-Import mit Option „Tracks leeren“; JSON/MIDI-Export über den Header.</li>
         </ul>
+
+        <h3 id="cpm">8.1 CPM — Clip-Play-MIDI (Sektions-Trigger)</h3>
+        <p>
+          Der „Trigger-Trick“ für Live-Arrangements: Ein <strong>4×12 Slot-Grid</strong> legt Ausschnitte
+          der Sequencer-Clips als abrufbare Sektionen an — z. B. <em>Intro, Verse, Chorus, Bridge</em>
+          oder vier parallele Song-Versionen. Mit visueller Timeline und <strong>Zeitprognose</strong>
+          (wie lange läuft die Sektion noch).
+        </p>
+        <figure class="doc-shot">
+          <img src="assets/screenshot-cpm.png" alt="CPM Clip-Play-MIDI" loading="lazy" />
+          <figcaption>CPM: 4 × 12 Slot-Sequencer im Sequencer — der Trigger-Trick</figcaption>
+        </figure>
+        <ul>
+          <li><strong>Triggern:</strong> per Maus/Tastatur, oder extern per <strong>MIDI CC, Note oder Prog-Change</strong> — ideal, um Sektionen vom Hardware-Controller aus zu starten.</li>
+          <li><strong>Ablauf-Modi:</strong> <span class="mono">Circle</span> (Sektion wiederholt), <span class="mono">Loop</span> (nächste Sektion anhängen), <span class="mono">Return</span> (zurück zur Basis-Sektion).</li>
+          <li><strong>CPM: AN</strong> schaltet das Modul scharf; Slots lassen sich frei mit Clip-Bereichen füllen.</li>
+        </ul>
+        <div class="card tip">
+          <div class="label">Tipp Live-Set</div>
+          <p>
+            Songs als Clips vorbereiten, Slots je Sektion belegen und per MIDI-Controller-Pads umschalten.
+            Mit LOOP am globalen Transport hältst du z. B. den Chorus endlos, bis du weiterschaltest.
+          </p>
+        </div>
       </section>
 
       <section class="doc" id="clip-editor">
@@ -750,10 +886,18 @@
 
       <section class="doc" id="keyboard">
         <h2><span class="dot"></span>10. 61-Tasten-Keyboard</h2>
+        <p style="color:var(--muted);font-style:italic">
+          Zuhause ohne Klavier? Das On-Screen-Keyboard fühlt sich überraschend gut an —
+          und mit Scale Lock kann dir so schnell nichts „verstimmt“ klingen.
+        </p>
         <p>
           On-Screen-Keyboard über mehrere Oktaven. Tasten zeigen optional Skalenstufen und Akkordtöne
           (Root hervorgehoben). Sound-Ziel, MIDI-Port/Kanal und KB-Volume (mit Mixer-Inst gekoppelt).
         </p>
+        <figure class="doc-shot">
+          <img src="assets/screenshot-keyboard.png" alt="61-Tasten-Keyboard" loading="lazy" />
+          <figcaption>61-Tasten-Keyboard mit ENV/REL, Pitch-/Mod-Wheel, Scale Lock und MIDI-Out</figcaption>
+        </figure>
 
         <h3 id="keyboard-env">10.1 ENV, REL &amp; Spielmodi</h3>
         <table class="ref">
@@ -782,6 +926,10 @@
         <p>
           Live-Hilfsmodul mit drei Spalten: MIDI-Fader, Chord-Vorschläge und XY-Macro.
         </p>
+        <figure class="doc-shot">
+          <img src="assets/screenshot-performance.png" alt="Performance Modul" loading="lazy" />
+          <figcaption>Performance: MIDI-CC-Fader, Chord-Vorschläge und XY-Macro</figcaption>
+        </figure>
         <h3>11.1 MIDI-Fader</h3>
         <ul>
           <li>Sechs vertikale CC-Fader mit gemeinsamem MIDI-Out-Port und Kanal.</li>
@@ -802,13 +950,94 @@
         </ul>
       </section>
 
+      <section class="doc" id="midi-player">
+        <h2><span class="dot"></span>12. MIDI Player (File-Playback)</h2>
+        <p style="color:var(--muted);font-style:italic">
+          Du hast noch ein paar MIDI-Songs herumliegen? Leg sie hier ab und hör sie mit
+          frischen Sounds an — oder nutze sie als Übungsbegleitung, in der du selbst mitspielst.
+        </p>
+        <p>
+          Der MIDI Player spielt <strong>.mid / .midi-Dateien</strong> über die interne Engine ab —
+          Datei-Button oder <strong>Drag &amp; Drop</strong> auf das Modul. Jeder der 16 MIDI-Kanäle
+          bekommt sein eigenes Instrument (WAF/SF2) und seine eigene Mixer-Spur.
+        </p>
+        <figure class="doc-shot">
+          <img src="assets/screenshot-midiplayer.png" alt="MIDI Player" loading="lazy" />
+          <figcaption>MIDI Player: Timeline, Noten-Lanes und 16-Kanal-Mixer mit WAF/SF2-Belegung</figcaption>
+        </figure>
+
+        <h3 id="player-mixer">12.1 16-Kanal-Mixer</h3>
+        <ul>
+          <li>Pro Kanal: <strong>Volume, Mute/Solo, Peak-Meter</strong> und Instrumentwahl.</li>
+          <li><strong>Standard-Belegung (WAF/SF2):</strong> Piano, Bass, EP, Guitar, Strings, Brass, Pad, Organ, Choir · Lead, Steel, Sax, Flute, Synth Bass, Marimba — <strong>Inst: Standard</strong> stellt die Map wieder her.</li>
+          <li><strong>Kanal 10 = Drums:</strong> läuft über den Mixer-Strip <em>Drums</em> (Vol, EQ, Pan, Hall) — wie die Drum Machine. Drum-Kits werden als verfügbar registriert und lazy geladen.</li>
+        </ul>
+
+        <h3 id="player-timeline">12.2 Timeline, Loop &amp; Transpose</h3>
+        <ul>
+          <li>Timeline mit Playhead, Noten-Lanes (16 Kanäle) und Tempo-Map.</li>
+          <li><strong>A–B-Loop</strong> für Proben-Stellen; <strong>Transponieren ±</strong> (mit Shift = Oktave; Drums bleiben unberührt).</li>
+          <li><strong>Tempo %</strong> zum Verlangsamen/Erhöhen; <strong>Follow-BPM</strong> übernimmt das Sequencer-Tempo; <strong>Sync Play/Stop</strong> koppelt den Transport.</li>
+          <li>Master-Volumen; optional <strong>nur MIDI-Out</strong> oder komplett stumm (nur externe Hardware spielt).</li>
+          <li>Technik: Look-ahead-Scheduling über die Audio-Clock, Voice-Limit und Drum-Routing — auch dichte Files bleiben flüssig.</li>
+        </ul>
+        <div class="card tip">
+          <div class="label">Anwendungsfall</div>
+          <p>
+            Songs zum Mitspielen laden, eigene Spur auf der Pad-Matrix/Keyboard dazuspielen —
+            mit A–B-Loop und Tempo % ist der Player auch ein perfektes Übungswerkzeug.
+          </p>
+        </div>
+      </section>
+
+      <section class="doc" id="sf2-manager">
+        <h2><span class="dot"></span>13. SF2 Manager</h2>
+        <p>
+          Zentrale Verwaltung aller Sounds: <strong>Rechtsklick auf „SF2 Import“</strong> (oder das SF2-/WAF-Badge)
+          öffnet das Kontextmenü, <strong>Linksklick</strong> bleibt der schnelle Datei-Import.
+        </p>
+        <figure class="doc-shot">
+          <img src="assets/screenshot-sf2manager.png" alt="SF2 Manager" loading="lazy" />
+          <figcaption>SF2 Manager: Standard-Sounds, Zusatzkatalog und User-SF2-Dateien</figcaption>
+        </figure>
+        <table class="ref">
+          <thead><tr><th>Menüpunkt</th><th>Funktion</th></tr></thead>
+          <tbody>
+            <tr><td>SF2 Manager…</td><td>Überblick aller Sounds, Aktivierung und Verwaltung.</td></tr>
+            <tr><td>SF2-Datei importieren…</td><td>Lokale <span class="mono">.sf2</span> / <span class="mono">.sf3</span> laden.</td></tr>
+            <tr><td>Standard-Sounds wiederherstellen</td><td>Zusatzkatalog aus, Kern-Sounds wieder an.</td></tr>
+          </tbody>
+        </table>
+        <h3>13.1 Standard-Sounds</h3>
+        <ul>
+          <li>Haken entfernen = Instrument aus den Dropdowns (Pad, Keyboard, Player, Begleitung, Spuren).</li>
+          <li>Die Auswahl bleibt lokal speicherbar — dein UI bleibt schlank.</li>
+        </ul>
+        <h3>13.2 Zusatzkatalog (WebAudioFont)</h3>
+        <ul>
+          <li>Große Auswahl nach Gruppen: Keys, Guitar, Bass, Strings, Winds, Brass, Synth, World, Perc, FX.</li>
+          <li>Inklusive fehlender GM-Programme und Alternativen aus FluidR3 / Aspirin / Chaos / GeneralUser / JCLive.</li>
+          <li>Optional aktivieren → erscheinen sofort in allen Sound-Dropdowns.</li>
+        </ul>
+        <h3>13.3 Verwaltung</h3>
+        <ul>
+          <li><strong>Preview (▶)</strong>, Load/Reload, Suche, Filter „nur aktive“ / „nur geladene“, Batch „Aktive laden“.</li>
+          <li>User-SF2-Dateien verwalten: Presets zählen, einzelne Dateien entfernen. Gleiche Dateinamen ersetzen die alte Datei.</li>
+          <li>Drum-Kits sind als verfügbar registriert (Notes werden lazy beim Spielen geladen); das WAF-Status-Badge zeigt die aktiven Instrumente.</li>
+        </ul>
+      </section>
+
       <section class="doc" id="mixer">
-        <h2><span class="dot"></span>12. Mixer</h2>
+        <h2><span class="dot"></span>14. Mixer</h2>
         <p>
           Kanalzüge für <strong>Inst, Pads, Bass Seq, Bass Acc, Drums, Metro, Reverb, Delay, Master</strong>.
           Pro Bus typischerweise: 3-Band-EQ (LO/MID/HI), Volume-Fader, Pan, Reverb-/Delay-Send,
           <strong>HPF</strong>, <strong>LPF</strong>, Stereo-Width, Mute / Solo / Phase.
         </p>
+        <figure class="doc-shot">
+          <img src="assets/screenshot-mixer.png" alt="Mixer und Effekte" loading="lazy" />
+          <figcaption>Mixer mit Kanal-EQ, HPF/LPF, Reverb und Delay</figcaption>
+        </figure>
         <ul>
           <li>Meter mit Peak-Anzeige und dB-Readout.</li>
           <li>Presets wie Punch betonen z. B. Drums+Bass.</li>
@@ -818,11 +1047,15 @@
       </section>
 
       <section class="doc" id="arp">
-        <h2><span class="dot"></span>13. Arpeggiator</h2>
+        <h2><span class="dot"></span>15. Arpeggiator</h2>
         <p>
           Zerlegt gehaltene Akkorde in Patterns. Basis-Konfiguration (Matrix/Track) plus optionale Pad-Overrides
           (wenn Pad ARP: AN).
         </p>
+        <figure class="doc-shot">
+          <img src="assets/screenshot-arp.png" alt="Arpeggiator" loading="lazy" />
+          <figcaption>Arpeggiator mit Patterns, Custom-Editor und Transport-Sync</figcaption>
+        </figure>
         <ul>
           <li>Mode: Up, Down, UpDown, Random, Custom, … · Rate / Length · Latch · Playhead.</li>
           <li>Quick-Presets: Euclid, Rolling, Offbeat, Gallop, …</li>
@@ -831,7 +1064,7 @@
       </section>
 
       <section class="doc" id="midi-mon">
-        <h2><span class="dot"></span>14. MIDI-Monitor</h2>
+        <h2><span class="dot"></span>16. MIDI-Monitor</h2>
         <p>
           Live-Log für eingehende und ausgehende MIDI-Aktivität (Note-On/Off, CC, Pitch, …) mit Zeitstempel.
         </p>
@@ -844,7 +1077,7 @@
       </section>
 
       <section class="doc" id="midi-settings">
-        <h2><span class="dot"></span>15. MIDI- &amp; Wheel-Einstellungen</h2>
+        <h2><span class="dot"></span>17. MIDI- &amp; Wheel-Einstellungen</h2>
         <p>
           Zentrale Stelle für Port-Zuordnungen, Learn-Belegungen (Bank Up/Down, Transport, Hold, Freeze, Pads, Drums, …)
           und die <strong>Keyboard Pitch &amp; Mod Wheel</strong>-Karte:
@@ -863,10 +1096,14 @@
       </section>
 
       <section class="doc" id="text-chords">
-        <h2><span class="dot"></span>16. Text-Chords</h2>
+        <h2><span class="dot"></span>18. Text-Chords</h2>
         <p>
           Akkordfolgen als Text eingeben (z. B. <span class="mono">Am F C G</span>), aus Datei laden oder aus der Zwischenablage einfügen.
         </p>
+        <figure class="doc-shot">
+          <img src="assets/screenshot-texttochord.png" alt="Text to Chord" loading="lazy" />
+          <figcaption>Text-to-Pad/Clip mit Vorschau und Autoscroll</figcaption>
+        </figure>
         <ul>
           <li><strong>Zu Clips</strong> — schreibt auf die Timeline (optional anhängen).</li>
           <li><strong>Zu Pads</strong> — füllt die aktive Bank.</li>
@@ -875,7 +1112,7 @@
       </section>
 
       <section class="doc" id="pad-hex">
-        <h2><span class="dot"></span>17. Pad-Hex-Export</h2>
+        <h2><span class="dot"></span>19. Pad-Hex-Export</h2>
         <p>
           Exportiert die 16 Pads der aktiven Bank als hexadezimale MIDI-Message-Listen für Hardware/Scripts.
         </p>
@@ -885,8 +1122,46 @@
         </ul>
       </section>
 
+      <section class="doc" id="quiz">
+        <h2><span class="dot"></span>20. Akkord-Quiz (Easter Egg)</h2>
+        <p style="color:var(--muted);font-style:italic">
+          Ein kleines Geschenk zum Feiertag: Hörtraining, das sich wie ein Spiel anfühlt.
+          Perfekt für die fünf Minuten zwischendurch — und man staunt, wie schnell das Ohr dazulernt.
+        </p>
+        <p>
+          Versteckt, aber schnell gefunden: <strong>Rechtsklick auf START</strong> öffnet das Kontextmenü —
+          dort unter <strong>Spiel</strong> das <strong>Akkord-Quiz</strong> starten. Es erscheint als eigenes
+          Modul oben: Es spielt einen Akkord vor, und du tippst die Antwort auf der <strong>4×4 Pad-Matrix</strong>.
+        </p>
+        <figure class="doc-shot">
+          <img src="assets/screenshot-quiz.png" alt="Akkord-Quiz" loading="lazy" />
+          <figcaption>Akkord-Quiz: Hörtraining direkt auf der Pad-Matrix – Level, Schwierigkeit und Sound wählbar</figcaption>
+        </figure>
+        <table class="ref">
+          <thead><tr><th>Einstellung</th><th>Bedeutung</th></tr></thead>
+          <tbody>
+            <tr><td>Level</td><td>Anzahl der Antwort-Pads (1×1 bis 4×4) — kleiner = leichter.</td></tr>
+            <tr><td>Schwierigkeit</td><td>Akkordtypen: von nur Dur bis alle Typen (Moll, Septimen, …).</td></tr>
+            <tr><td>Sound</td><td>Quiz-Klang wählen — inkl. Zufallsklang.</td></tr>
+          </tbody>
+        </table>
+        <ul>
+          <li><strong>Buttons:</strong> ▶ Vorherigen Akkord nochmal hören · NEXT (nächste Frage) · Neues Spiel · Beenden (stellt deine eigenen Pads wieder her).</li>
+          <li><strong>Anzeigen:</strong> Runde, Score, Serie (Streak) und Treffer-Banner bei richtigem Tipp.</li>
+          <li><strong>Highscore-Liste</strong> mit „Wet Level“; per Clear-Button löschbar.</li>
+          <li>Quiz-Status und Engine-Anzeige im Modulkopf.</li>
+        </ul>
+        <div class="card tip">
+          <div class="label">Ohrtraining</div>
+          <p>
+            Perfektes Hörtraining zwischen zwei Songs: Level hoch, Schwierigkeit auf „alle Typen“,
+            Zufallssound an — dann hören statt sehen.
+          </p>
+        </div>
+      </section>
+
       <section class="doc" id="module">
-        <h2><span class="dot"></span>18. Studio-Module verwalten</h2>
+        <h2><span class="dot"></span>21. Studio-Module verwalten</h2>
         <ul>
           <li><strong>zuklappen / aufklappen</strong> — Zustand wird gespeichert.</li>
           <li><strong>▲ / ▼</strong> — Reihenfolge; landet in <span class="mono">localStorage</span>.</li>
@@ -899,13 +1174,13 @@
       </section>
 
       <section class="doc" id="audio-sf2">
-        <h2><span class="dot"></span>19. Audio-Engine, WAF &amp; SF2-Import</h2>
-        <h3>19.1 Audio aktivieren</h3>
+        <h2><span class="dot"></span>22. Audio-Engine, WAF &amp; SF2-Import</h2>
+        <h3>22.1 Audio aktivieren</h3>
         <p>
           Erster Klick oder Badge <strong>AUDIO</strong> startet den AudioContext: Busse (Inst/Pads/Bass/BassAcc/Drums),
           Reverb, Delay, Limiter, Analyser.
         </p>
-        <h3>19.2 WebAudioFont (WAF)</h3>
+        <h3>22.2 WebAudioFont (WAF)</h3>
         <ul>
           <li>Instrumente werden bei Bedarf von CDN geladen und in IndexedDB gecacht.</li>
           <li>Badge zeigt Ladestatus (geladen / Fehler).</li>
@@ -913,9 +1188,10 @@
             Accordion (Aspirin / Chaos / GeneralUser / JCLive), Tango Accordion, Reed Organ.
             Harmonica bleibt separat verfügbar.</li>
         </ul>
-        <h3>19.3 Eigene SF2/SF3</h3>
+        <h3>22.3 Eigene SF2/SF3</h3>
         <p>
-          Über SF2-Import eigene Fonts einbinden. Der Manager am Status-Badge listet Importe und erlaubt Preview/Load für WAF-Keys.
+          Über SF2-Import eigene Fonts einbinden — Details zur Aktivierung, zum Zusatzkatalog und zur
+          Verwaltung stehen im Kapitel <a href="#sf2-manager" style="color:var(--cyan)">13. SF2 Manager</a>.
         </p>
         <div class="card tip">
           <div class="label">Performance</div>
@@ -927,7 +1203,7 @@
       </section>
 
       <section class="doc" id="tasten">
-        <h2><span class="dot"></span>20. Tastatur-Kurzbefehle</h2>
+        <h2><span class="dot"></span>23. Tastatur-Kurzbefehle</h2>
         <table class="ref">
           <thead><tr><th>Eingabe</th><th>Aktion</th></tr></thead>
           <tbody>
@@ -947,9 +1223,9 @@
       </section>
 
       <section class="doc" id="workflows">
-        <h2><span class="dot"></span>21. Praxis-Workflows</h2>
+        <h2><span class="dot"></span>24. Praxis-Workflows</h2>
 
-        <h3>21.1 Live-Band mit Controller</h3>
+        <h3>24.1 Live-Band mit Controller</h3>
         <ol class="steps">
           <li>MIDI-In wählen, Pads per LEARN belegen; QUANT auf Beat bei Bedarf.</li>
           <li>Scale Lock + Mute auf Song-Tonart; Bank-Preset laden.</li>
@@ -957,30 +1233,59 @@
           <li>Performance-Fader auf Filter/Vol des Hardware-Synths; START.</li>
         </ol>
 
-        <h3>21.2 Progression aus Text</h3>
+        <h3>24.2 Progression aus Text</h3>
         <ol class="steps">
           <li>Text-Chords: Progression eintippen oder Datei laden.</li>
           <li>„Zu Pads“ und/oder „Zu Clips“; Piano-Roll glätten.</li>
           <li>.mid exportieren oder JSON sichern.</li>
         </ol>
 
-        <h3>21.3 Accordion ohne Phaser-Charakter</h3>
+        <h3>24.3 Accordion ohne Phaser-Charakter</h3>
         <ol class="steps">
           <li>Pad/Keyboard-Ziel: Accordion (Aspirin) oder Tango Accordion wählen (nicht FluidR3).</li>
           <li>ENV kurz (20–60 ms), REL nach Geschmack.</li>
           <li>Optional Reed Organ für weichere Free-Reed-Färbung.</li>
         </ol>
 
-        <h3>21.4 Hardware-Synth</h3>
+        <h3>24.4 Hardware-Synth</h3>
         <ol class="steps">
           <li>Pad-Ziel „Nur MIDI-Out“, Port &amp; Kanal („Alle“ für die Bank).</li>
           <li>Pitch/Mod-CC in den Einstellungen an die Hardware anpassen.</li>
           <li>Clock Out + Mixer Sync-Delay, falls Audio intern und MIDI extern zusammenlaufen.</li>
         </ol>
+
+        <h3>24.5 Live-Set mit CPM-Sektionen</h3>
+        <ol class="steps">
+          <li>Song als Clips auf die Sequencer-Spuren schreiben (z. B. per „Pad zu Spur“ + Piano-Roll).</li>
+          <li>CPM: AN → Slots für Intro / Verse / Chorus / Bridge belegen.</li>
+          <li>Sektions-Trigger per MIDI-Learn auf Controller-Pads legen (CC/Note/Prog-Change).</li>
+          <li>Return-Modus nutzen, um nach einer freien Sektion zur Basis zurückzukehren.</li>
+        </ol>
+
+        <h3>24.6 Playback mit MIDI Player</h3>
+        <ol class="steps">
+          <li><span class="mono">.mid</span> laden (Drag &amp; Drop); „Inst: Standard“ für die GM-Belegung.</li>
+          <li>Kanal 10 prüfen — läuft automatisch über den Drums-Strip im Mixer.</li>
+          <li>Tempo % runter, A–B-Loop auf die knackige Stelle, eigene Spur auf den Pads dazuspielen.</li>
+          <li>Transpose (±, Shift = Oktave) an deine Gesangs- oder Instrumentlage anpassen.</li>
+        </ol>
+
+        <h3>24.7 Sound-Bibliothek aufräumen</h3>
+        <ol class="steps">
+          <li>Rechtsklick auf „SF2 Import“ → SF2 Manager…</li>
+          <li>Nicht genutzte Standard-Sounds deaktivieren; gewünschte Zusatzkatalog-Gruppen anhaken.</li>
+          <li>„Aktive laden“ für einen vorgewärmten Live-Start; Auswahl wird gespeichert.</li>
+          <li>Eigene .sf2/.sf3 mit gleichen Dateinamen ersetzen alte Versionen automatisch.</li>
+        </ol>
       </section>
 
       <section class="doc" id="faq">
-        <h2><span class="dot"></span>22. FAQ &amp; Troubleshooting</h2>
+        <h2><span class="dot"></span>25. FAQ &amp; Troubleshooting</h2>
+        <p style="color:var(--muted);font-style:italic">
+          Kein Stress, wenn mal etwas nicht gleich klappt — das passiert jedem, und fast immer
+          ist es eine Kleinigkeit. Geh die Punkte unten in Ruhe durch; in den meisten Fällen
+          bist du nach einer Minute wieder am Spielen.
+        </p>
         <h3>Kein Sound?</h3>
         <ul>
           <li>Einmal in die Seite klicken (AudioContext).</li>
@@ -1008,10 +1313,29 @@
         <ul>
           <li>Autosave/LOAD; Private-Modus leert Storage; JSON-Download als Sicherung.</li>
         </ul>
+        <h3>MIDI-Player-Sounds klingen falsch / leise?</h3>
+        <ul>
+          <li>„Inst: Standard“ drücken — stellt die GM-Standard-Map (Piano, Bass, … ) wieder her.</li>
+          <li>Kanal-10-Drums laufen über den Mixer-Strip „Drums“: dort Vol/EQ/Pan prüfen.</li>
+          <li>Nur MIDI-Out aktiv? Dann kommt nichts aus den internen Lautsprechern — Umleitung im Player deaktivieren.</li>
+        </ul>
+        <h3>Zu viele Instrumente in den Sound-Dropdowns?</h3>
+        <ul>
+          <li>SF2 Manager öffnen (Rechtsklick auf „SF2 Import“) → nicht benötigte Haken entfernen oder „Standard-Sounds wiederherstellen“.</li>
+        </ul>
+        <h3>CPM-Sektion startet nicht?</h3>
+        <ul>
+          <li>CPM: AN aktiv? Slot korrekt mit einem Clip-Bereich belegt? Globaler Transport läuft?</li>
+          <li>Bei MIDI-Trigger: Monitor einschalten und prüfen, ob CC/Note/Prog-Change überhaupt ankommt.</li>
+        </ul>
+        <h3>Quiz gefunden — meine Pads sind weg?</h3>
+        <ul>
+          <li>Kein Grund zur Sorge: „Beenden“ im Quiz stellt deine eigenen Pad-Bänke wieder her. Der Highscore bleibt gespeichert.</li>
+        </ul>
       </section>
 
       <section class="doc" id="glossar">
-        <h2><span class="dot"></span>23. Glossar</h2>
+        <h2><span class="dot"></span>26. Glossar</h2>
         <table class="ref">
           <thead><tr><th>Begriff</th><th>Kurzklärung</th></tr></thead>
           <tbody>
@@ -1026,14 +1350,27 @@
             <tr><td>Humanize</td><td>Timing-/Velocity-Variation.</td></tr>
             <tr><td>SNAP</td><td>Quantisierungsraster der Timeline.</td></tr>
             <tr><td>Panic</td><td>Notfall-Stummschaltung hängender Noten.</td></tr>
+            <tr><td>CPM</td><td>Clip-Play-MIDI: 4×12 Sektions-Trigger im Sequenzer (Circle / Loop / Return).</td></tr>
+            <tr><td>MIDI Player</td><td>Modul für .mid-Playback mit 16-Kanal-Mixer und Tempo-Map.</td></tr>
+            <tr><td>SF2 Manager</td><td>Verwaltung/aktivierung von Standard-, Zusatz- und User-SoundFonts.</td></tr>
+            <tr><td>Kanal 10</td><td>GM-Drum-Kanal; läuft über den Mixer-Bus „Drums“.</td></tr>
+            <tr><td>A–B-Loop</td><td>Wiederholung einer Stelle im MIDI Player.</td></tr>
+            <tr><td>Zusatzkatalog</td><td>Optionale WAF-Sound-Gruppen (Keys, Guitar, …) im SF2 Manager.</td></tr>
           </tbody>
         </table>
       </section>
 
       <footer class="doc-foot">
         <p>
-          <strong>CHORDMATRIX PRO</strong> — Bedienungsanleitung (HTML, überarbeitet). Beschreibt den Funktionsumfang
-          der aktuellen Application. UI-Labels können in Details abweichen, wenn das Programm weiterentwickelt wird.
+          <strong>CHORDMATRIX PRO 1.1 LIVE</strong> — Bedienungsanleitung v2.1 (HTML, überarbeitet).
+          Beschreibt den Funktionsumfang der aktuellen Application inkl. MIDI Player, SF2 Manager,
+          CPM Clip-Play-MIDI und Akkord-Quiz. UI-Labels können in Details abweichen, wenn das Programm weiterentwickelt wird.
+        </p>
+        <p style="color:var(--muted)">
+          Und jetzt: viel Freude beim Musizieren! 🎶 Wenn dir ein Kapitel fehlt, etwas unklar bleibt
+          oder du eine Idee für die nächste Version hast — feedback ist ausdrücklich willkommen.
+          Probiere ruhig aus: Ausprobieren ist hier ausdrücklich erlaubt, und per <strong>SAVE</strong> / JSON-Export
+          ist dein Projekt immer in Sicherheit.
         </p>
         <p>
           <a href="#ueberblick" style="color:var(--cyan)">Nach oben</a>

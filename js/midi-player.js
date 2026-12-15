@@ -294,9 +294,19 @@
             if (out.state === 'disconnected') return false;
             // fire-and-forget open if needed
             if (out.state !== 'open' && typeof out.open === 'function') {
-                out.open().then(() => { try { out.send(bytes); } catch (e) {} }).catch(() => {});
+                out.open().then(() => {
+                    try {
+                        // Loopback-Schutz: immer über den geschützten Sender schicken,
+                        // damit eigene Noten den Echo-/Recent-Filter füttern und der
+                        // MIDI-In-Handler Pads/CPM nicht selbst retriggert.
+                        if (typeof midiSendRaw === 'function') midiSendRaw(out.id || mode, bytes);
+                        else out.send(bytes);
+                    } catch (e) {}
+                }).catch(() => {});
                 return true;
             }
+            // Loopback-Schutz: wie oben – niemals roh senden
+            if (typeof midiSendRaw === 'function') return midiSendRaw(out.id || mode, bytes);
             out.send(bytes);
             return true;
         } catch (e) {
