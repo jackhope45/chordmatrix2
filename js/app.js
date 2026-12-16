@@ -1329,6 +1329,129 @@ function setupEventListeners() {
     if (el) el.textContent = v + '%';
   });
   document.getElementById('accomp-src-pads')?.addEventListener('change', (e) => { getAccompConfig().srcPads = !!e.target.checked; if (!e.target.checked) { try { stopAccompany(); } catch (err) {} } });
+  // --- 2. Begleitstimme (St2) ---
+  const syncV2Ui = () => {
+    const c2 = getAccompConfig();
+    const btn = document.getElementById('btn-accomp-v2');
+    const lab = document.getElementById('btn-accomp-v2-label');
+    const led = document.getElementById('led-accomp-v2');
+    if (lab) lab.textContent = c2.v2Enabled ? 'STIMME 2: AN' : 'STIMME 2: AUS';
+    if (led) led.className = 'w-2 h-2 rounded-full ' + (c2.v2Enabled ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-slate-500');
+    if (btn) {
+      btn.className = 'px-2 py-0.5 rounded-lg border font-mono text-[11px] font-bold transition flex items-center gap-1.5 shrink-0 ' +
+        (c2.v2Enabled ? 'bg-emerald-500/25 text-emerald-200 border-emerald-500/50' : 'bg-slate-800 text-slate-300 border-slate-700');
+    }
+  };
+  document.getElementById('btn-accomp-v2')?.addEventListener('click', () => {
+    const c2 = getAccompConfig();
+    c2.v2Enabled = !c2.v2Enabled;
+    syncV2Ui();
+  });
+  document.getElementById('accomp-v2-engine')?.addEventListener('change', (e) => {
+    try { accompV2SetEngine(e.target.value || 'waf-strings', true); } catch (err) {}
+  });
+  document.getElementById('accomp-v2-voice-random')?.addEventListener('change', (e) => {
+    getAccompConfig().v2VoiceRandom = !!e.target.checked;
+  });
+  document.getElementById('accomp-v2-pool-all')?.addEventListener('click', () => {
+    try { accompV2SetPoolAll(true); } catch (err) {}
+  });
+  document.getElementById('accomp-v2-pool-none')?.addEventListener('click', () => {
+    try { accompV2SetPoolAll(false); } catch (err) {}
+  });
+  document.getElementById('accomp-v2-pool-ok')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    try { accompV2SetEnginePanelOpen(false); } catch (err) {}
+  });
+  document.getElementById('accomp-v2-engine-summary')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const panel = document.getElementById('accomp-v2-engine-panel');
+    const open = panel && panel.classList.contains('hidden');
+    try { accompV2SetEnginePanelOpen(!!open); } catch (err) {}
+  });
+  document.addEventListener('click', (e) => {
+    const wrap = document.getElementById('accomp-v2-sound-wrap');
+    const panel = document.getElementById('accomp-v2-engine-panel');
+    if ((wrap && wrap.contains(e.target)) || (panel && panel.contains(e.target))) return;
+    try { accompV2SetEnginePanelOpen(false); } catch (err) {}
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      try { accompV2SetEnginePanelOpen(false); } catch (err) {}
+    }
+  });
+  window.addEventListener('resize', () => {
+    const panel = document.getElementById('accomp-v2-engine-panel');
+    if (panel && !panel.classList.contains('hidden')) {
+      try { accompV2PositionEnginePanel(); } catch (err) {}
+    }
+  });
+  document.getElementById('accomp-v2-vol')?.addEventListener('input', (e) => {
+    const v = Math.max(0, Math.min(200, parseInt(e.target.value, 10) || 0));
+    const c = getAccompConfig();
+    const oldV = Math.max(0, Math.min(200, parseInt(c.v2Volume, 10) || 0));
+    c.v2Volume = v;
+    const el = document.getElementById('accomp-v2-vol-val');
+    if (el) el.textContent = v + '%';
+    // Sofort auf gerade klingende St2-Stimmen anwenden (Velocity-Verhältnis auf die Bett-Layer)
+    try {
+      const oldLv = accompV2LevelFromVol(oldV, 1).vel;
+      const newLv = accompV2LevelFromVol(v, 1).vel;
+      if (oldLv > 0 && newLv !== oldLv) {
+        const ratio = Math.max(0, Math.min(1.6, newLv / oldLv));
+        accompV2.voices.forEach((vo) => {
+          try { if (vo && vo.setLevel) vo.setLevel(Math.max(0, Math.min(1.35, (accompV2.levelMult || 1) * ratio)), 0.08); } catch (err) {}
+        });
+      }
+    } catch (err) {}
+  });
+  document.getElementById('accomp-v2-hpf')?.addEventListener('input', (e) => {
+    const v = Math.max(0, Math.min(1600, parseInt(e.target.value, 10) || 0));
+    getAccompConfig().v2Hpf = v;
+    const el = document.getElementById('accomp-v2-hpf-val');
+    if (el) el.textContent = formatSt2Hpf(v);
+    try { applySt2Filters(); } catch (err) {}
+  });
+  document.getElementById('accomp-v2-lpf')?.addEventListener('input', (e) => {
+    const hz = st2LpfHzFromSlider(e.target.value);
+    getAccompConfig().v2Lpf = hz;
+    const el = document.getElementById('accomp-v2-lpf-val');
+    if (el) el.textContent = formatSt2Lpf(hz);
+    try { applySt2Filters(); } catch (err) {}
+  });
+  document.getElementById('accomp-v2-hpf')?.addEventListener('dblclick', () => {
+    const el = document.getElementById('accomp-v2-hpf');
+    if (!el) return;
+    el.value = '0';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  document.getElementById('accomp-v2-lpf')?.addEventListener('dblclick', () => {
+    const el = document.getElementById('accomp-v2-lpf');
+    if (!el) return;
+    el.value = '0';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  document.getElementById('accomp-v2-oct')?.addEventListener('change', (e) => { getAccompConfig().v2Octave = parseInt(e.target.value, 10) || 3; });
+  document.getElementById('accomp-v2-voicing')?.addEventListener('change', (e) => { getAccompConfig().v2Voicing = e.target.value; });
+  document.getElementById('accomp-v2-motion')?.addEventListener('change', (e) => {
+    const c = getAccompConfig();
+    c.v2Motion = e.target.value || 'hold';
+    try {
+      if (!accompState || !c.v2Enabled) return;
+      const bpm = Math.max(40, Math.min(240, state.bpm || 116));
+      const rate = Math.max(0.25, Math.min(8, parseFloat(c.rate) || 1));
+      const beatMs = (60000 / bpm) * rate;
+      if (accompV2.notes && accompV2.notes.length) {
+        startAccompV2Motion(accompState.gen, beatMs);
+      }
+    } catch (err) {}
+  });
+  const v2chSel = document.getElementById('accomp-v2-ch');
+  if (v2chSel) {
+    if (!v2chSel.options.length && typeof midiChOptionsHtml === 'function') v2chSel.innerHTML = midiChOptionsHtml(getAccompConfig().v2Ch);
+    v2chSel.addEventListener('change', (e) => { getAccompConfig().v2Ch = parseInt(e.target.value, 10) || 2; });
+  }
+  try { syncV2Ui(); } catch (e) {}
   document.getElementById('accomp-src-kb')?.addEventListener('change', (e) => { getAccompConfig().srcKb = !!e.target.checked; });
   document.getElementById('accomp-src-midi')?.addEventListener('change', (e) => { getAccompConfig().srcMidi = !!e.target.checked; });
   try { setupDrumMachineUi(); } catch (e) { console.warn('drum ui', e); }
@@ -1435,6 +1558,18 @@ function getAccompConfig() {
   if (state.accompany.noteLen == null) state.accompany.noteLen = 82;
   if (state.accompany.attackMs == null) state.accompany.attackMs = 20;
   if (state.accompany.releaseMs == null) state.accompany.releaseMs = 250;
+  // 2. Stimme (z. B. Bass + Streicher): Abwärtskompatible Defaults
+  if (state.accompany.v2Enabled == null) state.accompany.v2Enabled = false;
+  if (state.accompany.v2Engine == null) state.accompany.v2Engine = 'waf-strings';
+  if (state.accompany.v2Volume == null) state.accompany.v2Volume = 70;
+  if (state.accompany.v2Hpf == null) state.accompany.v2Hpf = 0;
+  if (state.accompany.v2Lpf == null) state.accompany.v2Lpf = 0;
+  if (state.accompany.v2Octave == null) state.accompany.v2Octave = 3;
+  if (state.accompany.v2Voicing == null) state.accompany.v2Voicing = 'chord';
+  if (state.accompany.v2Motion == null) state.accompany.v2Motion = 'hold';
+  if (state.accompany.v2Ch == null) state.accompany.v2Ch = 2;
+  if (state.accompany.v2VoiceRandom == null) state.accompany.v2VoiceRandom = false;
+  if (!Array.isArray(state.accompany.v2RandomPool)) state.accompany.v2RandomPool = null;
   return state.accompany;
 }
 
@@ -1467,8 +1602,804 @@ function populateAccompEngineSelect() {
   if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
   else { sel.value = 'waf-bass';
     getAccompConfig().engine = 'waf-bass'; }
+  // Erweiterte St2-Kataloge (Pads / Atmosphäre / Keys / …)
+  const V2_PADS = ['waf-pad', 'waf-pad-poly', 'waf-pad-metal', 'waf-pad-sweep', 'waf-pad-newage', 'waf-pad-bowed', 'waf-pad-choir-aspirin', 'waf-pad-halo-aspirin', 'waf-synthstrings', 'waf-synthvoice'];
+  const V2_STRINGS = ['waf-strings', 'waf-strings-tremolo', 'waf-violin', 'waf-viola', 'waf-cello', 'waf-contrabass', 'waf-pizz'];
+  const V2_CHOIR = ['waf-choir', 'waf-voiceoohs', 'waf-synthvoice', 'waf-lead-voice'];
+  const V2_ORGANS = ['waf-organ', 'waf-rockorgan', 'waf-churchorgan', 'waf-reedorgan', 'waf-pipeorgan', 'waf-organ-perc', 'waf-accordion', 'waf-accordion-aspirin', 'waf-tango', 'waf-harmonica'];
+  const V2_KEYS = ['waf-ep', 'waf-ep-chorused', 'waf-ep-dx', 'waf-ep-fluid', 'waf-piano', 'waf-piano-bright', 'waf-piano-electric', 'waf-celesta', 'waf-vibes', 'waf-musicbox', 'waf-tubular', 'waf-glocken', 'waf-marimba', 'waf-kalimba', 'waf-dulcimer'];
+  const V2_BRASS = ['waf-brass', 'waf-brass-synth', 'waf-fhorn', 'waf-trombone', 'waf-trumpet', 'waf-mutedtrumpet'];
+  const V2_WINDS = ['waf-flute', 'waf-clarinet', 'waf-oboe', 'waf-bassoon', 'waf-panflute', 'waf-recorder', 'waf-ocarina', 'waf-shakuhachi', 'waf-bottle', 'waf-englishhorn'];
+  const V2_FX = ['waf-fx-crystal', 'waf-fx-brightness', 'waf-fx-soundtrack-aspirin', 'waf-fx-echoes-aspirin', 'waf-fx-rain', 'waf-fx-goblins', 'waf-fx-seashore', 'waf-lead', 'waf-lead-calliope', 'waf-lead-chiff'];
+  const V2_ALL = [].concat(V2_PADS, V2_STRINGS, V2_CHOIR, V2_ORGANS, V2_KEYS, V2_BRASS, V2_WINDS, V2_FX, SUSTAIN_KEYS);
+
+  // 2. Stimme: erweiterte Kataloge + Random-Pool-Checkboxen
+  const sel2 = document.getElementById('accomp-v2-engine');
+  if (sel2) {
+    const cur2 = (state.accompany && state.accompany.v2Engine) || sel2.value || 'waf-strings';
+    const seen = new Set();
+    const uniq = (arr) => arr.filter((k) => { if (seen.has(k)) return false; seen.add(k); return true; });
+    const groups = [];
+    const pushG = (label, keysOrPairs) => {
+      const pairs = keysOrPairs.map((x) => Array.isArray(x) ? x : [x, nm(x)]);
+      const active = (typeof getActiveWafKeys === 'function') ? new Set(getActiveWafKeys()) : null;
+      const opts2 = pairs.filter(([k]) => k === 'internal-synth' || k === 'midi-only' || k.startsWith('sf2:') || (WAF_INSTRUMENTS[k] && (!active || active.has(k))));
+      if (opts2.length) groups.push({ label: label, items: opts2 });
+    };
+    pushG('Pads & Atmosphäre', uniq(V2_PADS));
+    pushG('Streicher', uniq(V2_STRINGS));
+    pushG('Chor & Stimme', uniq(V2_CHOIR));
+    pushG('Orgel & Akkordeon', uniq(V2_ORGANS));
+    pushG('Keys & Glocken', uniq(V2_KEYS));
+    pushG('Brass', uniq(V2_BRASS));
+    pushG('Holzbläser', uniq(V2_WINDS));
+    pushG('Ambient / FX / Lead', uniq(V2_FX));
+    const v2Rest = allKeys.filter(k => {
+      try { if (typeof isWafDrumEngine === 'function' && isWafDrumEngine(k)) return false; } catch (e) {}
+      return !BASS_KEYS.includes(k) && !V2_ALL.includes(k) && !String(k).includes('drums');
+    });
+    pushG('Weitere WAF', v2Rest);
+    const sf22 = sf2EngineOptions();
+    if (sf22.length) pushG('SoundFont (SF2)', sf22);
+    pushG('Sonstige', [['internal-synth', 'Intern Synth'], ['midi-only', 'Nur MIDI-Out']]);
+
+    let html2 = '';
+    groups.forEach((g) => {
+      html2 += '<optgroup label="' + g.label + '">' + g.items.map(([k, l]) => '<option value="' + k + '">' + l + '</option>').join('') + '</optgroup>';
+    });
+    sel2.innerHTML = html2;
+    if ([...sel2.options].some(o => o.value === cur2)) sel2.value = cur2;
+    else { sel2.value = 'waf-strings'; getAccompConfig().v2Engine = 'waf-strings'; }
+    try { renderAccompV2EngineList(groups, getAccompConfig().v2Engine || sel2.value); } catch (e) {}
+  }
 }
+
+/** Random-Pool + aktuelle Auswahl: Checkbox wie SF2-Manager, Klick auf Name = Sound. */
+function renderAccompV2EngineList(groups, currentEngine) {
+  const list = document.getElementById('accomp-v2-engine-list');
+  if (!list) return;
+  const cfg = getAccompConfig();
+  const allKeys = [];
+  (groups || []).forEach((g) => (g.items || []).forEach(([k]) => { if (k && k !== 'midi-only') allKeys.push(k); }));
+  // null = noch nie gesetzt → alle im Pool; [] = bewusst leer
+  if (!Array.isArray(cfg.v2RandomPool)) cfg.v2RandomPool = allKeys.slice();
+  const poolSet = new Set(cfg.v2RandomPool);
+  const cur = currentEngine || cfg.v2Engine || 'waf-strings';
+  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  let html = '';
+  (groups || []).forEach((g) => {
+    html += '<div class="px-1.5 py-0.5 text-[8px] font-mono uppercase tracking-wider text-slate-500 bg-studio-900/80 sticky top-0 z-[1]">' + esc(g.label) + '</div>';
+    (g.items || []).forEach(([k, label]) => {
+      if (!k) return;
+      const inPool = k !== 'midi-only' && poolSet.has(k);
+      const isCur = k === cur;
+      html += '<div class="st2-eng-row flex items-center gap-1.5 px-1.5 py-0.5 hover:bg-slate-800/60 ' + (isCur ? 'bg-cyan-500/15' : '') + '" data-eng="' + esc(k) + '">' +
+        (k === 'midi-only'
+          ? '<span class="w-3.5 shrink-0"></span>'
+          : '<input type="checkbox" class="st2-pool-cb accent-amber-400 shrink-0" data-eng="' + esc(k) + '"' + (inPool ? ' checked' : '') + ' title="Im Voice-random-Pool">') +
+        '<button type="button" class="st2-eng-pick flex-1 min-w-0 text-left text-[10px] font-mono truncate ' + (isCur ? 'text-cyan-200 font-semibold' : 'text-slate-300') + '" data-eng="' + esc(k) + '" title="Als aktuellen St2-Sound wählen">' + esc(label) + '</button></div>';
+    });
+  });
+  list.innerHTML = html;
+  list.querySelectorAll('.st2-pool-cb').forEach((chk) => {
+    chk.addEventListener('change', () => {
+      const key = chk.getAttribute('data-eng');
+      const c = getAccompConfig();
+      if (!Array.isArray(c.v2RandomPool)) c.v2RandomPool = [];
+      const ix = c.v2RandomPool.indexOf(key);
+      if (chk.checked && ix < 0) c.v2RandomPool.push(key);
+      if (!chk.checked && ix >= 0) c.v2RandomPool.splice(ix, 1);
+      accompV2UpdatePoolCount();
+    });
+    chk.addEventListener('click', (e) => e.stopPropagation());
+  });
+  list.querySelectorAll('.st2-eng-pick').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-eng');
+      if (!key) return;
+      accompV2SetEngine(key, true);
+    });
+  });
+  accompV2UpdatePoolCount();
+  accompV2UpdateEngineSummary();
+}
+
+function accompV2UpdatePoolCount() {
+  const el = document.getElementById('accomp-v2-pool-count');
+  if (!el) return;
+  const cfg = getAccompConfig();
+  const n = Array.isArray(cfg.v2RandomPool) ? cfg.v2RandomPool.length : 0;
+  el.textContent = '(selection ' + n + (n === 1 ? ' voice)' : ' voices)');
+}
+
+function accompV2UpdateEngineSummary() {
+  const lab = document.getElementById('accomp-v2-engine-label');
+  if (!lab) return;
+  const sel = document.getElementById('accomp-v2-engine');
+  const cfg = getAccompConfig();
+  const key = (cfg && cfg.v2Engine) || (sel && sel.value) || 'waf-strings';
+  let name = key;
+  try {
+    if (sel) {
+      const opt = Array.prototype.find.call(sel.options || [], (o) => o.value === key);
+      if (opt && opt.textContent) name = opt.textContent;
+    }
+  } catch (e) {}
+  lab.textContent = name;
+  lab.title = name;
+}
+
+/** Panel an body hängen + fixed positionieren — sonst clippt overflow:hidden am Modul. */
+function accompV2PositionEnginePanel() {
+  const panel = document.getElementById('accomp-v2-engine-panel');
+  const btn = document.getElementById('accomp-v2-engine-summary');
+  if (!panel || !btn) return;
+  const r = btn.getBoundingClientRect();
+  const width = Math.max(r.width, 280);
+  let left = r.left;
+  let top = r.bottom + 4;
+  const maxH = Math.min(280, Math.max(140, window.innerHeight - top - 12));
+  if (top + 160 > window.innerHeight && r.top > 180) {
+    top = Math.max(8, r.top - maxH - 4);
+  }
+  if (left + width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - width - 8);
+  panel.style.position = 'fixed';
+  panel.style.left = left + 'px';
+  panel.style.top = top + 'px';
+  panel.style.width = width + 'px';
+  panel.style.right = 'auto';
+  panel.style.zIndex = '100050';
+  const list = document.getElementById('accomp-v2-engine-list');
+  if (list) list.style.maxHeight = maxH + 'px';
+}
+
+function accompV2SetEnginePanelOpen(open) {
+  const panel = document.getElementById('accomp-v2-engine-panel');
+  const chev = document.getElementById('accomp-v2-engine-chevron');
+  const btn = document.getElementById('accomp-v2-engine-summary');
+  if (!panel) return;
+  const on = !!open;
+  if (on) {
+    try {
+      if (panel.parentElement !== document.body) document.body.appendChild(panel);
+    } catch (e) {}
+    accompV2PositionEnginePanel();
+    panel.classList.remove('hidden');
+  } else {
+    panel.classList.add('hidden');
+  }
+  if (chev) chev.textContent = on ? '▴' : '▾';
+  if (btn) btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+}
+
+function accompV2SetEngine(eng, refreshList) {
+  const key = eng || 'waf-strings';
+  getAccompConfig().v2Engine = key;
+  const sel = document.getElementById('accomp-v2-engine');
+  if (sel && Array.prototype.some.call(sel.options || [], (o) => o.value === key)) sel.value = key;
+  try {
+    if (key.startsWith('waf-') && typeof loadWafInstrument === 'function' && typeof wafPresets !== 'undefined' && !wafPresets[key]) {
+      loadWafInstrument(key);
+    }
+  } catch (e) {}
+  if (refreshList) {
+    try {
+      const list = document.getElementById('accomp-v2-engine-list');
+      if (list) {
+        list.querySelectorAll('.st2-eng-row').forEach((row) => {
+          const k = row.getAttribute('data-eng');
+          const on = k === key;
+          row.classList.toggle('bg-cyan-500/15', on);
+          const btn = row.querySelector('.st2-eng-pick');
+          if (btn) {
+            btn.classList.toggle('text-cyan-200', on);
+            btn.classList.toggle('font-semibold', on);
+            btn.classList.toggle('text-slate-300', !on);
+          }
+        });
+      }
+    } catch (e) {}
+  }
+  try { accompV2UpdateEngineSummary(); } catch (e) {}
+}
+
+function accompV2SetPoolAll(on) {
+  const cfg = getAccompConfig();
+  const sel = document.getElementById('accomp-v2-engine');
+  const keys = [];
+  if (sel) {
+    Array.prototype.forEach.call(sel.options || [], (o) => {
+      if (o && o.value && o.value !== 'midi-only') keys.push(o.value);
+    });
+  }
+  cfg.v2RandomPool = on ? keys.slice() : [];
+  document.querySelectorAll('#accomp-v2-engine-list .st2-pool-cb').forEach((chk) => {
+    chk.checked = !!on;
+  });
+  accompV2UpdatePoolCount();
+}
+
+/** Voice-random-Pool: nur angehakte St2-Sounds (ohne midi-only). */
+function accompV2RandomEnginePool() {
+  const cfg = getAccompConfig();
+  const sel = document.getElementById('accomp-v2-engine');
+  const available = new Set();
+  if (sel) {
+    Array.prototype.forEach.call(sel.options || [], (o) => {
+      if (o && o.value && o.value !== 'midi-only') available.add(o.value);
+    });
+  }
+  if (Array.isArray(cfg.v2RandomPool) && cfg.v2RandomPool.length) {
+    return cfg.v2RandomPool.filter((k) => available.has(k) || !available.size);
+  }
+  if (Array.isArray(cfg.v2RandomPool) && cfg.v2RandomPool.length === 0) return [];
+  return Array.from(available);
+}
+
+/** Experimentell: zufälligen St2-Sound aus dem angehakten Pool. */
+function accompV2ApplyRandomEngine() {
+  const cfg = getAccompConfig();
+  const pool = accompV2RandomEnginePool();
+  if (!pool.length) return cfg.v2Engine || 'waf-strings';
+  const cur = cfg.v2Engine || pool[0];
+  let candidates = pool.filter((k) => k !== cur);
+  if (!candidates.length) candidates = pool.slice();
+  const pick = candidates[(Math.random() * candidates.length) | 0];
+  try { accompV2SetEngine(pick, true); } catch (e) {
+    cfg.v2Engine = pick;
+  }
+  return pick;
+}
+
 let accompHandles = [];
+
+/** St2 Motion-State (Animationen — getrennt vom Bass-Handle-Pool). */
+let accompV2 = {
+  voices: [],
+  notes: [],
+  prevNotes: [],
+  motionTimer: null,
+  shimmerTimer: null,
+  phase: 0,
+  gen: 0,
+  levelMult: 1
+};
+
+function accompV2BuildNotes(rootPc, chordType, cfg) {
+  const oct = Math.max(1, Math.min(6, parseInt(cfg.v2Octave, 10) || 3));
+  const style = cfg.v2Voicing || 'chord';
+  const pc = ((rootPc % 12) + 12) % 12;
+  let notes;
+  if (style === 'root') {
+    notes = [(oct + 1) * 12 + pc];
+  } else if (style === 'oct') {
+    notes = [(oct + 1) * 12 + pc, (oct + 1) * 12 + pc + 12];
+  } else if (style === 'power') {
+    // Powerchord: Grundton + Quinte + Oktave
+    const r = (oct + 1) * 12 + pc;
+    notes = [r, r + 7, r + 12];
+  } else {
+    try { notes = buildChordMidiNotes(rootPc, chordType || 'Maj', oct, 0, 'close'); } catch (e) { notes = []; }
+    if (!notes || !notes.length) {
+      notes = [(oct + 1) * 12 + pc, (oct + 1) * 12 + pc + 4, (oct + 1) * 12 + pc + 7];
+    }
+  }
+  return (notes || []).map((n) => Math.max(0, Math.min(127, n | 0)));
+}
+
+function midiToHz(n) {
+  return 440 * Math.pow(2, (n - 69) / 12);
+}
+
+function stopAccompV2Motion() {
+  if (accompV2.motionTimer) { try { clearInterval(accompV2.motionTimer); } catch (e) {} accompV2.motionTimer = null; }
+  if (accompV2.shimmerTimer) {
+    try {
+      if (typeof accompV2.shimmerTimer.cancel === 'function') accompV2.shimmerTimer.cancel();
+      else clearInterval(accompV2.shimmerTimer);
+    } catch (e) {}
+    accompV2.shimmerTimer = null;
+  }
+}
+
+function stopAccompVoice2(fadeSec) {
+  stopAccompV2Motion();
+  const fd = fadeSec != null ? fadeSec : Math.max(0.08, accompRelFadeSec());
+  accompV2.voices.forEach((v) => { try { if (v && v.stop) v.stop(fd); } catch (e) {} });
+  accompV2.voices = [];
+  accompV2.gen = 0;
+}
+
+function accompV2ApplyLevel(mult) {
+  accompV2.levelMult = mult;
+  accompV2.voices.forEach((v) => { try { if (v && v.setLevel) v.setLevel(mult); } catch (e) {} });
+}
+
+/** St2-VOL 0–200. Bis 100 % bleibt die alte Velocity-Kurve, darüber Gain bis 2×. */
+function accompV2LevelFromVol(vol, scale) {
+  const v = Math.max(0, Math.min(200, isNaN(vol) ? 0 : vol));
+  const s = scale != null ? scale : 1;
+  const boost = v <= 100 ? 1 : Math.min(2, v / 100);
+  const velGain = Math.min(1, (Math.min(100, v) / 100) * s);
+  const vel = Math.max(1, Math.min(127, Math.round(127 * Math.max(0, velGain))));
+  return { vel, boost };
+}
+
+function accompV2ReadVol() {
+  const raw = parseInt(getAccompConfig().v2Volume, 10);
+  return Math.max(0, Math.min(200, isNaN(raw) ? 70 : raw));
+}
+
+function formatSt2Hpf(hz) {
+  const v = Math.max(0, Math.min(1600, parseInt(hz, 10) || 0));
+  return v > 0 ? (v + 'Hz') : 'off';
+}
+
+function st2LpfHzFromSlider(raw) {
+  const r = Math.max(0, Math.min(100, parseInt(raw, 10) || 0));
+  if (r <= 0) return 0;
+  // Links aus. Die Mitte bleibt ein milder Höhenschnitt, 20 Hz erst ganz rechts.
+  const hz = Math.round(20000 * Math.pow(0.001, Math.pow(r / 100, 2.4)));
+  return Math.max(20, Math.min(19999, hz));
+}
+
+function st2LpfSliderFromHz(hz) {
+  const lf = parseInt(hz, 10) || 0;
+  if (!(lf >= 20 && lf < 20000)) return 0;
+  const ratio = Math.min(1, Math.max(0.001, lf / 20000));
+  const curved = Math.log(ratio) / Math.log(0.001);
+  const t = Math.pow(Math.min(1, Math.max(0, curved)), 1 / 2.4);
+  return Math.max(1, Math.min(100, Math.round(t * 100)));
+}
+
+function formatSt2Lpf(hz) {
+  const lf = parseInt(hz, 10) || 0;
+  if (!(lf > 0 && lf < 19000)) return 'off';
+  return lf >= 1000 ? ((lf / 1000).toFixed(1) + 'k') : (lf + 'Hz');
+}
+
+function syncSt2FilterUi() {
+  const c = getAccompConfig();
+  const hpf = Math.max(0, Math.min(1600, parseInt(c.v2Hpf, 10) || 0));
+  c.v2Hpf = hpf;
+  const hEl = document.getElementById('accomp-v2-hpf');
+  if (hEl) hEl.value = String(hpf);
+  const hLab = document.getElementById('accomp-v2-hpf-val');
+  if (hLab) hLab.textContent = formatSt2Hpf(hpf);
+  const lSlider = st2LpfSliderFromHz(c.v2Lpf);
+  const lEl = document.getElementById('accomp-v2-lpf');
+  if (lEl) lEl.value = String(lSlider);
+  const lLab = document.getElementById('accomp-v2-lpf-val');
+  if (lLab) lLab.textContent = formatSt2Lpf(c.v2Lpf);
+}
+
+/** Kurzer St2-One-Shot (Schimmern / Arp) — gleicher Bus wie Bass-Begleitung. */
+function playAccompV2OneShot(engine, midiNote, durSec, velocity, boost) {
+  if (!audioCtx) try { initAudio(); } catch (e) { return null; }
+  const dur = Math.max(0.08, Math.min(2.5, durSec || 0.4));
+  const vel = Math.max(1, Math.min(127, (velocity | 0) || 1));
+  const note = Math.max(0, Math.min(127, midiNote | 0));
+  if (engine === 'midi-only') {
+    // Auch bei "Nur MIDI-Out" schimmern/arpeggieren: One-Shots über den Begleit-MIDI-Port
+    const c = (typeof getAccompConfig === 'function') ? getAccompConfig() : (state.accompany || {});
+    if (c && c.midiPort && c.midiPort !== 'none' && typeof midiSendNote === 'function') {
+      try { midiSendNote({ port: c.midiPort, ch: Math.max(1, Math.min(16, parseInt(c.v2Ch, 10) || 2)) }, note, vel, Math.max(30, dur * 1000), 0); } catch (e) {}
+    }
+    return null;
+  }
+  if (!audioCtx) return null;
+  const prev = window._accBassActive;
+  const prevBoost = window._st2VolBoost;
+  const prevSt2 = window._st2Active;
+  const dp = schedDelaySec;
+  let h = null;
+  try {
+    window._accBassActive = true;
+    window._st2Active = true;
+    window._st2VolBoost = Math.max(1, Math.min(2, boost || 1));
+    schedDelaySec = 0;
+    h = playNoteByEngine(engine, note, dur + 0.15, vel, true);
+  } finally {
+    window._accBassActive = prev;
+    window._st2Active = prevSt2;
+    window._st2VolBoost = prevBoost;
+    schedDelaySec = dp;
+  }
+  if (h) {
+    accompHandles.push(h);
+    if (accompHandles.length > 48) accompHandles.shift();
+    const tid = setTimeout(() => {
+      try { if (h && h.stop) h.stop(0.12); } catch (e) {}
+      const ix = accompHandles.indexOf(h);
+      if (ix >= 0) accompHandles.splice(ix, 1);
+    }, Math.max(40, dur * 1000));
+    if (accompState && accompState.timers) accompState.timers.push(tid);
+  }
+  // Keyboard: St2 One-Shot (rot)
+  try {
+    if (typeof highlightAccompKeyboardNotes === 'function') {
+      highlightAccompKeyboardNotes([midiNote], Math.max(80, dur * 1000), 'st2');
+    }
+  } catch (e) {}
+  return h;
+}
+
+/**
+ * St2-Bett-Note mit setLevel (für Schwellen) — WAF/SF2 auf eigenen Level-Gain,
+ * stop() nur soft-fade.
+ */
+function playAccompV2ModNote(engine, midiNote, durationSec, velocity, startLevel) {
+  if (!audioCtx) try { initAudio(); } catch (e) { return null; }
+  if (!audioCtx || engine === 'midi-only') return null;
+  try {
+    if (engine && engine.startsWith('waf-') && typeof loadWafInstrument === 'function' && typeof wafPresets !== 'undefined' && !wafPresets[engine]) {
+      loadWafInstrument(engine);
+    }
+  } catch (e) {}
+  const when = audioCtx.currentTime + (typeof schedDelaySec === 'number' ? Math.max(0, schedDelaySec) : 0);
+  const levelGain = audioCtx.createGain();
+  const outGain = audioCtx.createGain();
+  const st2Boost = (typeof window._st2VolBoost === 'number' && window._st2VolBoost > 1) ? Math.min(2, window._st2VolBoost) : 1;
+  const peak = Math.max(0.0001, (Math.max(1, velocity) / 127) * (state.masterVolume || 0.85) * 0.55 * st2Boost);
+  let levelMult = Math.max(0.05, Math.min(1.35, startLevel != null ? startLevel : 1));
+  const atk = 0.03;
+  outGain.gain.setValueAtTime(0.0001, when);
+  outGain.gain.linearRampToValueAtTime(1, when + atk);
+  levelGain.gain.setValueAtTime(Math.max(0.0001, peak * levelMult), when);
+  try {
+    outGain.connect(levelGain);
+    const bus = (typeof ensureSt2FilterBus === 'function' && ensureSt2FilterBus())
+      || ((typeof bassAccBus !== 'undefined' && bassAccBus) ? bassAccBus : destBus(true));
+    levelGain.connect(bus);
+  } catch (e) {
+    try { levelGain.connect(destBus(false)); } catch (e2) {}
+  }
+  const dur = Math.max(0.2, durationSec || 1);
+  const wafVol = Math.max(0.12, Math.min(1, (Math.max(1, velocity) / 127)));
+  let env = null;
+  try {
+    if (engine && engine.startsWith('sf2:')) {
+      env = playSf2Note(parseInt(engine.split(':')[1], 10), midiNote, dur, velocity, when, true);
+    } else if (engine && engine.startsWith('waf-') && wafPlayer && wafPresets[engine]) {
+      env = wafPlayer.queueWaveTable(audioCtx, outGain, wafPresets[engine], when, midiNote, dur, wafVol);
+    } else {
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(midiToHz(midiNote), when);
+      g.gain.setValueAtTime(0.35, when);
+      osc.connect(g);
+      g.connect(outGain);
+      osc.start(when);
+      osc.stop(when + dur + 0.02);
+      env = { cancel() { try { osc.stop(); } catch (e) {} } };
+    }
+  } catch (e) {}
+  return {
+    note: midiNote | 0,
+    setLevel(mult, rampSec) {
+      levelMult = Math.max(0, Math.min(1.35, mult));
+      const ramp = Math.max(0.04, rampSec != null ? rampSec : 0.08);
+      try {
+        const t = audioCtx.currentTime;
+        levelGain.gain.cancelScheduledValues(t);
+        levelGain.gain.setValueAtTime(Math.max(0.0001, levelGain.gain.value || peak * levelMult), t);
+        levelGain.gain.linearRampToValueAtTime(Math.max(0.0001, peak * levelMult), t + ramp);
+      } catch (e) {}
+    },
+    stop(fadeSec) {
+      const fd = Math.max(0.08, fadeSec != null ? fadeSec : 0.2);
+      try {
+        const t = audioCtx.currentTime;
+        outGain.gain.cancelScheduledValues(t);
+        outGain.gain.setValueAtTime(Math.max(outGain.gain.value, 0.0001), t);
+        outGain.gain.linearRampToValueAtTime(0.0001, t + fd);
+      } catch (e) {}
+      setTimeout(() => {
+        try { if (env && typeof env.cancel === 'function') env.cancel(); } catch (e) {}
+        try { outGain.disconnect(); } catch (e) {}
+        try { levelGain.disconnect(); } catch (e) {}
+      }, fd * 1000 + 80);
+    }
+  };
+}
+
+/** Glissando-Brücke (weiches Portamento zwischen Akkorden). */
+function playAccompV2GlissTone(fromMidi, toMidi, durSec, velocity) {
+  if (!audioCtx || fromMidi == null || toMidi == null || fromMidi === toMidi) return;
+  try {
+    const t0 = audioCtx.currentTime;
+    const dur = Math.max(0.4, Math.min(1.8, durSec || 0.9));
+    const f0 = Math.max(45, midiToHz(fromMidi));
+    const f1 = Math.max(45, midiToHz(toMidi));
+    const steps = 40;
+    const curve = new Float32Array(steps);
+    for (let i = 0; i < steps; i++) {
+      const x = i / (steps - 1);
+      const e = x * x * (3 - 2 * x);
+      curve[i] = f0 * Math.pow(f1 / f0, e);
+    }
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    const flt = audioCtx.createBiquadFilter();
+    osc.type = 'triangle';
+    osc.frequency.setValueCurveAtTime(curve, t0, dur);
+    flt.type = 'lowpass';
+    flt.frequency.setValueAtTime(2200, t0);
+    const st2Boost = (typeof window._st2VolBoost === 'number' && window._st2VolBoost > 1) ? Math.min(2, window._st2VolBoost) : 1;
+    const peak = Math.max(0.0001, (Math.max(1, velocity) / 127) * (state.masterVolume || 0.85) * 0.35 * st2Boost);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(peak, t0 + dur * 0.2);
+    g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(flt);
+    flt.connect(g);
+    const prev = window._accBassActive;
+    try {
+      window._accBassActive = true;
+      g.connect(destBus(true));
+    } finally {
+      window._accBassActive = prev;
+    }
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.03);
+  } catch (e) {}
+}
+
+function startAccompV2Motion(gen, beatMs) {
+  stopAccompV2Motion();
+  const cfg = getAccompConfig();
+  const motion = cfg.v2Motion || 'hold';
+  const beat = Math.max(200, beatMs || 500);
+  const eng = cfg.v2Engine || 'waf-strings';
+
+  if (motion === 'off') {
+    accompV2ApplyLevel(1);
+    return;
+  }
+  if (motion === 'hold' || motion === 'glissando') {
+    accompV2ApplyLevel(1);
+    return;
+  }
+  if (motion === 'schwellen') {
+    accompV2.phase = 0;
+    accompV2ApplyLevel(0.4);
+    const periodMs = beat * 4;
+    accompV2.motionTimer = setInterval(() => {
+      if (!accompState || accompState.gen !== gen || !getAccompConfig().v2Enabled) return;
+      if (!accompV2.voices.length) return;
+      accompV2.phase += (70 / periodMs) * Math.PI * 2;
+      const wave = 0.5 + 0.5 * Math.sin(accompV2.phase);
+      accompV2ApplyLevel(0.4 + 0.6 * wave);
+    }, 70);
+    return;
+  }
+  if (motion === 'puls') {
+    // Weiches Atmen im Takt: level ebbt pro Beat zwischen ~35% und 100%
+    accompV2.phase = 0;
+    const periodMs = Math.max(240, beat);
+    accompV2.motionTimer = setInterval(() => {
+      if (!accompState || accompState.gen !== gen || !getAccompConfig().v2Enabled) return;
+      if (!accompV2.voices.length) return;
+      accompV2.phase += (50 / periodMs) * Math.PI * 2;
+      const wave = 0.5 + 0.5 * Math.sin(accompV2.phase - Math.PI / 2);
+      accompV2ApplyLevel(0.35 + 0.65 * wave);
+    }, 50);
+    return;
+  }
+  if (motion === 'tremolo') {
+    // Schnelles Lautstärke-Zittern (klassisches Tremolo, ~11 Hz)
+    accompV2.phase = 0;
+    accompV2.motionTimer = setInterval(() => {
+      if (!accompState || accompState.gen !== gen || !getAccompConfig().v2Enabled) return;
+      if (!accompV2.voices.length) return;
+      accompV2.phase += (55 / 90) * Math.PI * 2;
+      accompV2ApplyLevel(0.68 + 0.32 * Math.sin(accompV2.phase));
+    }, 55);
+    return;
+  }
+  if (motion === 'wellen') {
+    // Welle über die Akkordtöne: jede Stimme wird nacheinander hervorgehoben
+    let wi = -1;
+    const wave = () => {
+      if (!accompState || accompState.gen !== gen || !getAccompConfig().v2Enabled) return;
+      const vs = accompV2.voices;
+      if (!vs.length) return;
+      wi = vs.length > 1 ? (wi + 1) % vs.length : 0;
+      vs.forEach((v, i) => { try { if (v && v.setLevel) v.setLevel(i === wi ? 1 : 0.22, 0.12); } catch (e) {} });
+    };
+    const stepMs = Math.max(140, beat / 2);
+    accompV2.motionTimer = setInterval(wave, stepMs);
+    wave();
+    return;
+  }
+  if (motion === 'sparkle') {
+    // Funkeln: sparsame, zufällige Glissando-Höhepunkte (teils +1 Oktave) über dem leisen Bett
+    accompV2ApplyLevel(0.18);
+    const fire = () => {
+      if (!accompState || accompState.gen !== gen || !getAccompConfig().v2Enabled) return;
+      if (Math.random() < 0.3) return;
+      const notes = accompV2.notes;
+      if (!notes || !notes.length) return;
+      const n = Math.min(127, notes[(Math.random() * notes.length) | 0] + (Math.random() < 0.4 ? 12 : 0));
+      const lv = accompV2LevelFromVol(accompV2ReadVol(), 0.5 + Math.random() * 0.5);
+      try { playAccompV2OneShot(eng, n, 0.35, lv.vel, lv.boost); } catch (e) {}
+    };
+    try {
+      accompV2.shimmerTimer = startAudioClockLoop(() => Math.max(0.05, beat * 2 / 1000), () => fire());
+    } catch (e) {
+      accompV2.shimmerTimer = setInterval(fire, beat * 2);
+    }
+    return;
+  }
+  if (motion === 'schimmern') {
+    accompV2ApplyLevel(0.28);
+    const fire = () => {
+      if (!accompState || accompState.gen !== gen || !getAccompConfig().v2Enabled) return;
+      const notes = accompV2.notes;
+      if (!notes || !notes.length) return;
+      const n = notes[(Math.random() * notes.length) | 0];
+      const pct = 0.7 + Math.random() * 0.4;
+      const lv = accompV2LevelFromVol(accompV2ReadVol(), pct);
+      try { playAccompV2OneShot(eng, n, 0.5, lv.vel, lv.boost); } catch (e) {}
+    };
+    try {
+      accompV2.shimmerTimer = startAudioClockLoop(() => Math.max(0.05, beat / 1000), () => fire());
+    } catch (e) {
+      accompV2.shimmerTimer = setInterval(fire, beat);
+    }
+    return;
+  }
+  if (motion === 'arpwave' || motion === 'arpupdown') {
+    accompV2ApplyLevel(0.2);
+    let idx = 0;
+    let dir = 1;
+    let phase = 0;
+    const fire = () => {
+      if (!accompState || accompState.gen !== gen || !getAccompConfig().v2Enabled) return;
+      const raw = (accompV2.notes || []).slice().sort((a, b) => a - b);
+      if (!raw.length) return;
+      let n;
+      if (motion === 'arpwave') {
+        phase += 0.55;
+        const w = 0.5 + 0.5 * Math.sin(phase);
+        n = raw[Math.min(raw.length - 1, Math.floor(w * raw.length))];
+      } else {
+        n = raw[Math.max(0, Math.min(raw.length - 1, idx))];
+        if (raw.length > 1) {
+          if (idx >= raw.length - 1) dir = -1;
+          else if (idx <= 0) dir = 1;
+          idx += dir;
+        }
+      }
+      const lv = accompV2LevelFromVol(accompV2ReadVol(), 1.15 / 1.27);
+      const noteDur = Math.max(0.12, (beat / 1000) * (motion === 'arpupdown' ? 0.45 : 0.7));
+      try { playAccompV2OneShot(eng, n, noteDur, lv.vel, lv.boost); } catch (e) {}
+    };
+    const stepMs = motion === 'arpupdown' ? Math.max(70, beat / 2) : Math.max(90, beat / 2);
+    try {
+      accompV2.shimmerTimer = startAudioClockLoop(() => Math.max(0.04, stepMs / 1000), () => fire());
+    } catch (e) {
+      accompV2.shimmerTimer = setInterval(fire, stepMs);
+    }
+    return;
+  }
+  accompV2ApplyLevel(1);
+}
+
+// 2. Begleitstimme: Akkord-Bett + optionale Animation (Hold-Pfad unverändert spielbar)
+function playAccompVoice2(rootPc, chordType, durSec, gen) {
+  const cfg = getAccompConfig();
+  if (!cfg.v2Enabled) return;
+  if (!accompState || accompState.gen !== gen) return;
+  if (cfg.v2VoiceRandom) {
+    try { accompV2ApplyRandomEngine(); } catch (e) {}
+  }
+  const motion = cfg.v2Motion || 'hold';
+  const vol = Math.max(0, Math.min(200, parseInt(cfg.v2Volume, 10) || 0));
+  if (vol <= 0) return;
+  const st2Lv = accompV2LevelFromVol(vol, 1);
+  const vel = st2Lv.vel;
+  const st2Boost = st2Lv.boost;
+  const engine = cfg.v2Engine || 'waf-strings';
+  const notes = accompV2BuildNotes(rootPc, chordType, cfg);
+  if (!notes.length) return;
+  const bpm = Math.max(40, Math.min(240, state.bpm || 116));
+  const rate = Math.max(0.25, Math.min(8, parseFloat(cfg.rate) || 1));
+  const beatMs = (60000 / bpm) * rate;
+
+  const prevSt2Boost = window._st2VolBoost;
+  const prevSt2On = window._st2Active;
+  try {
+  window._st2VolBoost = st2Boost;
+  window._st2Active = true;
+  if (motion === 'glissando' && accompV2.prevNotes && accompV2.prevNotes.length) {
+    const oldN = accompV2.prevNotes.slice();
+    const pairs = Math.min(oldN.length, notes.length);
+    const gVel = Math.max(1, Math.min(100, Math.round(vel * 0.7)));
+    for (let i = 0; i < pairs; i++) {
+      try { playAccompV2GlissTone(oldN[i], notes[i], 0.95, gVel); } catch (e) {}
+    }
+  }
+  accompV2.prevNotes = notes.slice();
+
+  const relSec = accompRelFadeSec();
+  // Hold/Glissando/Aus: Bett klingt etwas über die Pad-Dauer hinaus nach
+  const sustainBoost = (motion === 'hold' || motion === 'glissando' || motion === 'off') ? 1.5 : 0;
+  const playDur = Math.max(0.3, durSec + relSec + 0.1 + sustainBoost);
+  // Keyboard: St2-Bett (rot)
+  try {
+    if (typeof highlightAccompKeyboardNotes === 'function') {
+      highlightAccompKeyboardNotes(notes, Math.max(200, Math.min(12000, (durSec + sustainBoost) * 1000)), 'st2');
+    }
+  } catch (e) {}
+
+  const MOD_MOTIONS = ['schwellen', 'schimmern', 'sparkle', 'arpwave', 'arpupdown', 'puls', 'tremolo', 'wellen'];
+  const needsMod = MOD_MOTIONS.includes(motion);
+  const bedLevel = ({ schwellen: 0.4, schimmern: 0.5, sparkle: 0.25, arpwave: 0.2, arpupdown: 0.2, puls: 0.85, tremolo: 0.7, wellen: 0.3 })[motion] || 1;
+  const bedVel = needsMod ? Math.max(1, Math.round(vel * Math.max(0.35, bedLevel))) : Math.max(1, vel - 8);
+
+  stopAccompV2Motion();
+  accompV2.voices = [];
+  accompV2.notes = notes.slice();
+  accompV2.gen = gen;
+  accompV2.levelMult = bedLevel;
+
+  const accMo = (cfg.midiPort && cfg.midiPort !== 'none') ?
+    { port: cfg.midiPort, ch: Math.max(1, Math.min(16, parseInt(cfg.v2Ch, 10) || 2)) } : null;
+
+  notes.forEach((n0, i) => {
+    if (!accompState || accompState.gen !== gen) return;
+    const n = Math.max(0, Math.min(127, n0 | 0));
+    const delaySec = i * 0.018;
+    if (accMo && typeof midiSendNote === 'function') {
+      try { midiSendNote(accMo, n, Math.max(1, vel - 10), Math.max(30, (durSec + sustainBoost) * 1000), delaySec * 1000); } catch (e) {}
+    }
+    if (engine === 'midi-only') return;
+    try {
+      const prev = window._accBassActive;
+      const dp = schedDelaySec;
+      let h = null;
+      try {
+        window._accBassActive = true;
+        schedDelaySec = delaySec;
+        if (needsMod) {
+          h = playAccompV2ModNote(engine, n, playDur, bedVel, bedLevel);
+        } else {
+          h = playNoteByEngine(engine, n, playDur, bedVel, true);
+        }
+      } finally {
+        window._accBassActive = prev;
+        schedDelaySec = dp;
+      }
+      if (h) {
+        if (needsMod) {
+          accompV2.voices.push(h);
+          try { if (h.setLevel) h.setLevel(bedLevel); } catch (e) {}
+        }
+        accompHandles.push(h);
+        if (accompHandles.length > 40) accompHandles.shift();
+        const tid = setTimeout(() => {
+          try { if (h && typeof h.stop === 'function') h.stop(relSec); } catch (e) {}
+          const ix = accompHandles.indexOf(h);
+          if (ix >= 0) accompHandles.splice(ix, 1);
+          const vx = accompV2.voices.indexOf(h);
+          if (vx >= 0) accompV2.voices.splice(vx, 1);
+        }, Math.max(0, (durSec + sustainBoost) * 1000));
+        if (accompState && accompState.timers) accompState.timers.push(tid);
+      }
+    } catch (e) {}
+  });
+  } finally {
+    window._st2VolBoost = prevSt2Boost;
+    window._st2Active = prevSt2On;
+  }
+
+  const mid = setTimeout(() => {
+    if (!accompState || accompState.gen !== gen) return;
+    startAccompV2Motion(gen, beatMs);
+  }, 40);
+  if (accompState && accompState.timers) accompState.timers.push(mid);
+}
 
 function accompRelFadeSec() {
   const cfg = (typeof getAccompConfig === 'function') ? getAccompConfig() : (state.accompany || {});
@@ -1490,6 +2421,14 @@ function stopAccompHandles(fadeSec) {
 
 function stopAccompany() {
   stopAccompHandles();
+  try { stopAccompV2Motion(); } catch (e) {}
+  accompV2.voices = [];
+  // Begleit-Highlights vom Keyboard nehmen
+  try {
+    document.querySelectorAll('.kb-acc-bass, .kb-acc-st2').forEach((el) => {
+      el.classList.remove('kb-acc-bass', 'kb-acc-st2');
+    });
+  } catch (e) {}
   if (accompState) {
     if (accompState.scheduler && typeof accompState.scheduler.cancel === 'function') accompState.scheduler.cancel();
     if (accompState.timers) {
@@ -1586,14 +2525,27 @@ function startAccompany(rootPc, opts) {
       // MIDI Note-Off am Body-Ende (Release ist intern Audio)
       try { midiSendNote(accMo, n, vel, Math.max(30, bodyDur * 1000), accDelayMs); } catch (e) {}
     }
+    const startDelaySec = (humWhen != null && audioCtx && isFinite(humWhen))
+      ? Math.max(0, humWhen - audioCtx.currentTime)
+      : (humDelayMs / 1000);
+    // Keyboard: Bass-Stimme 1 (braun)
+    try {
+      const hiMs = Math.max(80, Math.min(4000, bodyDur * 1000));
+      const showHi = () => {
+        if (typeof highlightAccompKeyboardNotes === 'function') {
+          highlightAccompKeyboardNotes([n], hiMs, 'bass');
+        }
+      };
+      if (startDelaySec > 0.02) {
+        const hid = setTimeout(showHi, startDelaySec * 1000);
+        timers.push(hid);
+      } else showHi();
+    } catch (e) {}
     try {
       if (engine !== 'midi-only') {
         const accPrev = window._accBassActive;
         const delayPrev = schedDelaySec;
         let h = null;
-        const startDelaySec = (humWhen != null && audioCtx && isFinite(humWhen))
-          ? Math.max(0, humWhen - audioCtx.currentTime)
-          : (humDelayMs / 1000);
         try {
           window._accBassActive = true;
           schedDelaySec = startDelaySec;
@@ -1629,7 +2581,11 @@ function startAccompany(rootPc, opts) {
   const continuous = cfg.length === 'hold' && !(opts.holdMs > 0);
   const noteLenPct = Math.max(5, Math.min(150, parseInt(cfg.noteLen, 10) || 82)) / 100;
   const noteDur = Math.max(0.08, (beatMs / 1000) * noteLenPct);
-  accompState = { timers, intervals, rootPc, source: src, gen, rootNote, scheduler: null };
+  accompState = { timers, intervals, rootPc, chordType: opts.chordType || 'Maj', source: src, gen, rootNote, scheduler: null };
+  // 2. Stimme (Akkord-Bett) gemeinsam mit dem Bass starten
+  if (cfg.v2Enabled) {
+    try { playAccompVoice2(rootPc, opts.chordType, Math.max(0.4, totalMs / 1000), gen); } catch (e) {}
+  }
   if (mode === 'root') {
     playBassNote(rootNote, Math.max(0.2, noteDur), null, true);
     const st = document.getElementById('accomp-status');
@@ -1696,7 +2652,7 @@ function startAccompany(rootPc, opts) {
   const st = document.getElementById('accomp-status');
   if (st) {
     const name = NOTE_NAMES[((rootPc % 12) + 12) % 12];
-    st.textContent = 'Bass ' + name + (mode === 'pattern' ? ' · ' + (cfg.pattern || '') : '') + (continuous ? ' · Hold' : '');
+    st.textContent = 'Bass ' + name + (mode === 'pattern' ? ' · ' + (cfg.pattern || '') : '') + (continuous ? ' · Hold' : '') + (cfg.v2Enabled ? ' + St2' : '');
   }
 }
 const DRUM_LANES = [
@@ -2994,8 +3950,9 @@ function scheduleDrumStep(step, when) {
       t += dur * Math.min(0.92, swingPct * 1.2);
     }
     if (hum > 0) {
-      t += dur * hum * 0.65 * humTimeScale * (Math.random() * 2 - 1);
-      if ((s % 2) === 1) t += dur * hum * 0.12;
+      // Timing-Humanize auf 20% reduziert (0.65 -> 0.13, Bias 0.12 -> 0.024) zugunsten mehrer Velocity-Variation
+      t += dur * hum * 0.13 * humTimeScale * (Math.random() * 2 - 1);
+      if ((s % 2) === 1) t += dur * hum * 0.024;
     }
     if (audioCtx && t < audioCtx.currentTime) t = audioCtx.currentTime;
   }
@@ -3008,11 +3965,13 @@ function scheduleDrumStep(step, when) {
     if (chance < 1 && Math.random() > chance) return;
     let vel = velForCell(cell);
     if (hum > 0) {
-      vel = Math.max(15, Math.min(127, Math.round(vel * (1 + (Math.random() * 2 - 1) * hum * 1.4 - ((s % 4) !== 0 ? hum * 0.15 : 0)))));
+      // Velocity-Humanize deutlich staerker (1.4 -> 2.4)
+      vel = Math.max(15, Math.min(127, Math.round(vel * (1 + (Math.random() * 2 - 1) * hum * 2.4 - ((s % 4) !== 0 ? hum * 0.15 : 0)))));
     }
     let tLane = t;
     if (tLane != null && isFinite(tLane) && hum > 0) {
-      tLane += (Math.random() * 2 - 1) * hum * (synced ? 0.012 : 0.03);
+      // Pro-Lane-Timing-Jitter ebenfalls auf 20% reduziert
+      tLane += (Math.random() * 2 - 1) * hum * (synced ? 0.0024 : 0.006);
     }
     playDrumSound(l.id, vel, cfg.kit, tLane);
   });
@@ -7420,6 +8379,8 @@ function ensureMixerNodes() {
       };
     }
     try { startMixMeters(); } catch (e) {}
+    try { if (typeof ensureSt2FilterBus === 'function') ensureSt2FilterBus(); } catch (e) {}
+    try { if (typeof applySt2Filters === 'function') applySt2Filters(); } catch (e) {}
   } catch (e) { console.warn('mixer nodes', e); }
   return mixNodes;
 }

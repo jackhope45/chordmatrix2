@@ -3523,6 +3523,7 @@ function populateDropdowns() {
   refreshKbMidiSelect();
   try { populateInstrumentSelects(); } catch (e) {}
   try { populateAccompEngineSelect(); } catch (e) {}
+  try { if (typeof accompV2UpdatePoolCount === 'function') accompV2UpdatePoolCount(); } catch (e) {}
   ['pad-edit-root', 'clip-edit-root'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -3973,6 +3974,30 @@ function syncAccompUi() {
   cb('accomp-src-pads', c.srcPads);
   cb('accomp-src-kb', c.srcKb);
   cb('accomp-src-midi', c.srcMidi);
+  // 2. Stimme: UI auf gespeicherte Konfiguration setzen
+  const v2btn = document.getElementById('btn-accomp-v2');
+  if (v2btn) {
+    const lab2 = document.getElementById('btn-accomp-v2-label');
+    const led2 = document.getElementById('led-accomp-v2');
+    if (lab2) lab2.textContent = c.v2Enabled ? 'STIMME 2: AN' : 'STIMME 2: AUS';
+    if (led2) led2.className = 'w-2 h-2 rounded-full ' + (c.v2Enabled ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-slate-500');
+    v2btn.className = 'px-2 py-0.5 rounded-lg border font-mono text-[11px] font-bold transition flex items-center gap-1.5 shrink-0 ' +
+      (c.v2Enabled ? 'bg-emerald-500/25 text-emerald-200 border-emerald-500/50' : 'bg-slate-800 text-slate-300 border-slate-700');
+  }
+  set('accomp-v2-vol', c.v2Volume != null ? c.v2Volume : 70);
+  txt('accomp-v2-vol-val', (c.v2Volume != null ? c.v2Volume : 70) + '%');
+  try { syncSt2FilterUi(); } catch (e) {}
+  try { if (audioCtx && typeof applySt2Filters === 'function') applySt2Filters(); } catch (e) {}
+  const vr = document.getElementById('accomp-v2-voice-random');
+  if (vr) vr.checked = !!c.v2VoiceRandom;
+  set('accomp-v2-oct', c.v2Octave != null ? c.v2Octave : 3);
+  set('accomp-v2-voicing', c.v2Voicing || 'chord');
+  set('accomp-v2-motion', c.v2Motion || 'hold');
+  const v2chRest = document.getElementById('accomp-v2-ch');
+  if (v2chRest) {
+    if (!v2chRest.options.length && typeof midiChOptionsHtml === 'function') v2chRest.innerHTML = midiChOptionsHtml(c.v2Ch != null ? c.v2Ch : 2);
+    v2chRest.value = String(c.v2Ch != null ? c.v2Ch : 2);
+  }
   try { refreshAccompMidiSelect(); } catch (e) {}
   try { populateAccompEngineSelect(); } catch (e) {}
   try { syncDrumUi(); } catch (e) {}

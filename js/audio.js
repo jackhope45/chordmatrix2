@@ -923,12 +923,16 @@ function playWafDrumHit(kit, midiNote, durationSec, velocity) {
   }
   const when = audioCtx.currentTime + (typeof schedDelaySec === 'number' ? schedDelaySec : 0);
   // Über drumBus → Mixer-Strip „Drums“ (Vol/EQ/Pan/Hall); Master sitzt dahinter
-  const vol = (velocity / 127) * 0.9;
+  const vol = (velocity / 127) * 0.9 * st2VolBoost();
   const outGain = audioCtx.createGain();
   outGain.gain.setValueAtTime(Math.max(0.0001, vol), when);
-  const drumDest = (typeof drumBus !== 'undefined' && drumBus)
+  let drumDest = (typeof drumBus !== 'undefined' && drumBus)
     ? drumBus
     : ((typeof drumBusGain === 'function') ? drumBusGain() : destBus(false));
+  if (window._st2Active) {
+    const st2Bus = ensureSt2FilterBus();
+    if (st2Bus) drumDest = st2Bus;
+  }
   outGain.connect(drumDest);
   const dur = Math.max(0.45, durationSec || 1.35);
   const env = wafPlayer.queueWaveTable(audioCtx, outGain, preset, when, n, dur, 1);
@@ -1076,9 +1080,68 @@ function preloadWafInstruments() {
 }
 let _audioRoute = 'inst';
 
+let st2FilterIn = null;
+let st2HpfNode = null;
+let st2LpfNode = null;
+let st2FilterDest = null;
+let st2FilterCtx = null;
+
+/** St2-Insert vor dem Bass-Acc-Bus: Lowcut (HPF) → Hicut (LPF) → bassAccBus. */
+function ensureSt2FilterBus() {
+  if (!audioCtx || !bassAccBus) return null;
+  if (!st2FilterIn || st2FilterCtx !== audioCtx) {
+    st2FilterIn = audioCtx.createGain();
+    st2FilterIn.gain.value = 1;
+    st2HpfNode = audioCtx.createBiquadFilter();
+    st2HpfNode.type = 'highpass';
+    st2HpfNode.Q.value = 0.707;
+    st2HpfNode.frequency.value = 20;
+    st2LpfNode = audioCtx.createBiquadFilter();
+    st2LpfNode.type = 'lowpass';
+    st2LpfNode.Q.value = 0.707;
+    st2LpfNode.frequency.value = 20000;
+    st2FilterIn.connect(st2HpfNode);
+    st2HpfNode.connect(st2LpfNode);
+    st2FilterDest = null;
+    st2FilterCtx = audioCtx;
+  }
+  if (st2FilterDest !== bassAccBus) {
+    try { st2LpfNode.disconnect(); } catch (e) {}
+    st2LpfNode.connect(bassAccBus);
+    st2FilterDest = bassAccBus;
+  }
+  return st2FilterIn;
+}
+
+function applySt2Filters() {
+  if (!ensureSt2FilterBus()) return null;
+  const cfg = (typeof getAccompConfig === 'function') ? getAccompConfig() : ((typeof state !== 'undefined' && state.accompany) || {});
+  let hpf = parseInt(cfg.v2Hpf, 10);
+  if (!isFinite(hpf)) hpf = 0;
+  hpf = Math.max(0, Math.min(1600, hpf));
+  let lpf = parseInt(cfg.v2Lpf, 10);
+  if (!isFinite(lpf)) lpf = 0;
+  const hpfHz = hpf > 0 ? hpf : 20;
+  // 0 = aus (links). 20 Hz nur am rechten Anschlag.
+  const lpfHz = (lpf > 0 && lpf < 20000) ? lpf : 20000;
+  const t = audioCtx.currentTime;
+  try {
+    st2HpfNode.frequency.setTargetAtTime(hpfHz, t, 0.02);
+    st2LpfNode.frequency.setTargetAtTime(lpfHz, t, 0.02);
+  } catch (e) {
+    st2HpfNode.frequency.value = hpfHz;
+    st2LpfNode.frequency.value = lpfHz;
+  }
+  return { hpf: hpfHz, lpf: lpfHz };
+}
+
 function destBus(isBass) {
   // MIDI-Player Ch10 / explizite Drum-Route → Mixer „Drums“
-  if (drumBus && (_audioRoute === 'drum' || window.__midiPlayerDrumRoute)) return drumBus;
+  if (drumBus && (_audioRoute === 'drum' || window.__midiPlayerDrumRoute) && !window._st2Active) return drumBus;
+  if (window._st2Active) {
+    const st2Bus = ensureSt2FilterBus();
+    if (st2Bus) return st2Bus;
+  }
   if (isBass && bassAccBus && typeof window._accBassActive !== 'undefined' && window._accBassActive) return bassAccBus;
   if (isBass && bassBus) return bassBus;
   // Only explicit pad-matrix routing → Pads bus; Sequencer/Keyboard always Inst
@@ -1086,12 +1149,17 @@ function destBus(isBass) {
   return instBus || masterGain;
 }
 
+function st2VolBoost() {
+  const b = (typeof window !== 'undefined') ? window._st2VolBoost : 1;
+  return (typeof b === 'number' && b > 1 && isFinite(b)) ? Math.min(2, b) : 1;
+}
+
 function playSynthNote(midiNote, durationSec = 0.6, velocity = 100, isBass = false) {
   if (!audioCtx || audioCtx.state !== 'running') initAudio();
   const freq = 440 * Math.pow(2, (midiNote - 69) / 12);
   const now = audioCtx.currentTime + schedDelaySec;
   const velNorm = velocity / 127;
-  const peakGain = (state.masterVolume * 0.18) * velNorm;
+  const peakGain = (state.masterVolume * 0.18) * velNorm * st2VolBoost();
   const osc1 = audioCtx.createOscillator();
   const osc2 = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
@@ -1150,7 +1218,7 @@ function playWafNote(presetKey, midiNote, durationSec = 1.0, velocity = 100, for
     return playSynthNote(midiNote, durationSec, velocity, isBass);
   }
   const when = audioCtx.currentTime + schedDelaySec;
-  const vol = (velocity / 127) * state.masterVolume * 0.55;
+  const vol = (velocity / 127) * state.masterVolume * 0.55 * st2VolBoost();
   // Ausklang-Handle: eigene Gain-Stufe, damit stop(fadeSec) sanft über REL ausklingen kann
   const outGain = audioCtx.createGain();
   // MIDI-Player-Scheduling: kein Attack-Automation-Overhead (viele parallele Notes)
@@ -1388,7 +1456,7 @@ function playSf2Note(presetIdx, midiNote, durationSec = 1.0, velocity = 100, whe
     src.playbackRate.value = rate;
     const naturalDur = (z.end - z.start) / 44100 / rate;
     const g = audioCtx.createGain();
-    const peak = vel * (state.masterVolume || 0.85) * 0.9 * Math.pow(10, -(z.atten * 0.4) / 20);
+    const peak = vel * (state.masterVolume || 0.85) * 0.9 * Math.pow(10, -(z.atten * 0.4) / 20) * st2VolBoost();
     const playDur = z.looped ? durationSec : Math.min(durationSec, naturalDur);
     const endT = t + playDur;
     const atk = noteAttackSec();
@@ -2435,6 +2503,43 @@ function highlightKeyboardNotes(midiNotes, durationMs = 400, colorRoot = null) {
     setTimeout(() => {
       for (let i = 0; i < lit.length; i++) {
         try { lit[i].classList.remove('chord-degree', 'chord-root', 'piano-key-pressed'); } catch (e) {}
+      }
+    }, clearMs);
+  } catch (e) {}
+}
+
+/**
+ * Begleit-Highlights auf dem Studio-Keyboard.
+ * layer: 'bass' (braun, Stimme 1) | 'st2' (rot, Stimme 2)
+ * Eigenes Layer — berührt Akkord-/Pad-Highlights nicht.
+ */
+function highlightAccompKeyboardNotes(midiNotes, durationMs, layer) {
+  try {
+    if (state && state.animationsEnabled === false) return;
+    const container = document.getElementById('studio-keyboard-container');
+    if (!container || !midiNotes || !midiNotes.length) return;
+    const cls = (layer === 'st2') ? 'kb-acc-st2' : 'kb-acc-bass';
+    const notes = [];
+    const seen = new Set();
+    for (let i = 0; i < midiNotes.length; i++) {
+      const m = Math.round(Number(midiNotes[i]));
+      if (m < 0 || m > 127 || seen.has(m)) continue;
+      seen.add(m);
+      notes.push(m);
+    }
+    if (!notes.length) return;
+    const lit = [];
+    for (let i = 0; i < notes.length; i++) {
+      const key = container.querySelector('[data-midi="' + notes[i] + '"]');
+      if (!key) continue;
+      key.classList.add(cls);
+      lit.push(key);
+    }
+    if (!lit.length) return;
+    const clearMs = Math.max(60, durationMs | 0);
+    setTimeout(() => {
+      for (let i = 0; i < lit.length; i++) {
+        try { lit[i].classList.remove(cls); } catch (e) {}
       }
     }, clearMs);
   } catch (e) {}

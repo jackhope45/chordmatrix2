@@ -217,6 +217,26 @@ input[type="range"]::-webkit-slider-thumb:hover {
   box-shadow: inset 0 -3px 1px rgba(254, 243, 199, 0.7), 0 0 14px rgba(251, 191, 36, 0.6) !important;
 }
 
+/* Bass-Begleitung Stimme 1 (braun) */
+.piano-key-white.kb-acc-bass {
+  background: linear-gradient(180deg, #f5e6d3 0%, #c4a574 48%, #8b6914 100%) !important;
+  box-shadow: inset 0 -4px 0 #5c4033, 0 0 12px rgba(139, 105, 20, 0.55) !important;
+}
+.piano-key-black.kb-acc-bass {
+  background: linear-gradient(180deg, #c4a574 0%, #6b4423 55%, #3d2314 100%) !important;
+  box-shadow: inset 0 -3px 1px rgba(245, 230, 211, 0.45), 0 0 10px rgba(139, 105, 20, 0.5) !important;
+}
+
+/* Bass-Begleitung Stimme 2 / St2 (rot) */
+.piano-key-white.kb-acc-st2 {
+  background: linear-gradient(180deg, #fee2e2 0%, #f87171 48%, #dc2626 100%) !important;
+  box-shadow: inset 0 -4px 0 #991b1b, 0 0 12px rgba(220, 38, 38, 0.55) !important;
+}
+.piano-key-black.kb-acc-st2 {
+  background: linear-gradient(180deg, #f87171 0%, #b91c1c 55%, #7f1d1d 100%) !important;
+  box-shadow: inset 0 -3px 1px rgba(254, 226, 226, 0.5), 0 0 10px rgba(220, 38, 38, 0.5) !important;
+}
+
 @keyframes arpKeyPulse {
   0% {
     filter: brightness(1.55);
@@ -1185,6 +1205,30 @@ body.hc .bg-studio-950 {
 #accomp-grid>.glass-card {
   padding: 0.3rem 0.4rem;
   min-width: 0;
+}
+
+.st2-w100 {
+  width: 100px;
+  max-width: 100px;
+  justify-self: start;
+}
+
+#accomp-grid-2 > .glass-card {
+  flex: 1 1 120px;
+  min-width: 0;
+  width: auto;
+}
+
+#accomp-grid-2 > #accomp-v2-sound-wrap {
+  flex: 0 1 350px;
+  width: 350px;
+  max-width: 350px;
+}
+
+#accomp-grid-2 > .st2-w100 {
+  flex: 0 0 100px;
+  width: 100px;
+  max-width: 100px;
 }
 
 #accomp-grid select {
